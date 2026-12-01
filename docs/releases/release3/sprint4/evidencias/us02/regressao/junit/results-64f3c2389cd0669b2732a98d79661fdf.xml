@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="236.238" tests="4" failures="1">
+  <testsuite name="Root Suite" timestamp="2026-12-01T13:42:31" tests="0" file="cypress\e2e\comparacao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Comparar sequência manual e sequência sugerida" timestamp="2026-12-01T13:42:31" tests="4" time="236.237" failures="1">
+    <testcase name="Comparar sequência manual e sequência sugerida CT-120 Exibir as duas sequências e as diferenças" time="46.621" classname="CT-120 Exibir as duas sequências e as diferenças">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida CT-121 Orientar a geração quando falta sequência sugerida" time="43.844" classname="CT-121 Orientar a geração quando falta sequência sugerida">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida CT-122 Preservar os registros ao consultar a comparação" time="74.056" classname="CT-122 Preservar os registros ao consultar a comparação">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida Comparar o planejamento quando o catálogo de máquinas responde 503" time="0.000" classname="Comparar o planejamento quando o catálogo de máquinas responde 503">
+      <failure message="Timed out retrying after 4000ms: expected &apos;&lt;button.rounded-xl.border.border-blue-200.px-6.py-3.text-sm.font-semibold.text-blue-700.hover:bg-blue-50.disabled:opacity-50&gt;&apos; to be &apos;enabled&apos;" type="AssertionError"><![CDATA[AssertionError: Timed out retrying after 4000ms: expected '<button.rounded-xl.border.border-blue-200.px-6.py-3.text-sm.font-semibold.text-blue-700.hover:bg-blue-50.disabled:opacity-50>' to be 'enabled'
+    at navegarAoPlanejamento (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:14066:32)
+    at abrirPlanejamento (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:14071:12)
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:14220:9)
+    at Registry.runStepDefinition (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:9411:48)
+    at Object.fn (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:12640:42)
+    at runStepWithLogGroup (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:11370:29)
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\comparacao.feature:12633:60)
+    at getRet (http://localhost:5173/__cypress/runner/cypress_runner.js:122309:22)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>

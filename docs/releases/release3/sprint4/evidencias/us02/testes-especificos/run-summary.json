@@ -1,0 +1,63 @@
+{
+  "startedAt": "2026-12-01T13:29:02.312Z",
+  "branch": "feature/SC-85-us02-cypress-controle-acesso",
+  "commit": "0c662c11ab3f532fcaf54be5e063b688885735ee",
+  "dirty": true,
+  "sourceSha256": "09b3d8587eeef7ca11d2256ca14995ab889df5edd74ad769e0a15b17691c8c49",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@SC85",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-01T13:36:34.736Z",
+  "browserVersion": "158.0.8127.37",
+  "cypressVersion": "16.3.0",
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 226216,
+  "tests": [
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Acessar o sistema como planejador de produção",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Acessar o sistema como operador",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Acessar o sistema como administrador",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Acumular permissões de múltiplos perfis",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Bloquear operações não autorizadas pela API (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Bloquear operações não autorizadas pela API (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Bloquear operações não autorizadas pela API (example #3)",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Bloquear operações não autorizadas pela API (example #4)",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Bloquear operações não autorizadas pela API (example #5)",
+      "state": "passed"
+    },
+    {
+      "title": "Controlar o acesso conforme o perfil do usuário / Retornar ao login quando não existir sessão válida",
+      "state": "passed"
+    }
+  ]
+}
