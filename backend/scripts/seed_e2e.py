@@ -8,6 +8,7 @@ import io
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from sqlalchemy import create_engine, func, select, text
@@ -102,6 +103,35 @@ def preparar_ordens_sugestao(db, planejador_id):
     }
 
 
+def preparar_programacao(db, usuarios):
+    produto = Produto(codigo='PROD-US18', nome='Produto US18', unidade='UN')
+    db.add(produto)
+    db.flush()
+    publicadas = []
+    for indice, quantidade in enumerate((101, 3)):
+        ordens = [OrdemProducao(
+            codigo=f'US18-{indice}-{quantidade - posicao:03}', produto_id=produto.id_produto,
+            quantidade=10, criado_por=usuarios['ana']['id'],
+        ) for posicao in range(quantidade)]
+        plano = Planejamento(nome=f'Programação US18 - {quantidade} ordens', criado_por=usuarios['ana']['id'],
+                             itens=[ItemPlanejamento(ordem=ordem, posicao=i + 1) for i, ordem in enumerate(ordens)])
+        db.add(plano)
+        db.flush()
+        aprovada = AprovacaoPlanejamento(
+            planejamento_id=plano.id_planejamento, nome=plano.nome, aprovado_por=usuarios['ana']['id'],
+            aprovado_em=datetime.now(timezone.utc) - timedelta(minutes=indice),
+            itens=[ItemAprovacaoPlanejamento(ordem=ordem, posicao=i + 1) for i, ordem in enumerate(ordens)],
+        )
+        db.add(aprovada)
+        db.flush()
+        # Estados posteriores à aprovação; a consulta deve ler o estado corrente da ordem.
+        ordens[0].status = 'EM_EXECUCAO'
+        ordens[1].status = 'CONCLUIDA'
+        publicadas.append({'id': str(aprovada.id_aprovacao), 'codigos': [ordem.codigo for ordem in ordens]})
+    db.add(Planejamento(nome='Plano ainda não aprovado US18', criado_por=usuarios['ana']['id']))
+    return {'usuarios': usuarios, 'aprovacoes': publicadas}
+
+
 def preparar(modo):
     valor = os.environ.get('E2E_DATABASE_URL', '')
     if not valor:
@@ -177,6 +207,11 @@ def preparar(modo):
                 contas['admin_exclusivo'] = (
                     'Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR']
                 )
+            if modo in {'programacao', 'programacao-vazia'}:
+                if 'SUPERVISOR' not in perfis:
+                    raise SystemExit('Aplique a migration da US18 antes de preparar a programação.')
+                contas['supervisor'] = ('Supervisor E2E', 'supervisor.e2e@example.com', ['SUPERVISOR'])
+                contas['admin_exclusivo'] = ('Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR'])
             for chave, (nome, email, codigos) in contas.items():
                 usuario = Usuario(nome=nome, email=email, senha_hash=senha_hash, ativo=chave != 'inativo')
                 db.add(usuario)
@@ -188,6 +223,10 @@ def preparar(modo):
                                    'perfis': codigos, 'ativo': usuario.ativo}
             if modo == 'sugestao':
                 return {'usuarios': usuarios, **preparar_ordens_sugestao(db, usuarios['ana']['id'])}
+            if modo == 'programacao':
+                return preparar_programacao(db, usuarios)
+            if modo == 'programacao-vazia':
+                return {'usuarios': usuarios, 'aprovacoes': []}
 
             produto = Produto(codigo='PROD-E2E', nome='Produto E2E', unidade='UN')
             db.add(produto)
@@ -245,9 +284,12 @@ if __name__ == '__main__':
         'inspecionar-sugestoes',
         'controle-acesso',
         'inspecionar-controle-acesso',
+        'programacao',
+        'programacao-vazia',
     }:
         raise SystemExit(
             'Modo inválido. Use normal, vazio, bootstrap, inspecionar, matriz, matriz-vazia, '
-            'sugestao, inspecionar-sugestoes, controle-acesso ou inspecionar-controle-acesso.'
+            'sugestao, inspecionar-sugestoes, controle-acesso, inspecionar-controle-acesso, '
+            'programacao ou programacao-vazia.'
         )
     print(json.dumps(preparar(modo), ensure_ascii=True))
