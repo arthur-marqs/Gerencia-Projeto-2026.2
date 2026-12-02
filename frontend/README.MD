@@ -13,6 +13,7 @@ Interface web do SetupFlow para cadastros e planejamento da produção. [Estado 
 - **Backend:** API FastAPI com documentação interativa, endpoint de saúde, autenticação e rotas para os módulos da aplicação.
 - **Banco de dados:** PostgreSQL para persistência dos dados da aplicação.
 - **Comparação e aprovação (US16 e US17).** Comparação da sequência manual com a indicada pelo sistema, seleção da alternativa pelo Planejador e consulta da sequência aprovada pelo Operador.
+- **Programação aprovada (US18).** Operador e Supervisor consultam ordens e seus status atuais, na sequência aprovada, com até 50 ordens por página. É possível selecionar outra aprovação e atualizar a consulta.
 - **Testes.** A suíte Cypress com Gherkin cobre matriz, sugestão, prazos e prioridades, compatibilidade, comparação, aprovação, usuários e sessões. [Guia Cypress](cypress/README.md)
 
 
