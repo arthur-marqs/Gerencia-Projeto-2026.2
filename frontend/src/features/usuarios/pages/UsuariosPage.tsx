@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
@@ -7,8 +8,8 @@ type Acao = 'excluir' | 'desativar' | 'reativar'
 type Erros = Record<string, string>
 type Falha = { mensagem: string; campos: Erros; podeDesativar: boolean }
 
-const API = 'http://localhost:8000/api/usuarios'
-const PERFIS = ['ADMINISTRADOR', 'PLANEJADOR', 'OPERADOR', 'SUPERVISOR']
+const API = `${API_BASE_URL}/usuarios`
+const PERFIS = ['ADMINISTRADOR', 'PLANEJADOR', 'OPERADOR']
 const vazio = (): Formulario => ({ nome: '', email: '', senha: '', perfis: [] })
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100'
 const buttonClass = 'rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50'

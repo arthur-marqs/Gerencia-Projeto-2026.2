@@ -5,6 +5,22 @@ const PAGINACAO = 'nav[aria-label="Paginação de ordens"]'
 const SEM_SEQUENCIA = 'Não existe uma sequência aprovada disponível.'
 let massa
 
+Given('que as chamadas de autenticação e programação são observadas', () => {
+  cy.intercept('GET', '**/api/auth/me').as('us18IdentidadeConfigurada')
+  cy.intercept('POST', '**/api/auth/login').as('us18LoginConfigurado')
+  cy.intercept('GET', '**/api/planejamentos/aprovacoes/resumos*').as('us18ResumosConfigurados')
+  cy.intercept('GET', '**/api/planejamentos/aprovacoes/*/itens*').as('us18ItensConfigurados')
+})
+Then('as chamadas devem utilizar a base de API configurada', () => {
+  const base = Cypress.expose('apiBaseUrl')
+  for (const alias of ['us18IdentidadeConfigurada', 'us18LoginConfigurado', 'us18ResumosConfigurados', 'us18ItensConfigurados']) {
+    cy.get(`@${alias}.all`).should(chamadas => {
+      expect(chamadas).not.to.be.empty
+      for (const chamada of chamadas) expect(chamada.request.url).to.match(new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/`))
+    })
+  }
+})
+
 After({ tags: '@US18' }, ({ pickle }) => {
   cy.screenshot(pickle.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 -]/g, ''), { capture: 'viewport' })
 })

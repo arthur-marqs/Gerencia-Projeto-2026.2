@@ -1,7 +1,8 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
-const API = 'http://localhost:8000/api/planejamentos/aprovacoes'
+const API = `${API_BASE_URL}/planejamentos/aprovacoes`
 const TIPOS = { manual: 'Manual', sugerida: 'Sugerida' }
 const STATUS: Record<string, string> = {
   PENDENTE: 'Pendente', EM_EXECUCAO: 'Em execução', EM_PRODUCAO: 'Em produção',

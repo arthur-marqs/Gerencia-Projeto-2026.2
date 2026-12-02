@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 import SequenciasAprovadas from '../components/SequenciasAprovadas'
@@ -21,7 +22,7 @@ type Sequencia = {
 type Candidato = Sequencia & { criado_em: string }
 type Painel = { candidatos: Candidato[] }
 
-const API = 'http://localhost:8000/api/planejamentos/aprovacoes'
+const API = `${API_BASE_URL}/planejamentos/aprovacoes`
 const SEM_PLANEJAMENTO = 'Não existe planejamento disponível para aprovação.'
 const TIPOS = { manual: 'Manual', sugerida: 'Sugerida' }
 

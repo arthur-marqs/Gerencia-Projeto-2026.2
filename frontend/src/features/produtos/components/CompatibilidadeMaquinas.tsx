@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { apiFetch } from '../../../lib/apiFetch'
 import { useEffect, useState } from 'react'
 
@@ -43,11 +44,11 @@ function CompatibilidadeMaquinas({
       try {
         const [responseMaquinas, responseCompatibilidade] =
           await Promise.all([
-            apiFetch('http://localhost:8000/api/maquinas', {
+            apiFetch(`${API_BASE_URL}/maquinas`, {
               credentials: 'include',
             }),
             apiFetch(
-              `http://localhost:8000/api/produtos/${produtoId}/maquinas`,
+              `${API_BASE_URL}/produtos/${produtoId}/maquinas`,
               { credentials: 'include' },
             ),
           ])
@@ -102,7 +103,7 @@ function CompatibilidadeMaquinas({
 
     try {
       const response = await apiFetch(
-        `http://localhost:8000/api/produtos/${produtoId}/maquinas`,
+        `${API_BASE_URL}/produtos/${produtoId}/maquinas`,
         {
           method: 'PUT',
           credentials: 'include',

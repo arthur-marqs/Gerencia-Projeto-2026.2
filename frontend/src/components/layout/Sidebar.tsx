@@ -122,7 +122,7 @@ function Sidebar({ perfis, paginaAtual, onNavigate }: SidebarProps) {
             </button>
           </>
         )}
-        {(ehPlanejador || perfis.includes('OPERADOR') || perfis.includes('SUPERVISOR')) && (
+        {(ehPlanejador || perfis.includes('OPERADOR')) && (
           <button
             type="button"
             data-cy="menu-execucao"

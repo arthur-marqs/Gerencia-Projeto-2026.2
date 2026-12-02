@@ -39,7 +39,7 @@ function AuthenticatedPage({
 }: AuthenticatedPageProps) {
   const [paginaAtual, setPaginaAtual] = useState<Pagina>('dashboard')
   const ehPlanejador = perfis.includes('PLANEJADOR')
-  const podeConsultarExecucao = ehPlanejador || perfis.includes('OPERADOR') || perfis.includes('SUPERVISOR')
+  const podeConsultarExecucao = ehPlanejador || perfis.includes('OPERADOR')
 
   return (
     <div className="min-h-screen bg-slate-100">

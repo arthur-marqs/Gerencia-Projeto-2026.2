@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useRef, useState } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 import { ComparacaoSequencias } from '../components/ComparacaoSequencias'
@@ -25,7 +26,7 @@ const ERROS_SUGESTAO = {
   comparar: 'Não foi possível comparar as sequências.',
 }
 
-const API_URL = 'http://localhost:8000/api'
+const API_URL = API_BASE_URL
 
 function PlanejamentosPage() {
   const [nome, setNome] = useState('')

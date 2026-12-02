@@ -40,7 +40,7 @@ def perfil_consulta(state, codigo):
         """), {"id": state.operator_user_id, "codigo": codigo})
 
 
-@pytest.mark.parametrize("perfil", ["OPERADOR", "SUPERVISOR", "PLANEJADOR"])
+@pytest.mark.parametrize("perfil", ["OPERADOR", "PLANEJADOR"])
 def test_consulta_aprovada_com_status_atual_e_ordem_original(seeded_auth, perfil):
     client, state = seeded_auth.client, seeded_auth.state
     aprovada, ordens = publicar(seeded_auth, 3)
@@ -159,15 +159,46 @@ def test_bloqueia_consulta_sem_sessao_ou_sem_perfil_autorizado(seeded_auth, perf
         assert client.get(rota).status_code == (403 if perfil else 401)
 
 
-def test_administrador_pode_cadastrar_supervisor_e_este_consulta_sem_aprovar(seeded_auth):
+def test_administrador_nao_pode_cadastrar_perfil_supervisor_inexistente(seeded_auth):
     client, state = seeded_auth.client, seeded_auth.state
     perfil_consulta(state, "ADMINISTRADOR")
     _login(client, state.operator_email, state.password)
-    supervisor = _post(client, "/api/usuarios", {
-        "nome": "Supervisor US18", "email": "supervisor.us18@example.com",
+    resposta = client.post("/api/usuarios", json={
+        "nome": "Perfil inválido US18", "email": "perfil.invalido.us18@example.com",
         "senha": state.password, "perfis": ["SUPERVISOR"],
     })
-    assert supervisor["perfis"] == ["SUPERVISOR"]
-    _login(client, supervisor["email"], state.password)
-    assert client.get(RESUMOS).status_code == 200
-    assert client.post(APROVACOES, json={}).status_code == 403
+    assert resposta.status_code == 422
+    assert not any(u["email"] == "perfil.invalido.us18@example.com" for u in client.get("/api/usuarios").json())
+
+
+def test_instalacao_possui_apenas_os_tres_perfis_definidos(auth_state):
+    with auth_state.engine.connect() as db:
+        assert set(db.scalars(text("SELECT codigo FROM perfis"))) == {"ADMINISTRADOR", "PLANEJADOR", "OPERADOR"}
+
+
+def test_migration_converte_vinculos_legados_sem_perder_outros_perfis(auth_state):
+    from importlib import import_module
+    from unittest.mock import patch
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+
+    revisao = import_module("migrations.versions.18c2a70e6f94_unifica_supervisao_no_operador")
+    with auth_state.engine.begin() as db:
+        db.execute(text("INSERT INTO perfis (codigo, nome) VALUES ('SUPERVISOR', 'Perfil legado US18')"))
+        # Um usuário já é Operador; outro acumula Planejador e o vínculo legado.
+        db.execute(text("""
+            INSERT INTO usuario_perfil (id_usuario, id_perfil)
+            SELECT usuarios.id_usuario, perfis.id_perfil FROM usuarios CROSS JOIN perfis
+            WHERE perfis.codigo = 'SUPERVISOR'
+        """))
+        with patch.object(revisao, "op", Operations(MigrationContext.configure(db))):
+            revisao.upgrade()
+            revisao.upgrade()  # Repetir não duplica nem remove vínculos válidos.
+        assert set(db.scalars(text("SELECT codigo FROM perfis"))) == {"ADMINISTRADOR", "PLANEJADOR", "OPERADOR"}
+        perfis_planejador = set(db.scalars(text("""
+            SELECT codigo FROM perfis JOIN usuario_perfil USING (id_perfil)
+            WHERE id_usuario = :id
+        """), {"id": auth_state.user_id}))
+        assert perfis_planejador == {"PLANEJADOR", "OPERADOR"}
+        assert db.scalar(text("SELECT count(*) FROM usuario_perfil WHERE id_usuario = :id"),
+                         {"id": auth_state.operator_user_id}) == 1

@@ -1,23 +1,18 @@
 # language: pt
 @US18 @R3 @regressao
 Funcionalidade: Visualizar a sequência de produção aprovada
-  Como Operador ou Supervisor
+  Como Operador, incluindo as funções de supervisão
   Quero consultar a sequência aprovada e o status atual de cada ordem
   Para saber quais ordens executar e em qual ordem
 
   @US18_01 @smoke
-  Esquema do Cenário: Consultar a sequência aprovada como <perfil>
+  Cenário: Consultar a sequência aprovada como operador
     Dado que existem sequências aprovadas para a US18
-    E que o "<perfil>" está autenticado na programação
+    E que o "operador" está autenticado na programação
     Quando acessar a programação da produção
     Então a primeira página deve mostrar as posições de 1 até 50 na sequência aprovada
     E os status atuais das ordens devem ser exibidos
     E não deve existir opção para aprovar como perfil de consulta
-
-    Exemplos:
-      | perfil     |
-      | operador   |
-      | supervisor |
 
   @US18_02 @excecao
   Cenário: Informar ausência de sequência aprovada
@@ -55,7 +50,7 @@ Funcionalidade: Visualizar a sequência de produção aprovada
   @US18_05 @excecao
   Cenário: Encerrar a área autenticada quando a consulta retorna 401
     Dado que existem sequências aprovadas para a US18
-    E que o "supervisor" está autenticado na programação
+    E que o "operador" está autenticado na programação
     E a consulta das ordens aprovadas rejeita a sessão
     Quando acessar a programação da produção
     Então a programação deve retornar à tela de login
@@ -66,3 +61,12 @@ Funcionalidade: Visualizar a sequência de produção aprovada
     E que o "admin_exclusivo" está autenticado na programação
     Então o menu de execução deve estar indisponível
     E a API deve negar a consulta da programação com 403
+
+  @US18_API_CONFIG
+  Cenário: Usar a base configurada na autenticação e na consulta da programação
+    Dado que existem sequências aprovadas para a US18
+    E que as chamadas de autenticação e programação são observadas
+    E que o "operador" está autenticado na programação
+    Quando acessar a programação da produção
+    Então a primeira página deve mostrar as posições de 1 até 50 na sequência aprovada
+    E as chamadas devem utilizar a base de API configurada

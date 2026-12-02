@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useState, type FormEvent } from 'react'
 import { validateLogin, type LoginErrors } from '../validation/validateLogin'
 type LoginPageProps = {
@@ -23,7 +24,7 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   }
 
   try {
-const response = await fetch('http://localhost:8000/api/auth/login', {
+const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

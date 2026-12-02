@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
@@ -35,7 +36,7 @@ function MaquinasPage() {
     setErroListagem('')
 
     try {
-      const response = await apiFetch('http://localhost:8000/api/maquinas', {
+      const response = await apiFetch(`${API_BASE_URL}/maquinas`, {
         credentials: 'include',
       })
 
@@ -58,7 +59,7 @@ function MaquinasPage() {
 
     async function carregarMaquinasIniciais() {
       try {
-        const response = await apiFetch('http://localhost:8000/api/maquinas', {
+        const response = await apiFetch(`${API_BASE_URL}/maquinas`, {
           credentials: 'include',
         })
 
@@ -140,8 +141,8 @@ function MaquinasPage() {
 
     try {
       const endpoint = maquinaEmEdicao
-        ? `http://localhost:8000/api/maquinas/${maquinaEmEdicao}`
-        : 'http://localhost:8000/api/maquinas'
+        ? `${API_BASE_URL}/maquinas/${maquinaEmEdicao}`
+        : `${API_BASE_URL}/maquinas`
       const response = await apiFetch(endpoint, {
         method: maquinaEmEdicao ? 'PUT' : 'POST',
         credentials: 'include',
@@ -217,7 +218,7 @@ function MaquinasPage() {
     setMensagemSucesso('')
     try {
       const response = await apiFetch(
-        `http://localhost:8000/api/maquinas/${maquina.id_maquina}/status`,
+        `${API_BASE_URL}/maquinas/${maquina.id_maquina}/status`,
         {
           method: 'PATCH',
           credentials: 'include',
@@ -261,7 +262,7 @@ function MaquinasPage() {
     setMensagemSucesso('')
     try {
       const response = await apiFetch(
-        `http://localhost:8000/api/maquinas/${maquina.id_maquina}`,
+        `${API_BASE_URL}/maquinas/${maquina.id_maquina}`,
         { method: 'DELETE', credentials: 'include' },
       )
       if (response.status === 409) {

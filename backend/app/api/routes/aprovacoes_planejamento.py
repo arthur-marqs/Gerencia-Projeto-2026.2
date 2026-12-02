@@ -113,7 +113,7 @@ def listar_candidatos(
 @router.get("", response_model=list[AprovacaoPlanejamentoResponse])
 def listar_aprovacoes(
     db: Session = Depends(get_db),
-    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
 ):
     aprovadas = db.scalars(
         select(AprovacaoPlanejamento)
@@ -128,7 +128,7 @@ def listar_resumos_aprovacoes(
     pagina: int = Query(default=1, ge=1),
     tamanho_pagina: int = Query(default=50, ge=1, le=50),
     db: Session = Depends(get_db),
-    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
 ):
     total = db.scalar(select(func.count()).select_from(AprovacaoPlanejamento))
     # A seleção inicial nunca carrega as coleções de ordens na memória.
@@ -157,7 +157,7 @@ def consultar_sequencia_aprovada(
     pagina: int = Query(default=1, ge=1),
     tamanho_pagina: int = Query(default=50, ge=1, le=50),
     db: Session = Depends(get_db),
-    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
 ):
     if db.get(AprovacaoPlanejamento, aprovacao_id) is None:
         raise HTTPException(404, "Planejamento aprovado não encontrado.")

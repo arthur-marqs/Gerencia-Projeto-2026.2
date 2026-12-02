@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import CompatibilidadeMaquinas from '../components/CompatibilidadeMaquinas'
@@ -56,7 +57,7 @@ function ProdutosPage() {
     setErroListagem('')
 
     try {
-      const response = await apiFetch('http://localhost:8000/api/produtos', {
+      const response = await apiFetch(`${API_BASE_URL}/produtos`, {
         credentials: 'include',
       })
 
@@ -78,10 +79,10 @@ function ProdutosPage() {
     async function carregarDadosIniciais() {
       try {
         const [responseProdutos, responseFamilias] = await Promise.all([
-          apiFetch('http://localhost:8000/api/produtos', {
+          apiFetch(`${API_BASE_URL}/produtos`, {
             credentials: 'include',
           }),
-          apiFetch('http://localhost:8000/api/families', {
+          apiFetch(`${API_BASE_URL}/families`, {
             credentials: 'include',
           }),
         ])
@@ -144,7 +145,7 @@ function ProdutosPage() {
     setSalvando(true)
 
     try {
-      const response = await apiFetch('http://localhost:8000/api/produtos', {
+      const response = await apiFetch(`${API_BASE_URL}/produtos`, {
         method: 'POST',
         credentials: 'include',
         headers: {
@@ -192,7 +193,7 @@ function ProdutosPage() {
 
     try {
       const response = await apiFetch(
-        `http://localhost:8000/api/produtos/${produtoId}/familia`,
+        `${API_BASE_URL}/produtos/${produtoId}/familia`,
         {
           method: 'PATCH',
           credentials: 'include',

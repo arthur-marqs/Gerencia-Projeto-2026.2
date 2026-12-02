@@ -208,9 +208,6 @@ def preparar(modo):
                     'Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR']
                 )
             if modo in {'programacao', 'programacao-vazia'}:
-                if 'SUPERVISOR' not in perfis:
-                    raise SystemExit('Aplique a migration da US18 antes de preparar a programação.')
-                contas['supervisor'] = ('Supervisor E2E', 'supervisor.e2e@example.com', ['SUPERVISOR'])
                 contas['admin_exclusivo'] = ('Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR'])
             for chave, (nome, email, codigos) in contas.items():
                 usuario = Usuario(nome=nome, email=email, senha_hash=senha_hash, ativo=chave != 'inativo')

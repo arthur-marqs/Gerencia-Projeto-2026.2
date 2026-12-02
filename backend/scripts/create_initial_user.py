@@ -15,7 +15,7 @@ from app.schemas.usuario import UsuarioCreate
 def main() -> None:
     nome = input("Nome: ").strip()
     email = input("E-mail: ").strip().lower()
-    perfil_codigo = input("Perfis (ADMINISTRADOR, PLANEJADOR, OPERADOR, SUPERVISOR; separe por vírgula): ")
+    perfil_codigo = input("Perfis (ADMINISTRADOR, PLANEJADOR, OPERADOR; separe por vírgula): ")
 
     senha = getpass("Senha: ")
     confirmacao = getpass("Confirme a senha: ")

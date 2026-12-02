@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
@@ -20,8 +21,8 @@ type ErroApi = {
   detail?: string | Array<{ loc?: (string | number)[]; msg?: string }>
 }
 
-const FAMILIAS_API_URL = 'http://localhost:8000/api/families'
-const TEMPOS_SETUP_API_URL = 'http://localhost:8000/api/tempos-setup'
+const FAMILIAS_API_URL = `${API_BASE_URL}/families`
+const TEMPOS_SETUP_API_URL = `${API_BASE_URL}/tempos-setup`
 
 async function lerErro(response: Response): Promise<string> {
   try {
