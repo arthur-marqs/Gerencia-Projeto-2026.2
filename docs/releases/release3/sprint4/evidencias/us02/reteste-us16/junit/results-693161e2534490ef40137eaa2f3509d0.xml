@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="19.642" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-01T15:28:33" tests="0" file="cypress\e2e\comparacao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Comparar sequência manual e sequência sugerida" timestamp="2026-12-01T15:28:33" tests="1" time="19.619" failures="0">
+    <testcase name="Comparar sequência manual e sequência sugerida Comparar o planejamento quando o catálogo de máquinas responde 503" time="19.388" classname="Comparar o planejamento quando o catálogo de máquinas responde 503">
+    </testcase>
+  </testsuite>
+</testsuites>

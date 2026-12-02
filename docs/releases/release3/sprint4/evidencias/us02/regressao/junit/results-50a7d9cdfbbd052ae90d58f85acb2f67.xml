@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="213.503" tests="10" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-01T13:53:26" tests="0" file="cypress\e2e\controle-acesso.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Controlar o acesso conforme o perfil do usuário" timestamp="2026-12-01T13:53:26" tests="10" time="213.502" failures="0">
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como planejador de produção" time="17.100" classname="Acessar o sistema como planejador de produção">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como operador" time="13.327" classname="Acessar o sistema como operador">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como administrador" time="14.791" classname="Acessar o sistema como administrador">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acumular permissões de múltiplos perfis" time="13.892" classname="Acumular permissões de múltiplos perfis">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #1)" time="27.781" classname="Bloquear operações não autorizadas pela API (example #1)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #2)" time="28.398" classname="Bloquear operações não autorizadas pela API (example #2)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #3)" time="26.201" classname="Bloquear operações não autorizadas pela API (example #3)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #4)" time="28.689" classname="Bloquear operações não autorizadas pela API (example #4)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #5)" time="28.504" classname="Bloquear operações não autorizadas pela API (example #5)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Retornar ao login quando não existir sessão válida" time="13.585" classname="Retornar ao login quando não existir sessão válida">
+    </testcase>
+  </testsuite>
+</testsuites>

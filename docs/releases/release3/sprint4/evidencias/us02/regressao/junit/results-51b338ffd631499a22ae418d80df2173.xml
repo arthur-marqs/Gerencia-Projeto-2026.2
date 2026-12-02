@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="114.783" tests="6" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-01T13:58:14" tests="0" file="cypress\e2e\prazos-prioridades.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Considerar prazos e prioridades no sequenciamento" timestamp="2026-12-01T13:58:14" tests="6" time="114.771" failures="0">
+    <testcase name="Considerar prazos e prioridades no sequenciamento Priorizar uma ordem urgente mesmo com aumento de setup" time="23.086" classname="Priorizar uma ordem urgente mesmo com aumento de setup">
+    </testcase>
+    <testcase name="Considerar prazos e prioridades no sequenciamento Considerar o prazo antes do setup em ordens de mesma prioridade" time="14.148" classname="Considerar o prazo antes do setup em ordens de mesma prioridade">
+    </testcase>
+    <testcase name="Considerar prazos e prioridades no sequenciamento Considerar prioridades diferentes em ordens de mesmo prazo" time="13.252" classname="Considerar prioridades diferentes em ordens de mesmo prazo">
+    </testcase>
+    <testcase name="Considerar prazos e prioridades no sequenciamento Informar dados de planejamento incompletos" time="21.071" classname="Informar dados de planejamento incompletos">
+    </testcase>
+    <testcase name="Considerar prazos e prioridades no sequenciamento Resolver o conflito entre prazo, prioridade e setup (example #1)" time="21.758" classname="Resolver o conflito entre prazo, prioridade e setup (example #1)">
+    </testcase>
+    <testcase name="Considerar prazos e prioridades no sequenciamento Resolver o conflito entre prazo, prioridade e setup (example #2)" time="20.804" classname="Resolver o conflito entre prazo, prioridade e setup (example #2)">
+    </testcase>
+  </testsuite>
+</testsuites>

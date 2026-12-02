@@ -18,6 +18,7 @@ from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
 import app.models  # noqa: F401 — registra os modelos para a limpeza das fixtures
 from app.core.security import hash_password
+from app.models.aprovacao_planejamento import AprovacaoPlanejamento, ItemAprovacaoPlanejamento
 from app.models.item_planejamento import ItemPlanejamento
 from app.models.ordem_producao import OrdemProducao
 from app.models.perfil import Perfil
@@ -114,6 +115,22 @@ def preparar(modo):
     engine = create_engine(url.set(drivername='postgresql+psycopg'))
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     try:
+        if modo == 'inspecionar-controle-acesso':
+            # Apenas dados de negócio, sem hashes de senha ou tokens de sessão.
+            with factory() as db:
+                consultas = {
+                    'produtos': select(Produto.__table__).order_by(Produto.id_produto),
+                    'ordens': select(OrdemProducao.__table__).order_by(OrdemProducao.id_ordem),
+                    'aprovacoes': select(AprovacaoPlanejamento.__table__).order_by(AprovacaoPlanejamento.id_aprovacao),
+                    'itens_aprovados': select(ItemAprovacaoPlanejamento.__table__).order_by(ItemAprovacaoPlanejamento.ordem_id),
+                    'usuarios': select(Usuario.id_usuario, Usuario.nome, Usuario.email, Usuario.ativo)
+                    .order_by(Usuario.id_usuario),
+                    'perfis': select(usuario_perfil).order_by(usuario_perfil.c.id_usuario, usuario_perfil.c.id_perfil),
+                }
+                return json.loads(json.dumps({
+                    chave: [dict(linha) for linha in db.execute(consulta).mappings()]
+                    for chave, consulta in consultas.items()
+                }, default=str))
         if modo == 'inspecionar-sugestoes':
             with factory() as db:
                 return {
@@ -155,7 +172,12 @@ def preparar(modo):
                 return {'usuarios': {}}
             senha_hash = hash_password(SENHA)
             usuarios = {}
-            for chave, (nome, email, codigos) in CONTAS.items():
+            contas = dict(CONTAS)
+            if modo == 'controle-acesso':
+                contas['admin_exclusivo'] = (
+                    'Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR']
+                )
+            for chave, (nome, email, codigos) in contas.items():
                 usuario = Usuario(nome=nome, email=email, senha_hash=senha_hash, ativo=chave != 'inativo')
                 db.add(usuario)
                 db.flush()
@@ -221,9 +243,11 @@ if __name__ == '__main__':
         'matriz-vazia',
         'sugestao',
         'inspecionar-sugestoes',
+        'controle-acesso',
+        'inspecionar-controle-acesso',
     }:
         raise SystemExit(
             'Modo inválido. Use normal, vazio, bootstrap, inspecionar, matriz, matriz-vazia, '
-            'sugestao ou inspecionar-sugestoes.'
+            'sugestao, inspecionar-sugestoes, controle-acesso ou inspecionar-controle-acesso.'
         )
     print(json.dumps(preparar(modo), ensure_ascii=True))
