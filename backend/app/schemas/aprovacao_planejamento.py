@@ -39,3 +39,31 @@ class AprovacaoPlanejamentoResponse(SequenciaParaAprovacaoResponse):
     status: Literal["APROVADO"] = "APROVADO"
     aprovado_por: UUID
     aprovado_em: datetime
+
+
+class ResumoAprovacaoResponse(BaseModel):
+    id_aprovacao: UUID
+    origem: OrigemPlanejamento
+    nome: str
+    aprovado_em: datetime
+    total_ordens: int
+
+
+class PaginacaoResponse(BaseModel):
+    pagina: int
+    tamanho_pagina: int
+    total: int
+    total_paginas: int
+
+
+class PaginaAprovacoesResponse(PaginacaoResponse):
+    itens: list[ResumoAprovacaoResponse]
+
+
+class ItemSequenciaAprovadaResponse(ItemAprovacaoPlanejamentoResponse):
+    status_ordem: str = Field(validation_alias=AliasPath("ordem", "status"))
+
+
+class PaginaSequenciaAprovadaResponse(PaginacaoResponse):
+    id_aprovacao: UUID
+    itens: list[ItemSequenciaAprovadaResponse]

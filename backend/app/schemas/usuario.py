@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-PerfilCodigo = Literal["ADMINISTRADOR", "PLANEJADOR", "OPERADOR"]
+PerfilCodigo = Literal["ADMINISTRADOR", "PLANEJADOR", "OPERADOR", "SUPERVISOR"]
 
 
 class UsuarioDados(BaseModel):

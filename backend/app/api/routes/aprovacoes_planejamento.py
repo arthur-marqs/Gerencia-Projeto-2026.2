@@ -1,7 +1,7 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from sqlalchemy import and_, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from sqlalchemy import and_, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -18,6 +18,9 @@ from app.schemas.aprovacao_planejamento import (
     AprovacaoPlanejamentoCreate,
     AprovacaoPlanejamentoResponse,
     CandidatoAprovacaoResponse,
+    PaginaAprovacoesResponse,
+    PaginaSequenciaAprovadaResponse,
+    ResumoAprovacaoResponse,
 )
 
 router = APIRouter(prefix="/aprovacoes")
@@ -110,7 +113,7 @@ def listar_candidatos(
 @router.get("", response_model=list[AprovacaoPlanejamentoResponse])
 def listar_aprovacoes(
     db: Session = Depends(get_db),
-    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
 ):
     aprovadas = db.scalars(
         select(AprovacaoPlanejamento)
@@ -118,6 +121,58 @@ def listar_aprovacoes(
         .order_by(AprovacaoPlanejamento.aprovado_em.desc(), AprovacaoPlanejamento.id_aprovacao.desc())
     )
     return [_resposta_aprovada(aprovacao) for aprovacao in aprovadas]
+
+
+@router.get("/resumos", response_model=PaginaAprovacoesResponse)
+def listar_resumos_aprovacoes(
+    pagina: int = Query(default=1, ge=1),
+    tamanho_pagina: int = Query(default=50, ge=1, le=50),
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
+):
+    total = db.scalar(select(func.count()).select_from(AprovacaoPlanejamento))
+    # A seleção inicial nunca carrega as coleções de ordens na memória.
+    aprovadas = db.execute(
+        select(AprovacaoPlanejamento, func.count(ItemAprovacaoPlanejamento.ordem_id))
+        .outerjoin(ItemAprovacaoPlanejamento,
+                   ItemAprovacaoPlanejamento.aprovacao_id == AprovacaoPlanejamento.id_aprovacao)
+        .group_by(AprovacaoPlanejamento.id_aprovacao)
+        .order_by(AprovacaoPlanejamento.aprovado_em.desc(), AprovacaoPlanejamento.id_aprovacao.desc())
+        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
+    )
+    return PaginaAprovacoesResponse(
+        pagina=pagina, tamanho_pagina=tamanho_pagina, total=total,
+        total_paginas=(total + tamanho_pagina - 1) // tamanho_pagina,
+        itens=[ResumoAprovacaoResponse(
+            id_aprovacao=aprovacao.id_aprovacao,
+            origem="manual" if aprovacao.planejamento_id else "sugerida",
+            nome=aprovacao.nome, aprovado_em=aprovacao.aprovado_em, total_ordens=quantidade,
+        ) for aprovacao, quantidade in aprovadas],
+    )
+
+
+@router.get("/{aprovacao_id}/itens", response_model=PaginaSequenciaAprovadaResponse)
+def consultar_sequencia_aprovada(
+    aprovacao_id: UUID,
+    pagina: int = Query(default=1, ge=1),
+    tamanho_pagina: int = Query(default=50, ge=1, le=50),
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR", "SUPERVISOR")),
+):
+    if db.get(AprovacaoPlanejamento, aprovacao_id) is None:
+        raise HTTPException(404, "Planejamento aprovado não encontrado.")
+    filtro = ItemAprovacaoPlanejamento.aprovacao_id == aprovacao_id
+    total = db.scalar(select(func.count()).select_from(ItemAprovacaoPlanejamento).where(filtro))
+    itens = db.scalars(
+        select(ItemAprovacaoPlanejamento)
+        .options(joinedload(ItemAprovacaoPlanejamento.ordem), joinedload(ItemAprovacaoPlanejamento.maquina))
+        .where(filtro).order_by(ItemAprovacaoPlanejamento.posicao)
+        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
+    ).all()
+    return PaginaSequenciaAprovadaResponse(
+        id_aprovacao=aprovacao_id, pagina=pagina, tamanho_pagina=tamanho_pagina, total=total,
+        total_paginas=(total + tamanho_pagina - 1) // tamanho_pagina, itens=itens,
+    )
 
 
 @router.post(
