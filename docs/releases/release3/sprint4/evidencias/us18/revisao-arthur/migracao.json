@@ -1,0 +1,19 @@
+{
+  "revision": "18c2a70e6f94",
+  "fresh_install": "passed",
+  "legacy_upgrade": "passed",
+  "downgrade_retains_official_profiles": "passed",
+  "accounts_preserved": 3,
+  "profiles": {
+    "legado": [
+      "OPERADOR"
+    ],
+    "multiplo": [
+      "OPERADOR",
+      "PLANEJADOR"
+    ],
+    "admin": [
+      "ADMINISTRADOR"
+    ]
+  }
+}

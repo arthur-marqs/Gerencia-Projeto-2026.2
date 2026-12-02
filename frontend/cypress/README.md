@@ -172,18 +172,19 @@ histórias de sequenciamento usa `@US13 or @US14 or @US15`.
 ### Cenários da US18
 
 [`sequencia-aprovada.feature`](e2e/sequencia-aprovada.feature) cobre sete execuções:
-consulta como Operador e Supervisor, status atuais, ausência de aprovação,
+consulta como Operador, status atuais, ausência de aprovação,
 paginação de 101 ordens em 50/50/1 com posições contínuas, troca de aprovação,
 recuperação após HTTP 503, retorno ao login por HTTP 401 e bloqueio do
-Administrador exclusivo com HTTP 403. As seis descrições incluem um cenário
-com dois exemplos de perfil.
+Administrador exclusivo com HTTP 403 e uso da URL configurada para login,
+identidade e programação (`@US18_API_CONFIG`). As funções de supervisão
+pertencem ao perfil Operador; não há perfil Supervisor separado.
 
 Os modos `programacao` e `programacao-vazia` do seed usam somente o banco
 `*_e2e_test`. O primeiro prepara duas publicações (101 e 3 ordens), códigos
 em ordem decrescente para detectar reordenação indevida e estados posteriores
-à aprovação. O segundo mantém usuários sem aprovações. As contas de Supervisor
-e Administrador exclusivo são criadas apenas nesses modos, preservando as
-fixtures das demais histórias. A migration `18a4d902b731` deve estar aplicada.
+à aprovação. O segundo mantém usuários sem aprovações. A conta de Administrador
+exclusivo é criada apenas nesses modos e no controle de acesso, preservando as
+fixtures das demais histórias. A migration `18c2a70e6f94` deve estar aplicada.
 
 ```sh
 npm run test:e2e -- --browser chrome --tags '@US18' --suite us18
@@ -191,6 +192,14 @@ npm run test:e2e -- --browser chrome --tags '@US18 or @US17 or @SC85' --suite us
 npm run test:e2e:regressao -- --browser chrome
 npm run test:e2e:regressao -- --browser electron
 ```
+
+Para validar a base configurada, gere o frontend com
+`VITE_API_URL=http://127.0.0.1:8000/api///`, execute o preview e rode o cenário
+`@US18_API_CONFIG` com `E2E_API_URL=http://127.0.0.1:8000` e
+`CYPRESS_baseUrl=http://127.0.0.1:5173`. O teste verifica as URLs reais de
+login, identidade, resumos e itens. As barras finais são normalizadas pela
+configuração central. Refaça o build sem o override para executar as demais
+suítes existentes, cujas fixtures usam a API local padrão.
 
 A tag `@regressao` inclui automaticamente a US18 nos dois navegadores do CI.
 Os testes usam login real, API e PostgreSQL; apenas os cenários de erro

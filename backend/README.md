@@ -348,7 +348,7 @@ tela, Planejador e Operador podem consultar as sequências aprovadas.
 | --- | --- | --- |
 | `GET /api/planejamentos/aprovacoes/candidatos` | `PLANEJADOR` | Lista sequências com ordens pendentes e disponíveis para aprovação. |
 | `POST /api/planejamentos/aprovacoes` | `PLANEJADOR` | Aprova a origem `manual` ou `sugerida` identificada por `origem_id`. A interface envia `ordens_ids` na ordem conferida para detectar uma edição concorrente. |
-| `GET /api/planejamentos/aprovacoes` | `PLANEJADOR`, `OPERADOR`, `SUPERVISOR` | Consulta legada das aprovações; a interface usa as consultas paginadas da US18. |
+| `GET /api/planejamentos/aprovacoes` | `PLANEJADOR`, `OPERADOR` | Consulta legada das aprovações; a interface usa as consultas paginadas da US18. |
 
 A aprovação guarda a origem escolhida, o responsável, a data e a sequência
 de ordens e máquinas em uma transação. A sequência manual pode ter itens
@@ -366,7 +366,7 @@ casos CT-123 a CT-125 estão no [guia do Cypress](../frontend/cypress/README.md#
 
 ## US18 — Visualizar sequência de produção aprovada
 
-Em **Execução da produção**, Operador, Supervisor e Planejador consultam
+Em **Execução da produção**, Operador e Planejador consultam
 somente sequências já aprovadas pela US17. A tela seleciona inicialmente a
 aprovação mais recente e permite escolher outra publicação, avançar e voltar
 as páginas e atualizar a consulta. Cada ordem mostra a posição aprovada,
@@ -387,12 +387,24 @@ A consulta de ordens também identifica `id_aprovacao`. Página além do total
 retorna `itens: []`. Valores inválidos retornam 422. A paginação usa `LIMIT` e
 `OFFSET` no PostgreSQL; não carrega a sequência inteira para recortá-la na tela.
 
-As duas rotas exigem sessão válida e um dos perfis `OPERADOR`, `SUPERVISOR`
-ou `PLANEJADOR`. Administrador sem esses perfis recebe 403. Supervisor pode ser
-atribuído pelo cadastro de usuários e possui acesso de consulta à execução;
-aprovar e consultar candidatos continuam exclusivos do Planejador.
-Aplique **`alembic upgrade head`** para instalar a revisão `18a4d902b731`,
-que cadastra o novo perfil sem alterar os vínculos existentes.
+As duas rotas exigem sessão válida e um dos perfis `OPERADOR` ou `PLANEJADOR`.
+As funções de operador/supervisor pertencem ao mesmo perfil `OPERADOR`.
+O produto possui somente `ADMINISTRADOR`, `PLANEJADOR` e `OPERADOR`.
+
+| Ação | ADMINISTRADOR exclusivo | PLANEJADOR | OPERADOR |
+| --- | --- | --- | --- |
+| Consultar a programação aprovada | Não | Sim | Sim |
+| Consultar candidatos e aprovar planejamento | Não | Sim | Não |
+| Gerenciar usuários | Sim | Não | Não |
+
+Usuários com múltiplos perfis acumulam as respectivas permissões.
+Aplique **`alembic upgrade head`** para instalar a revisão corretiva
+`18c2a70e6f94`. Ela converte eventuais vínculos legados `SUPERVISOR` em
+`OPERADOR`, evita duplicidades e preserva os demais perfis e usuários.
+A revisão anterior foi mantida no histórico porque já foi publicada e
+executada no CI. Ao instalar o banco do zero, o resultado final também contém
+somente os três perfis oficiais. O downgrade da revisão corretiva preserva a
+consolidação e não recria o perfil removido.
 
 Com `TEST_DATABASE_URL` apontando para um PostgreSQL isolado terminado em `_test`:
 
@@ -402,7 +414,8 @@ python -m pytest testes/integration/test_us18_sequencia_aprovada.py testes/integ
 
 Os testes cobrem status posterior à aprovação, origens manual e sugerida,
 49/50/51/101 ordens, ausência, isolamento entre publicações, paginação inválida,
-401/403 e cadastro do Supervisor. Os cenários Cypress e comandos estão no
+401/403, recusa do perfil inexistente e consolidação dos vínculos legados.
+Os cenários Cypress e comandos estão no
 [guia de aceite](../frontend/cypress/README.md#cenários-da-us18).
 Os resultados locais e o estado do DoD estão no
 [relatório da US18](../docs/releases/release3/sprint4/relatorio-testes-us18.md).
