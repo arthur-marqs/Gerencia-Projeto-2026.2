@@ -1,9 +1,10 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
-const API_URL = 'http://localhost:8000/api/ordens-producao'
-const PRODUTOS_URL = 'http://localhost:8000/api/produtos'
+const API_URL = `${API_BASE_URL}/ordens-producao`
+const PRODUTOS_URL = `${API_BASE_URL}/produtos`
 
 type Produto = {
   id_produto: string

@@ -49,6 +49,7 @@ module.exports = defineConfig({
       // Credenciais e URL do banco ficam apenas no processo Node/Python.
       config.expose = {
         ...config.expose,
+        apiBaseUrl: `${api.replace(/\/+$/, '')}/api`,
         tags: process.env.E2E_TAGS || config.expose?.tags || '@regressao and not @wip',
         jsonOutput: path.join(artifacts, 'cucumber-report.json'),
         htmlOutput: path.join(artifacts, 'cucumber-report.html'),

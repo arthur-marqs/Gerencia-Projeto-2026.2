@@ -1,5 +1,7 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
+import SequenciasAprovadas from '../components/SequenciasAprovadas'
 
 type Origem = 'manual' | 'sugerida'
 
@@ -18,10 +20,9 @@ type Sequencia = {
 }
 
 type Candidato = Sequencia & { criado_em: string }
-type Aprovacao = Sequencia & { id_aprovacao: string; aprovado_em: string; status: 'APROVADO' }
-type Painel = { candidatos: Candidato[]; aprovados: Aprovacao[] }
+type Painel = { candidatos: Candidato[] }
 
-const API = 'http://localhost:8000/api/planejamentos/aprovacoes'
+const API = `${API_BASE_URL}/planejamentos/aprovacoes`
 const SEM_PLANEJAMENTO = 'Não existe planejamento disponível para aprovação.'
 const TIPOS = { manual: 'Manual', sugerida: 'Sugerida' }
 
@@ -51,6 +52,7 @@ export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashbo
   const [aviso, setAviso] = useState('')
   const [erro, setErro] = useState('')
   const [erroCarga, setErroCarga] = useState(false)
+  const [revisaoAprovacoes, setRevisaoAprovacoes] = useState(0)
 
   useEffect(() => {
     const controle = new AbortController()
@@ -58,17 +60,13 @@ export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashbo
 
     async function carregar() {
       try {
-        const [aprovados, candidatos] = await Promise.all([
-          apiFetch(API, opcoes),
-          podeAprovar ? apiFetch(`${API}/candidatos`, opcoes) : null,
-        ])
-        if (!aprovados.ok || (candidatos && !candidatos.ok)) {
+        const candidatos = podeAprovar ? await apiFetch(`${API}/candidatos`, opcoes) : null
+        if (candidatos && !candidatos.ok) {
           throw new Error('Falha na consulta de planejamentos.')
         }
-        const dadosAprovados: Aprovacao[] = await aprovados.json()
         const dadosCandidatos: Candidato[] = candidatos ? await candidatos.json() : []
         if (!controle.signal.aborted) {
-          setPainel({ aprovados: dadosAprovados, candidatos: dadosCandidatos })
+          setPainel({ candidatos: dadosCandidatos })
         }
       } catch {
         if (!controle.signal.aborted) setErroCarga(true)
@@ -105,14 +103,14 @@ export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashbo
         throw new Error(typeof falha?.detail === 'string' ? falha.detail : 'Não foi possível aprovar o planejamento.')
       }
 
-      const aprovado: Aprovacao = await resposta.json()
+      const aprovado: Sequencia = await resposta.json()
       const ordens = new Set(aprovado.itens.map((item) => item.ordem_id))
       setPainel({
-        aprovados: [aprovado, ...painel.aprovados.filter((item) => item.id_aprovacao !== aprovado.id_aprovacao)],
         candidatos: painel.candidatos.filter((item) => !item.itens.some((ordem) => ordens.has(ordem.ordem_id))),
       })
       setSelecionado(null)
       setAviso('Planejamento aprovado e disponível para execução.')
+      setRevisaoAprovacoes(valor => valor + 1)
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível aprovar o planejamento.')
     } finally {
@@ -172,27 +170,7 @@ export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashbo
                 {aviso && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{aviso}</p>}
               </section>
             )}
-            <section aria-labelledby="titulo-aprovados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 id="titulo-aprovados" className="text-lg font-semibold text-slate-900">Planejamentos aprovados</h2>
-              {painel.aprovados.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-600">Nenhum planejamento aprovado para execução.</p>
-              ) : (
-                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                  {painel.aprovados.map((aprovado) => (
-                    <article key={aprovado.id_aprovacao} data-cy="planejamento-aprovado" className="rounded-xl bg-slate-50 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="font-semibold text-slate-900">{aprovado.nome}</h3>
-                        <span className="rounded-md bg-green-100 px-2 py-1 text-xs font-semibold text-green-800">Aprovado</span>
-                      </div>
-                      <p className="mt-1 text-xs text-slate-600">
-                        {TIPOS[aprovado.origem]} · {new Date(aprovado.aprovado_em).toLocaleString('pt-BR')}
-                      </p>
-                      <ListaSequencia itens={aprovado.itens} />
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
+            <SequenciasAprovadas key={revisaoAprovacoes} />
           </>
         )}
       </div>

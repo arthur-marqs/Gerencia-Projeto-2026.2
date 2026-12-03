@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="4.958" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-02T21:24:53" tests="0" file="cypress\e2e\sequencia-aprovada.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Visualizar a sequência de produção aprovada" timestamp="2026-12-02T21:24:53" tests="1" time="4.957" failures="0">
+    <testcase name="Visualizar a sequência de produção aprovada Usar a base configurada na autenticação e na consulta da programação" time="4.932" classname="Usar a base configurada na autenticação e na consulta da programação">
+    </testcase>
+  </testsuite>
+</testsuites>

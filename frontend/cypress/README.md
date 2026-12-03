@@ -1,4 +1,4 @@
-# Aceite BDD das US11, US13, US14, US15, US16, US17 e US32
+# Aceite BDD das US02, US11, US13, US14, US15, US16, US17, US18 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -169,6 +169,45 @@ histórias de sequenciamento usa `@US13 or @US14 or @US15`.
 | CT-124 | Informar ausência de planejamento e verificar que nenhuma aprovação foi registrada |
 | CT-125 | Escolher explicitamente a sugestão entre duas sequências e preservar os registros de origem |
 
+### Cenários da US18
+
+[`sequencia-aprovada.feature`](e2e/sequencia-aprovada.feature) cobre sete execuções:
+consulta como Operador, status atuais, ausência de aprovação,
+paginação de 101 ordens em 50/50/1 com posições contínuas, troca de aprovação,
+recuperação após HTTP 503, retorno ao login por HTTP 401 e bloqueio do
+Administrador exclusivo com HTTP 403 e uso da URL configurada para login,
+identidade e programação (`@US18_API_CONFIG`). As funções de supervisão
+pertencem ao perfil Operador; não há perfil Supervisor separado.
+
+Os modos `programacao` e `programacao-vazia` do seed usam somente o banco
+`*_e2e_test`. O primeiro prepara duas publicações (101 e 3 ordens), códigos
+em ordem decrescente para detectar reordenação indevida e estados posteriores
+à aprovação. O segundo mantém usuários sem aprovações. A conta de Administrador
+exclusivo é criada apenas nesses modos e no controle de acesso, preservando as
+fixtures das demais histórias. A migration `18c2a70e6f94` deve estar aplicada.
+
+```sh
+npm run test:e2e -- --browser chrome --tags '@US18' --suite us18
+npm run test:e2e -- --browser chrome --tags '@US18 or @US17 or @SC85' --suite us18-integrada
+npm run test:e2e:regressao -- --browser chrome
+npm run test:e2e:regressao -- --browser electron
+```
+
+Para validar a base configurada, gere o frontend com
+`VITE_API_URL=http://127.0.0.1:8000/api///`, execute o preview e rode o cenário
+`@US18_API_CONFIG` com `E2E_API_URL=http://127.0.0.1:8000` e
+`CYPRESS_baseUrl=http://127.0.0.1:5173`. O teste verifica as URLs reais de
+login, identidade, resumos e itens. As barras finais são normalizadas pela
+configuração central. Refaça o build sem o override para executar as demais
+suítes existentes, cujas fixtures usam a API local padrão.
+
+A tag `@regressao` inclui automaticamente a US18 nos dois navegadores do CI.
+Os testes usam login real, API e PostgreSQL; apenas os cenários de erro
+interceptam a consulta para injetar 503 ou 401. Um print por cenário é salvo
+nos artefatos, junto aos relatórios e vídeos do runner existente.
+As execuções locais e evidências selecionadas estão no
+[relatório da US18](../../docs/releases/release3/sprint4/relatorio-testes-us18.md).
+
 ### Cenários da US32
 
 O CT43 começa sem contas e chama o script inicial com entradas controladas;
@@ -184,7 +223,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 
 ## Tags e comandos
 
-`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US11, US13, US14, US15, US16, US17 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
+`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
 
 
 | Comando | Seleção |
@@ -196,6 +235,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 | `npm run test:e2e -- --browser chrome --tags "@US15" --suite us15` | Os cinco cenários de compatibilidade |
 | `npm run test:e2e -- --browser chrome --tags "@US16" --suite us16` | Casos da comparação e regressão do catálogo |
 | `npm run test:e2e -- --browser chrome --tags "@US17" --suite us17` | CT-123 a CT-125 da aprovação de planejamento |
+| `npm run test:e2e -- --browser chrome --tags "@US18" --suite us18` | Sete casos da consulta paginada de sequências aprovadas |
 | `npm run test:e2e -- --browser chrome --tags "@US13 or @US14 or @US15" --suite us15-integrada` | Regressão direcionada das três histórias de sequenciamento |
 | `npm run test:e2e -- --browser chrome --tags "@CT110"` | Recuperação da sugestão e preservação do planejamento manual |
 | `npm run test:e2e -- --browser chrome --tags "@CT39"` | Somente bloqueios por vínculos |

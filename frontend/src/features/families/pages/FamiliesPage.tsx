@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
@@ -18,7 +19,7 @@ type FamilyPayload = {
   description: string | null
 }
 
-const API_URL = 'http://localhost:8000/api/families'
+const API_URL = `${API_BASE_URL}/families`
 
 async function readError(response: Response): Promise<string> {
   try {

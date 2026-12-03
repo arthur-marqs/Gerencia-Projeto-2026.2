@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-12-02T21:24:44.859Z",
+  "branch": "feature/US18---Visualizar-sequência-de-produção-aprovada",
+  "commit": "99742ba0729cd578ae92883de8b910f54fe9efbd",
+  "dirty": true,
+  "sourceSha256": "67cf67e56fd941728a43d01dfee3b1f7355720da6810a3713dd2e5c8cb716d28",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US18_API_CONFIG",
+  "node": "v26.13.0",
+  "platform": "win32 10.0.26300",
+  "finishedAt": "2026-12-02T21:24:59.476Z",
+  "browserVersion": "158.0.8127.107",
+  "cypressVersion": "16.3.0",
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 4962,
+  "tests": [
+    {
+      "title": "Visualizar a sequência de produção aprovada / Usar a base configurada na autenticação e na consulta da programação",
+      "state": "passed"
+    }
+  ]
+}

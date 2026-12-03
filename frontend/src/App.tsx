@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './lib/apiConfig'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import LoginPage from './features/auth/pages/LoginPage'
 import AuthenticatedPage from './features/auth/pages/AuthenticatedPage'
@@ -13,7 +14,7 @@ type Sessao =
   | { estado: 'autenticada'; usuario: UsuarioAutenticado }
 
 async function buscarUsuarioAutenticado(signal: AbortSignal): Promise<UsuarioAutenticado | null> {
-  const response = await fetch('http://localhost:8000/api/auth/me', {
+  const response = await fetch(`${API_BASE_URL}/auth/me`, {
     credentials: 'include',
     signal,
   })
@@ -98,7 +99,7 @@ function App() {
   }
 
   async function sair() {
-    const response = await fetch('http://localhost:8000/api/auth/logout', {
+    const response = await fetch(`${API_BASE_URL}/auth/logout`, {
       method: 'POST',
       credentials: 'include',
     })

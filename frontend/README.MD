@@ -13,6 +13,7 @@ Interface web do SetupFlow para cadastros e planejamento da produção. [Estado 
 - **Backend:** API FastAPI com documentação interativa, endpoint de saúde, autenticação e rotas para os módulos da aplicação.
 - **Banco de dados:** PostgreSQL para persistência dos dados da aplicação.
 - **Comparação e aprovação (US16 e US17).** Comparação da sequência manual com a indicada pelo sistema, seleção da alternativa pelo Planejador e consulta da sequência aprovada pelo Operador.
+- **Programação aprovada (US18).** O perfil Operador, que também exerce as funções de supervisão, consulta ordens e seus status atuais, na sequência aprovada, com até 50 ordens por página. É possível selecionar outra aprovação e atualizar a consulta.
 - **Testes.** A suíte Cypress com Gherkin cobre matriz, sugestão, prazos e prioridades, compatibilidade, comparação, aprovação, usuários e sessões. [Guia Cypress](cypress/README.md)
 
 
@@ -89,6 +90,32 @@ Em outro terminal PowerShell:
 Set-Location .\frontend
 npm install
 ```
+
+## Configurar a URL da API
+
+Todas as telas, incluindo login, sessão, aprovação e consulta da programação,
+usam a base central `src/lib/apiConfig.ts`, definida por `VITE_API_URL`.
+O valor deve incluir o prefixo `/api`, sem necessidade de barra final.
+Sem configuração, o endereço de desenvolvimento é `http://localhost:8000/api`.
+
+Copie `frontend/.env.example` para `frontend/.env.local` ou defina a variável
+no ambiente antes de iniciar o Vite ou gerar o build:
+
+```powershell
+# Desenvolvimento com API em outro endereço
+$env:VITE_API_URL = 'http://127.0.0.1:8000/api'
+npm run dev
+
+# Homologação com proxy /api na mesma origem do frontend
+$env:VITE_API_URL = '/api'
+npm run build
+```
+
+O servidor de homologação deve encaminhar `/api` ao backend. Também é possível
+usar uma URL HTTPS absoluta. Com origens diferentes, o backend deve permitir
+a origem do frontend no CORS e os cookies precisam ser compatíveis com essa
+topologia. A variável é pública e incorporada durante o build: gere um novo
+build ao alterá-la e não coloque segredos em variáveis `VITE_*`.
 
 ## Executar a aplicação
 

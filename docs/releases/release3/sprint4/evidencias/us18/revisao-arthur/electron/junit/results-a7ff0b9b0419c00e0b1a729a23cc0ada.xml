@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="6.222" tests="4" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-02T21:30:01" tests="0" file="cypress\e2e\comparacao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Comparar sequência manual e sequência sugerida" timestamp="2026-12-02T21:30:01" tests="4" time="6.222" failures="0">
+    <testcase name="Comparar sequência manual e sequência sugerida CT-120 Exibir as duas sequências e as diferenças" time="1.277" classname="CT-120 Exibir as duas sequências e as diferenças">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida CT-121 Orientar a geração quando falta sequência sugerida" time="1.625" classname="CT-121 Orientar a geração quando falta sequência sugerida">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida CT-122 Preservar os registros ao consultar a comparação" time="1.756" classname="CT-122 Preservar os registros ao consultar a comparação">
+    </testcase>
+    <testcase name="Comparar sequência manual e sequência sugerida Comparar o planejamento quando o catálogo de máquinas responde 503" time="1.501" classname="Comparar o planejamento quando o catálogo de máquinas responde 503">
+    </testcase>
+  </testsuite>
+</testsuites>
