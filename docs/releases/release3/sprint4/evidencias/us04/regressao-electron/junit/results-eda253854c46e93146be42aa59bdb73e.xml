@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="62.568" tests="4" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-03T18:06:17" tests="0" file="cypress\e2e\matriz-setup.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Consultar matriz de setup entre famílias de produtos" timestamp="2026-12-03T18:06:17" tests="4" time="62.563" failures="0">
+    <testcase name="Consultar matriz de setup entre famílias de produtos Consultar tempos de setup diferentes em cada direção" time="16.726" classname="Consultar tempos de setup diferentes em cada direção">
+    </testcase>
+    <testcase name="Consultar matriz de setup entre famílias de produtos Consultar matriz sem configurações de setup" time="16.563" classname="Consultar matriz sem configurações de setup">
+    </testcase>
+    <testcase name="Consultar matriz de setup entre famílias de produtos Exibir família de destino ausente na lista de famílias" time="15.385" classname="Exibir família de destino ausente na lista de famílias">
+    </testcase>
+    <testcase name="Consultar matriz de setup entre famílias de produtos Exibir família de origem ausente na lista de famílias" time="13.371" classname="Exibir família de origem ausente na lista de famílias">
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="107.695" tests="5" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-03T16:24:03" tests="0" file="cypress\e2e\compatibilidade.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Considerar compatibilidade entre produtos e máquinas" timestamp="2026-12-03T16:24:03" tests="5" time="107.691" failures="0">
+    <testcase name="Considerar compatibilidade entre produtos e máquinas Atribuir ordens a máquinas compatíveis diferentes" time="22.890" classname="Atribuir ordens a máquinas compatíveis diferentes">
+    </testcase>
+    <testcase name="Considerar compatibilidade entre produtos e máquinas Distribuir ordens entre máquinas compatíveis" time="21.105" classname="Distribuir ordens entre máquinas compatíveis">
+    </testcase>
+    <testcase name="Considerar compatibilidade entre produtos e máquinas Bloquear ordem sem máquina compatível" time="20.288" classname="Bloquear ordem sem máquina compatível">
+    </testcase>
+    <testcase name="Considerar compatibilidade entre produtos e máquinas Bloquear ordem compatível somente com máquina inativa" time="21.587" classname="Bloquear ordem compatível somente com máquina inativa">
+    </testcase>
+    <testcase name="Considerar compatibilidade entre produtos e máquinas Separar famílias entre máquinas compatíveis sem setup cadastrado" time="20.901" classname="Separar famílias entre máquinas compatíveis sem setup cadastrado">
+    </testcase>
+  </testsuite>
+</testsuites>

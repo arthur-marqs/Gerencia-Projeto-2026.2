@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="101.123" tests="7" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-03T16:38:11" tests="0" file="cypress\e2e\sequencia-aprovada.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Visualizar a sequência de produção aprovada" timestamp="2026-12-03T16:38:11" tests="7" time="101.122" failures="0">
+    <testcase name="Visualizar a sequência de produção aprovada Consultar a sequência aprovada como operador" time="16.936" classname="Consultar a sequência aprovada como operador">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Informar ausência de sequência aprovada" time="12.844" classname="Informar ausência de sequência aprovada">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Paginar 101 ordens sem perder a ordem de execução" time="14.247" classname="Paginar 101 ordens sem perder a ordem de execução">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Recuperar a consulta após falha temporária" time="14.243" classname="Recuperar a consulta após falha temporária">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Encerrar a área autenticada quando a consulta retorna 401" time="13.567" classname="Encerrar a área autenticada quando a consulta retorna 401">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Negar acesso ao administrador sem perfil de produção" time="13.368" classname="Negar acesso ao administrador sem perfil de produção">
+    </testcase>
+    <testcase name="Visualizar a sequência de produção aprovada Usar a base configurada na autenticação e na consulta da programação" time="14.896" classname="Usar a base configurada na autenticação e na consulta da programação">
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US11, US13, US14, US15, US16, US17, US18 e US32
+# Aceite BDD das US02, US04, US11, US13, US14, US15, US16, US17, US18 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -98,6 +98,35 @@ com `log: false`; os tasks de autenticação não registram cookies nos relatór
 Para a US11, os modos `matriz` e `matriz-vazia` preparam duas famílias fictícias (`FAM-A` e `FAM-B`). O modo `matriz` cadastra tempos direcionais de 30 minutos de A para B e 75 minutos de B para A. O modo `matriz-vazia` mantém as famílias, mas não cadastra tempos de setup.
 
 Cada funcionalidade prepara seus dados em um hook restrito à tag da US correspondente.
+
+### Cenários da US04
+
+[`produtos.feature`](e2e/produtos.feature) complementa a cobertura do cadastro de
+produtos (SC-21, task SC-93). Os steps reutilizam o seed `normal` antes de cada
+cenário, com autenticação real do Planejador, API e PostgreSQL isolado.
+A URL da API é obtida de `Cypress.expose('apiBaseUrl')`.
+
+| Tag | Cobertura |
+| --- | --- |
+| `@SC93-01` | Cadastro válido (HTTP 201), listagem e persistência após recarregar |
+| `@SC93-02` | Produto cadastrado disponível e selecionável no formulário de ordens |
+| `@SC93-03` | Três exemplos: ausência de código, nome ou unidade; bloqueio na interface e preservação dos registros |
+| `@SC93-04` | Código duplicado (HTTP 409) e preservação do produto original |
+
+As tags `@US04` e `@SC93` selecionam as seis execuções. A tag `@regressao`
+integra os casos à regressão existente em Chrome e Electron; `@smoke` seleciona
+o cadastro válido. Os testes verificam a seleção do produto na ordem, sem
+cadastrar uma nova ordem. Os resultados locais e as evidências selecionadas
+estão no [relatório de testes da US04](../../docs/releases/release3/sprint4/relatorio-testes-us04.md).
+A aprovação local não substitui a execução no CI.
+
+No Windows CMD, se o runner não encontrar dependências Python (por exemplo,
+`pwdlib`), configure `E2E_PYTHON` na pasta `frontend` para apontar ao ambiente
+virtual do backend, ou ative esse ambiente antes de executar o Cypress:
+
+```cmd
+set "E2E_PYTHON=%CD%\..\backend\.venv\Scripts\python.exe"
+```
 
 ### Cenários da US13
 
@@ -223,13 +252,14 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 
 ## Tags e comandos
 
-`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
+`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
 
 
 | Comando | Seleção |
 | --- | --- |
 | `npm run test:e2e:smoke -- --browser chrome` | `@smoke and not @wip` |
 | `npm run test:e2e:regressao -- --browser electron` | `@regressao and not @wip` |
+| `npm run test:e2e -- --browser chrome --tags "@SC93" --suite sc93-us04` | Seis casos de cadastro de produtos (US04) |
 | `npm run test:e2e -- --browser chrome --tags "@US13 and not @wip"` | Os 13 casos da sequência sugerida |
 | `npm run test:e2e -- --browser chrome --tags "@US14 and not @wip"` | Os seis casos de prazos e prioridades |
 | `npm run test:e2e -- --browser chrome --tags "@US15" --suite us15` | Os cinco cenários de compatibilidade |
