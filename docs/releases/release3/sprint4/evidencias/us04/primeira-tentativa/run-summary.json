@@ -1,0 +1,47 @@
+{
+  "startedAt": "2026-12-03T16:13:11.660Z",
+  "branch": "feature/SC-93-us04-cypress-cadastro-produtos",
+  "commit": "a43f9f475991aeebb9791ffc15ee57650ae65ae2",
+  "dirty": true,
+  "sourceSha256": "597bc309ebf18b0452b82b55b7d94db39170b8a86cf7a1750f8ae9247573cb43",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@SC93",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-03T16:14:32.901Z",
+  "browserVersion": "158.0.8127.89",
+  "cypressVersion": "16.3.0",
+  "total": 6,
+  "passed": 0,
+  "failed": 6,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 47297,
+  "tests": [
+    {
+      "title": "Cadastrar produtos / Cadastrar produto com dados válidos",
+      "state": "failed"
+    },
+    {
+      "title": "Cadastrar produtos / Disponibilizar produto cadastrado nas ordens de produção",
+      "state": "failed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "failed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "failed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #3)",
+      "state": "failed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro de produto com código duplicado",
+      "state": "failed"
+    }
+  ]
+}

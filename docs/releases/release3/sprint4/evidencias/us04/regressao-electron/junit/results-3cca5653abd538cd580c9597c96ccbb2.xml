@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="110.280" tests="6" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-03T18:10:02" tests="0" file="cypress\e2e\produtos.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Cadastrar produtos" timestamp="2026-12-03T18:10:02" tests="6" time="110.272" failures="0">
+    <testcase name="Cadastrar produtos Cadastrar produto com dados válidos" time="21.365" classname="Cadastrar produto com dados válidos">
+    </testcase>
+    <testcase name="Cadastrar produtos Disponibilizar produto cadastrado nas ordens de produção" time="18.423" classname="Disponibilizar produto cadastrado nas ordens de produção">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #1)" time="17.609" classname="Impedir cadastro sem campo obrigatório (example #1)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #2)" time="17.009" classname="Impedir cadastro sem campo obrigatório (example #2)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #3)" time="17.297" classname="Impedir cadastro sem campo obrigatório (example #3)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro de produto com código duplicado" time="17.889" classname="Impedir cadastro de produto com código duplicado">
+    </testcase>
+  </testsuite>
+</testsuites>
