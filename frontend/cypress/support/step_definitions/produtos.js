@@ -109,7 +109,9 @@ When('tento cadastrar um produto sem preencher os campos obrigatórios', () => {
 })
 
 Then('o cadastro do produto deve ser bloqueado', () => {
-  cy.get('[data-cy="produto-erro"]').should('be.visible')
+  cy.contains('Informe o código do produto.').should('be.visible')
+  cy.contains('Informe o nome do produto.').should('be.visible')
+  cy.contains('Informe a unidade do produto.').should('be.visible')
   cy.then(() => {
     expect(requisicoesCadastroProduto, 'requisições POST feitas com campos vazios').to.eq(0)
   })

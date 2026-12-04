@@ -1,5 +1,5 @@
 # language: pt
-@US04
+@US04 @regressao
 Funcionalidade: Cadastro de produtos
   Como planejador
   Quero cadastrar produtos
