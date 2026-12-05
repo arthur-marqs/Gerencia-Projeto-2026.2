@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US04, US11, US13, US14, US15, US16, US17, US18 e US32
+# Aceite BDD das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -128,6 +128,28 @@ virtual do backend, ou ative esse ambiente antes de executar o Cypress:
 set "E2E_PYTHON=%CD%\..\backend\.venv\Scripts\python.exe"
 ```
 
+### Cenários da US05
+
+[`familias.feature`](e2e/familias.feature) automatiza o cadastro de famílias de produtos. Os steps estão em [`familias.js`](support/step_definitions/familias.js).
+
+A suíte utiliza a tag `@US05`, com preparação da massa `normal` antes de cada cenário, autenticação real de um Planejador de Produção e API/PostgreSQL de testes.
+
+| Tag | Cobertura |
+| --- | --- |
+| `@US05-01` | Cadastro válido, mensagem de sucesso, exibição na listagem e disponibilidade no seletor de famílias dos produtos |
+| `@US05-02` | Dois exemplos: ausência de código e ausência de nome; validação HTML e bloqueio do POST |
+
+A tag `@smoke` seleciona o cadastro válido. A tag `@excecao` seleciona os dois exemplos de campos obrigatórios não preenchidos. A tag `@regressao` inclui todos os três casos na regressão.
+
+Comandos para executar a US05:
+
+```sh
+npm run test:e2e -- --browser chrome --tags "@US05 and not @wip"
+npm run test:e2e -- --browser electron --tags "@US05 and not @wip"
+```
+
+Os resultados e as evidências das execuções locais estão no [relatório de testes da US05](../../docs/releases/release3/sprint4/relatorio-testes-us05.md).
+
 ### Cenários da US13
 
 O modo `sugestao` prepara usuários, famílias A e B, a máquina ativa M01 e as ordens OP01 a OP05 em um banco reiniciado por cenário. Os produtos das ordens são associados à M01, inclusive o produto sem família usado nos testes de validação. Os steps cadastram os tempos direcionais necessários pela API real. O task `e2e:inspecionar-sugestoes` lê as contagens de sugestões e itens no banco isolado para verificar que uma falha de validação não grava registros parciais.
@@ -252,7 +274,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 
 ## Tags e comandos
 
-`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
+`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
 
 
 | Comando | Seleção |
