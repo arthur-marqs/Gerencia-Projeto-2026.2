@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-12-04T01:54:06.131Z",
+  "branch": "feature/US05-cypress-e2e",
+  "commit": "01ebb367a4261fbae004e4266529f70b327a0596",
+  "dirty": true,
+  "sourceSha256": "3f52aaf644d1bf293384ea6028a982acb32579148e7491be58de783181766c62",
+  "browser": "electron",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US05 and not @wip",
+  "node": "v24.22.1",
+  "platform": "win32 10.0.26300",
+  "finishedAt": "2026-12-04T01:57:06.604Z",
+  "browserVersion": "150.0.7871.250",
+  "cypressVersion": "16.3.0",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 87088,
+  "tests": [
+    {
+      "title": "Cadastrar famílias de produtos / Cadastrar família com dados válidos e disponibilizá-la para produtos",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "passed"
+    }
+  ]
+}

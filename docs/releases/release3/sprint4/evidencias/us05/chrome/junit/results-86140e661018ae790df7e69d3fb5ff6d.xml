@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="68.646" tests="3" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-04T02:09:24" tests="0" file="cypress\e2e\familias.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Cadastrar famílias de produtos" timestamp="2026-12-04T02:09:24" tests="3" time="68.644" failures="0">
+    <testcase name="Cadastrar famílias de produtos Cadastrar família com dados válidos e disponibilizá-la para produtos" time="35.007" classname="Cadastrar família com dados válidos e disponibilizá-la para produtos">
+    </testcase>
+    <testcase name="Cadastrar famílias de produtos Impedir cadastro sem campo obrigatório (example #1)" time="17.824" classname="Impedir cadastro sem campo obrigatório (example #1)">
+    </testcase>
+    <testcase name="Cadastrar famílias de produtos Impedir cadastro sem campo obrigatório (example #2)" time="15.404" classname="Impedir cadastro sem campo obrigatório (example #2)">
+    </testcase>
+  </testsuite>
+</testsuites>
