@@ -41,6 +41,7 @@ class OrdemProducaoResponse(BaseModel):
     quantidade: Decimal
     duracao_estimada_minutos: int | None
     status: str
+    iniciado_em: datetime | None = None
     criado_em: datetime
     prazo: date | None
     prioridade: str | None

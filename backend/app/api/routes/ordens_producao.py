@@ -3,11 +3,12 @@ from hashlib import sha256
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_db, require_profiles
+from app.models.aprovacao_planejamento import ItemAprovacaoPlanejamento
 from app.models.ordem_producao import OrdemProducao
 from app.models.ordem_producao_operacao import OrdemProducaoOperacao
 from app.models.produto import Produto
@@ -287,3 +288,72 @@ def atualizar_prazo_prioridade_ordem(
         _falha_persistencia(db, erro)
 
     return ordem
+
+@router.post(
+    "/{id_ordem}/iniciar",
+    response_model=OrdemProducaoResponse,
+)
+def iniciar_ordem_producao(
+    id_ordem: UUID,
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("OPERADOR")),
+):
+    aprovada = (
+        select(ItemAprovacaoPlanejamento.ordem_id)
+        .where(ItemAprovacaoPlanejamento.ordem_id == OrdemProducao.id_ordem)
+        .exists()
+    )
+
+    try:
+        ordem_atualizada = db.execute(
+            update(OrdemProducao)
+            .where(
+                OrdemProducao.id_ordem == id_ordem,
+                OrdemProducao.status == "PENDENTE",
+                OrdemProducao.iniciado_em.is_(None),
+                aprovada,
+            )
+            .values(
+                status="EM_EXECUCAO",
+                iniciado_em=func.now(),
+            )
+            .returning(OrdemProducao.id_ordem)
+        ).scalar_one_or_none()
+
+        if ordem_atualizada is not None:
+            db.commit()
+            db.expire_all()
+            ordem = db.get(OrdemProducao, id_ordem)
+            if ordem is None:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Ordem iniciada, mas n?o foi poss?vel recuperar seus dados.",
+                )
+            return ordem
+
+        db.rollback()
+
+        ordem = db.get(OrdemProducao, id_ordem)
+
+        if ordem is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Ordem de produ??o n?o encontrada.",
+            )
+
+        if (
+            ordem.iniciado_em is not None
+            or ordem.status in {"EM_EXECUCAO", "EM_PRODUCAO", "CONCLUIDA"}
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="A ordem j? foi iniciada ou conclu?da e n?o pode ser iniciada novamente.",
+            )
+
+        raise HTTPException(
+            status_code=409,
+            detail="A ordem de produ??o n?o est? dispon?vel para execu??o.",
+        )
+
+    except SQLAlchemyError as erro:
+        _falha_persistencia(db, erro)
