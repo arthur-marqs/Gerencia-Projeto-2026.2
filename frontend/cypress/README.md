@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32
+# Aceite BDD das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -283,6 +283,30 @@ Os cenários `US19_04` e `US19_05` interceptam respostas HTTP `409` para verific
 
 Os resultados e capturas estão no [relatório de testes da US19](../../docs/releases/release3/sprint4/relatorio-testes-us19.md) e no [registro de evidências](../../docs/releases/release3/sprint4/evidencias/us19/README.md).
 
+### Cenários da US20
+
+O arquivo `finalizar-ordem.feature` contém cinco cenários de aceitação:
+
+| Tag | Cobertura |
+|---|---|
+| `@US20_01` | Operador finaliza ordem em execução e visualiza o horário de conclusão |
+| `@US20_02` | Ordem concluída não permite nova finalização |
+| `@US20_03` | Ordem pendente não apresenta a ação de finalização |
+| `@US20_04` | Planejador não visualiza a ação de finalização |
+| `@US20_05` | Interface apresenta mensagem quando a API rejeita a operação com HTTP 409 |
+
+Os cenários utilizam o seed `programacao` e o banco exclusivo de testes E2E.
+
+Para executar a US20, na pasta `frontend`, utilize:
+
+`npm run test:e2e -- --browser electron --tags "@US20" --suite us20`
+
+A regressão da US19 pode ser executada com:
+
+`npm run test:e2e -- --browser electron --tags "@US19" --suite us19`
+
+Os resultados locais e as capturas estão documentados no [relatório de testes da US20](../../docs/releases/release3/sprint4/relatorio-testes-us20.md) e no [README das evidências](../../docs/releases/release3/sprint4/evidencias/us20/README.md).
+
 ### Cenários da US32
 
 O CT43 começa sem contas e chama o script inicial com entradas controladas;
@@ -298,7 +322,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 
 ## Tags e comandos
 
-`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
+`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
 
 
 | Comando | Seleção |

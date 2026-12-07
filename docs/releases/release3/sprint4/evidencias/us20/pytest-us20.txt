@@ -1,0 +1,15 @@
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.4.2, pluggy-1.7.0 -- C:\Users\fasta\Gerencia-Projeto-2026.2\backend\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\fasta\Gerencia-Projeto-2026.2\backend
+plugins: anyio-4.15.1
+collecting ... collected 6 items
+
+testes/integration/test_us20_finalizar_ordem.py::test_operador_finaliza_ordem_em_execucao PASSED [ 16%]
+testes/integration/test_us20_finalizar_ordem.py::test_nao_finaliza_ordem_fora_de_execucao_e_preserva_dados[PENDENTE] PASSED [ 33%]
+testes/integration/test_us20_finalizar_ordem.py::test_nao_finaliza_ordem_fora_de_execucao_e_preserva_dados[CONCLUIDA] PASSED [ 50%]
+testes/integration/test_us20_finalizar_ordem.py::test_finalizar_ordem_inexistente_retorna_404 PASSED [ 66%]
+testes/integration/test_us20_finalizar_ordem.py::test_finalizar_ordem_exige_perfil_operador PASSED [ 83%]
+testes/integration/test_us20_finalizar_ordem.py::test_duas_requisicoes_simultaneas_finalizam_ordem_uma_unica_vez PASSED [100%]
+
+============================= 6 passed in 16.65s ==============================
