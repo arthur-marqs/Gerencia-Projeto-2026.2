@@ -45,7 +45,7 @@ Funcionalidade: Considerar compatibilidade entre produtos e máquinas
     Então a geração deve ser rejeitada com "A ordem OP01 usa o produto PROD-OP01 (Produto OP01), que não possui máquina compatível ativa."
     E nenhuma sugestão deve ter sido gravada
 
-  @US03
+  @US03 @US15_CT06
   Cenário: Impedir a exclusão de máquina vinculada a uma sugestão
     Dado que existe um planejamento manual para "OP01"
     E que já existe uma sugestão para esse planejamento
