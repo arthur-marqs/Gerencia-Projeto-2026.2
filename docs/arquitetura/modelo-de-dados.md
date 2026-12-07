@@ -1,6 +1,6 @@
 # Modelo de dados do SetupFlow
 
-Atualizado em 26/11/2026. Referência do esquema PostgreSQL até a aprovação do planejamento (US17) e do modelo conceitual de evolução. [Entregas integradas](../status-projeto.md)
+Atualizado em 07/12/2026. Referência do esquema PostgreSQL até a inicialização de ordens de produção (US19) e do modelo conceitual de evolução. [Entregas integradas](../status-projeto.md)
 
 ## 1. Como ler este documento
 
@@ -13,13 +13,13 @@ As migrações e os modelos versionados descrevem o esquema executável. [Migra�
 
 ## Esquema integrado
 
-A revisão Alembic `8d17b4f2c306` encerra a árvore atual de migrações.
+A revisão Alembic `71994360e89d` encerra a árvore atual de migrações.
 
 | Domínio | Tabelas | Relações e regras |
 | --- | --- | --- |
 | Autenticação e gestão de usuários | `usuarios`, `perfis`, `usuario_perfil`, `sessoes`, `controle_tentativas_login`, `falhas_login` | Usuários têm um ou mais perfis. A migração da US32 adiciona o perfil `ADMINISTRADOR`. Sessões e controle de tentativas são persistidos. |
 | Cadastros | `maquinas`, `families`, `produtos`, `produto_maquina` | Produto pode ter uma família e vínculos com várias máquinas. A compatibilidade é registrada por produto e máquina. |
-| Ordens e reenvios | `ordens_producao`, `ordens_producao_operacoes` | Ordem referencia um produto e pode ter prazo, prioridade e duração estimada. A chave de idempotência é única por usuário e vinculada à ordem criada. |
+| Ordens e reenvios | `ordens_producao`, `ordens_producao_operacoes` | Ordem referencia um produto e pode ter prazo, prioridade e duração estimada. A coluna `iniciado_em` registra o início da execução. A chave de idempotência é única por usuário e vinculada à ordem criada. |
 | Tempos de setup | `tempos_setup_familias` | Cada par ordenado de famílias distintas tem no máximo um tempo positivo. |
 | Planejamento manual | `planejamentos`, `itens_planejamento` | Cada plano mantém uma sequência de ordens. Uma ordem ocorre uma vez por plano. |
 | Sugestões | `sugestoes_planejamento`, `itens_sugestao_planejamento` | A sugestão persiste a sequência, os tempos de setup e a máquina atribuída a cada ordem. |
@@ -190,8 +190,17 @@ O `SELECT ... FOR UPDATE` serializa atualizações para a mesma combinação e o
 | `6b14a2e9c703` | Remove a restrição que limitava o setup total sugerido ao setup total original, permitindo considerar prazos e prioridades na US14. |
 | `7c15a3e9d204` | Adiciona `maquina_id`, sua chave estrangeira e seu índice em `itens_sugestao_planejamento` para a US15. |
 | `b872837156bd` | Une as revisões `6b14a2e9c703` e `7c15a3e9d204` em um único head, sem alterações adicionais no esquema. |
+| `71994360e89d` | Adiciona a coluna nullable `ordens_producao.iniciado_em`, do tipo `DateTime(timezone=True)`, para registrar o início da execução. Revisão anterior: `18c2a70e6f94`. |
 
 As migrations são aplicadas com `alembic upgrade head`, a partir de `backend/`. Para alterar o esquema, atualize o modelo e crie uma nova migration revisada; não edite uma migration já aplicada em ambientes compartilhados. A suíte de integração também aplica `head` automaticamente, sempre no PostgreSQL selecionado por `TEST_DATABASE_URL` validada com sufixo `_test`.
+
+## Implementação atual - execução de ordens (US19)
+
+| Tabela | Campo | Tipo | Regra |
+|---|---|---|---|
+| `ordens_producao` | `iniciado_em` | `DateTime(timezone=True)`, aceita `NULL` | Registra a data e hora em que o Operador inicia a execução de uma ordem vinculada a uma sequência aprovada. Antes do início, permanece `NULL`. |
+
+A inicialização altera o status da ordem para `EM_EXECUCAO` e registra o horário em `iniciado_em`. A operação utiliza uma atualização condicional no banco de dados, impedindo que requisições concorrentes iniciem a mesma ordem. Apenas uma requisição consegue realizar a transição; as demais recebem conflito HTTP `409`.
 
 ## Implementação atual — sugestões de planejamento (US13, US14 e US15)
 

@@ -1,0 +1,43 @@
+{
+  "startedAt": "2026-12-07T14:00:17.950Z",
+  "branch": "feature/US19-iniciar-ordem-producao",
+  "commit": "c578d8b6c4718fe911ca87ee4a7996e782977bff",
+  "dirty": true,
+  "sourceSha256": "48e5e1b73939b2cb41f1e6cb8650e00053a1493980507d4ea28ddba823cdc1c5",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US19",
+  "node": "v24.22.1",
+  "platform": "win32 10.0.26300",
+  "finishedAt": "2026-12-07T14:02:31.105Z",
+  "browserVersion": "158.0.8127.108",
+  "cypressVersion": "16.3.0",
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 90465,
+  "tests": [
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Iniciar uma ordem pendente da sequência aprovada",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Impedir o reinício de ordens já iniciadas ou concluídas",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Ocultar a ação de início para o Planejador",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Exibir erro quando a ordem deixa de estar disponível antes do início",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Exibir erro quando a ordem já foi iniciada antes da confirmação",
+      "state": "passed"
+    }
+  ]
+}

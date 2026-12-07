@@ -15,7 +15,7 @@ type Resumo = {
   id_aprovacao: string; nome: string; origem: 'manual' | 'sugerida'; aprovado_em: string; total_ordens: number
 }
 type Ordem = {
-  ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string
+  ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string; iniciado_em: string | null
 }
 
 function useConsulta<T>(url: string | null, revisao: number) {
@@ -55,8 +55,10 @@ function Paginacao({ pagina, total, nome, mudar }: {
   )
 }
 
-export default function SequenciasAprovadas() {
+export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: boolean }) {
   const [revisao, setRevisao] = useState(0)
+  const [iniciandoId, setIniciandoId] = useState<string | null>(null)
+  const [erroInicio, setErroInicio] = useState('')
   const [paginaPlanos, setPaginaPlanos] = useState(1)
   const [idSelecionado, setIdSelecionado] = useState<string | null>(null)
   const [paginaOrdens, setPaginaOrdens] = useState(1)
@@ -71,6 +73,30 @@ export default function SequenciasAprovadas() {
     setIdSelecionado(null)
     setPaginaOrdens(1)
     setRevisao(valor => valor + 1)
+  }
+
+  async function iniciarOrdem(ordemId: string) {
+    setIniciandoId(ordemId)
+    setErroInicio('')
+    try {
+      const resposta = await apiFetch(
+        `${API_BASE_URL}/ordens-producao/${ordemId}/iniciar`,
+        { method: 'POST', credentials: 'include' },
+      )
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        throw new Error(
+          typeof dados?.detail === 'string'
+            ? dados.detail
+            : 'Não foi possível iniciar a ordem.'
+        )
+      }
+      setRevisao(valor => valor + 1)
+    } catch (erro) {
+      setErroInicio(erro instanceof Error ? erro.message : 'Falha ao iniciar a ordem.')
+    } finally {
+      setIniciandoId(null)
+    }
   }
 
   return (
@@ -109,6 +135,7 @@ export default function SequenciasAprovadas() {
                       <p className="mt-3 text-sm text-slate-600" aria-live="polite" data-cy="resumo-sequencia">
                         {sequencia.dados.total} ordens · Página {sequencia.dados.pagina} de {Math.max(1, sequencia.dados.total_paginas)}
                       </p>
+                      {erroInicio && <p role="alert" className="mt-3 text-sm text-red-800">{erroInicio}</p>}
                       <ol className="mt-3 space-y-2" aria-label="Sequência de execução" start={(paginaOrdens - 1) * 50 + 1}>
                         {sequencia.dados.itens.map(item => <li key={item.ordem_id} value={item.posicao} data-cy="ordem-aprovada"
                           className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
@@ -118,6 +145,22 @@ export default function SequenciasAprovadas() {
                           <span data-cy="status-ordem" className="rounded-md bg-blue-50 px-2 py-1 text-blue-800">
                             {STATUS[item.status_ordem] ?? item.status_ordem}
                           </span>
+                          {item.iniciado_em && (
+                            <span className="text-xs text-slate-500">
+                              Iniciada em {new Date(item.iniciado_em).toLocaleString('pt-BR')}
+                            </span>
+                          )}
+                          {podeIniciar && item.status_ordem === 'PENDENTE' && (
+                            <button
+                              type="button"
+                              data-cy="iniciar-ordem"
+                              disabled={iniciandoId !== null}
+                              onClick={() => void iniciarOrdem(item.ordem_id)}
+                              className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {iniciandoId === item.ordem_id ? 'Iniciando...' : 'Iniciar ordem'}
+                            </button>
+                          )}
                         </li>)}
                       </ol>
                       <Paginacao pagina={paginaOrdens} total={sequencia.dados.total_paginas} nome="ordens" mudar={setPaginaOrdens} />

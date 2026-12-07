@@ -75,6 +75,7 @@ function AuthenticatedPage({
         ) : paginaAtual === 'execucao' && podeConsultarExecucao ? (
           <AprovacoesPlanejamentoPage
             podeAprovar={ehPlanejador}
+            podeIniciar={perfis.includes('OPERADOR')}
             voltarAoDashboard={() => setPaginaAtual('dashboard')}
           />
         ) : (

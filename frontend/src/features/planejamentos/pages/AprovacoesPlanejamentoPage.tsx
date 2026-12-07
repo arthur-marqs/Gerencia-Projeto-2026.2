@@ -42,10 +42,11 @@ function ListaSequencia({ itens }: { itens: ItemSequencia[] }) {
 
 type Props = {
   podeAprovar: boolean
+  podeIniciar: boolean
   voltarAoDashboard: () => void
 }
 
-export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashboard }: Props) {
+export default function AprovacoesPlanejamentoPage({ podeAprovar, podeIniciar, voltarAoDashboard }: Props) {
   const [painel, setPainel] = useState<Painel | null>(null)
   const [selecionado, setSelecionado] = useState<Candidato | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -170,7 +171,7 @@ export default function AprovacoesPlanejamentoPage({ podeAprovar, voltarAoDashbo
                 {aviso && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 text-sm text-green-800">{aviso}</p>}
               </section>
             )}
-            <SequenciasAprovadas key={revisaoAprovacoes} />
+            <SequenciasAprovadas key={revisaoAprovacoes} podeIniciar={podeIniciar} />
           </>
         )}
       </div>

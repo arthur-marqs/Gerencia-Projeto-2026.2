@@ -158,6 +158,7 @@ Em pushes e pull requests, o GitHub Actions executa Pytest, lint, build e cenár
 - **Cadastros (US03 a US06 e US26).** Máquinas, produtos, famílias e associações produto–família e produto–máquina.
 - **Ordens e setup (US07 a US11).** Cadastro de ordens com prazo, prioridade e duração estimada, configuração de tempos de setup direcionais e consulta da matriz entre famílias.
 - **Planejamento (US12 a US17).** Montagem manual, geração de sugestões considerando setup, prazos, prioridades e máquinas compatíveis, comparação de alternativas e aprovação da sequência disponível ao Operador.
+- **Execução da produção (US19).** O Operador inicia ordens pendentes vinculadas a sequências aprovadas; o sistema registra `iniciado_em`, atualiza o status e impede novas inicializações da mesma ordem.
 - **Drivers.** Integridade nas gravações de ordens (Driver01), prevenção de duplicidade no reenvio (Driver02), bloqueio de operações sem permissão (Driver04), limitação de tentativas de login (Driver05) e recusa de sessões expiradas ou invalidadas (Driver06).
 
 

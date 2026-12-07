@@ -62,6 +62,10 @@ class PaginaAprovacoesResponse(PaginacaoResponse):
 
 class ItemSequenciaAprovadaResponse(ItemAprovacaoPlanejamentoResponse):
     status_ordem: str = Field(validation_alias=AliasPath("ordem", "status"))
+    iniciado_em: datetime | None = Field(
+        default=None,
+        validation_alias=AliasPath("ordem", "iniciado_em"),
+    )
 
 
 class PaginaSequenciaAprovadaResponse(PaginacaoResponse):
