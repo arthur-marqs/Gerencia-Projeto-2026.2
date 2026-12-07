@@ -66,6 +66,10 @@ class ItemSequenciaAprovadaResponse(ItemAprovacaoPlanejamentoResponse):
         default=None,
         validation_alias=AliasPath("ordem", "iniciado_em"),
     )
+    concluido_em: datetime | None = Field(
+        default=None,
+        validation_alias=AliasPath("ordem", "concluido_em"),
+    )
 
 
 class PaginaSequenciaAprovadaResponse(PaginacaoResponse):
