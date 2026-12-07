@@ -1,4 +1,8 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from uuid import uuid4
+
+from fastapi.testclient import TestClient
 
 import pytest
 from sqlalchemy import text
@@ -95,6 +99,9 @@ def test_nao_inicia_ordem_sem_aprovacao(seeded_auth):
     resposta = client.post(f"{ROTA}/{ordem_id}/iniciar")
 
     assert resposta.status_code == 409
+    assert resposta.json()['detail'] == (
+        'A ordem de produção não está disponível para execução.'
+    )
 
     with state.engine.connect() as db:
         ordem = db.execute(
@@ -150,6 +157,9 @@ def test_impede_reinicio_e_preserva_dados_de_execucao(
     resposta = client.post(f"{ROTA}/{ordem_id}/iniciar")
 
     assert resposta.status_code == 409
+    assert resposta.json()['detail'] == (
+        'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.'
+    )
 
     with state.engine.connect() as db:
         atual = db.execute(
@@ -179,3 +189,54 @@ def test_iniciar_ordem_exige_perfil_operador(seeded_auth):
 
     como_planejador = client.post(f"{ROTA}/{ordem_id}/iniciar")
     assert como_planejador.status_code == 403
+
+def test_duas_requisicoes_simultaneas_iniciam_ordem_uma_unica_vez(
+    seeded_auth,
+):
+    client, state = seeded_auth.client, seeded_auth.state
+
+    _, ordens = publicar(seeded_auth, quantidade=1, sufixo="US19SIMULTANEA")
+    ordem_id = ordens[0]["id_ordem"]
+
+    _login(client, state.operator_email, state.password)
+    token = client.cookies.get("setupflow_session")
+    assert token
+
+    def iniciar():
+        with TestClient(state.app) as concorrente:
+            concorrente.cookies.set("setupflow_session", token)
+            return concorrente.post(f"{ROTA}/{ordem_id}/iniciar")
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        respostas = list(executor.map(lambda _: iniciar(), range(2)))
+
+    assert sorted(resposta.status_code for resposta in respostas) == [200, 409]
+
+    sucesso = next(resposta for resposta in respostas if resposta.status_code == 200)
+    conflito = next(resposta for resposta in respostas if resposta.status_code == 409)
+
+    dados = sucesso.json()
+    assert dados["status"] == "EM_EXECUCAO"
+    assert dados["iniciado_em"] is not None
+    assert conflito.json()["detail"] == (
+        "A ordem j\u00e1 foi iniciada ou conclu\u00edda e n\u00e3o pode ser iniciada novamente."
+    )
+
+    instante_original = datetime.fromisoformat(
+        dados["iniciado_em"].replace("Z", "+00:00")
+    )
+
+    with state.engine.connect() as db:
+        ordem = db.execute(
+            text(
+                """
+                SELECT status, iniciado_em
+                FROM ordens_producao
+                WHERE id_ordem = :id
+                """
+            ),
+            {"id": ordem_id},
+        ).mappings().one()
+
+    assert ordem["status"] == "EM_EXECUCAO"
+    assert ordem["iniciado_em"] == instante_original

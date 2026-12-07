@@ -327,7 +327,7 @@ def iniciar_ordem_producao(
             if ordem is None:
                 raise HTTPException(
                     status_code=500,
-                    detail="Ordem iniciada, mas n?o foi poss?vel recuperar seus dados.",
+                    detail="Ordem iniciada, mas não foi possível recuperar seus dados.",
                 )
             return ordem
 
@@ -338,7 +338,7 @@ def iniciar_ordem_producao(
         if ordem is None:
             raise HTTPException(
                 status_code=404,
-                detail="Ordem de produ??o n?o encontrada.",
+                detail="Ordem de produção não encontrada.",
             )
 
         if (
@@ -347,12 +347,12 @@ def iniciar_ordem_producao(
         ):
             raise HTTPException(
                 status_code=409,
-                detail="A ordem j? foi iniciada ou conclu?da e n?o pode ser iniciada novamente.",
+                detail="A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.",
             )
 
         raise HTTPException(
             status_code=409,
-            detail="A ordem de produ??o n?o est? dispon?vel para execu??o.",
+            detail="A ordem de produção não está disponível para execução.",
         )
 
     except SQLAlchemyError as erro:

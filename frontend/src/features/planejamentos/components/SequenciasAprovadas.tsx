@@ -88,7 +88,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
         throw new Error(
           typeof dados?.detail === 'string'
             ? dados.detail
-            : 'N\\u00e3o foi poss\\u00edvel iniciar a ordem.'
+            : 'Não foi possível iniciar a ordem.'
         )
       }
       setRevisao(valor => valor + 1)

@@ -76,6 +76,50 @@ Then('não deve existir opção de iniciar ordem', () => {
   cy.get('[data-cy="iniciar-ordem"]').should('not.exist')
 })
 
+function simularFalhaAoIniciarOrdem(alias, mensagem) {
+  const codigo = massa.aprovacoes[0].codigos[2]
+
+  cy.intercept('POST', '**/api/ordens-producao/*/iniciar', {
+    statusCode: 409,
+    body: { detail: mensagem },
+  }).as(alias)
+
+  cy.contains('li[data-cy="ordem-aprovada"]', codigo)
+    .within(() => {
+      cy.get('[data-cy="iniciar-ordem"]').should('be.visible').click()
+    })
+
+  cy.wait(`@${alias}`).then(({ response }) => {
+    expect(response.statusCode).to.equal(409)
+  })
+}
+
+When('o servidor rejeitar o início da terceira ordem como indisponível', () => {
+  simularFalhaAoIniciarOrdem(
+    'us19Indisponivel',
+    'A ordem de produção não está disponível para execução.',
+  )
+})
+
+Then('a interface deve informar que a ordem não está disponível para execução', () => {
+  cy.get('[role="alert"]')
+    .should('be.visible')
+    .and('contain.text', 'A ordem de produção não está disponível para execução.')
+})
+
+When('o servidor rejeitar o início da terceira ordem porque ela já foi iniciada', () => {
+  simularFalhaAoIniciarOrdem(
+    'us19JaIniciada',
+    'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.',
+  )
+})
+
+Then('a interface deve informar que a ordem já foi iniciada ou concluída', () => {
+  cy.get('[role="alert"]')
+    .should('be.visible')
+    .and('contain.text', 'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.')
+})
+
 After({ tags: '@US19' }, ({ pickle }) => {
   cy.screenshot(
     pickle.name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''),

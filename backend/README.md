@@ -420,6 +420,29 @@ Os cenários Cypress e comandos estão no
 Os resultados locais e o estado do DoD estão no
 [relatório da US18](../docs/releases/release3/sprint4/relatorio-testes-us18.md).
 
+## US19 — Iniciar execução de ordens de produção aprovadas
+
+O perfil `OPERADOR` pode iniciar uma ordem pendente vinculada a uma sequência aprovada.
+
+**Endpoint:** `POST /api/ordens-producao/{id_ordem}/iniciar`.
+
+A operação altera o status para `EM_EXECUCAO` e registra o horário em `iniciado_em`. Para isso, verifica que a ordem está pendente, ainda não possui horário de início e está vinculada a `itens_aprovacao_planejamento`.
+
+A atualização condicional e atômica impede que duas requisições iniciem a mesma ordem. Somente uma requisição consegue concluir a operação; as demais recebem HTTP `409`, sem substituir o horário original.
+
+Ordens sem aprovação, já iniciadas ou concluídas retornam HTTP `409`. Uma ordem inexistente retorna `404`. A autenticação e a autorização por perfil continuam aplicando `401` e `403`.
+
+A migration `71994360e89d` adiciona `ordens_producao.iniciado_em` como campo anulável do tipo `DateTime(timezone=True)`. Sua revisão anterior é `18c2a70e6f94`. Aplique as migrations com `alembic upgrade head`.
+
+Com `TEST_DATABASE_URL` apontando para um PostgreSQL de testes terminado em `_test`, execute o comando na pasta `backend`:
+
+`.\.venv\Scripts\python.exe -m pytest .\testes\integration\test_us19_iniciar_ordem.py -v`
+
+Os seis testes de integração cobrem início por Operador, ausência de aprovação, bloqueio de reinício nos estados `EM_EXECUCAO` e `CONCLUIDA`, controle de perfil e duas requisições simultâneas.
+
+Os cenários de interface estão no [guia Cypress](../frontend/cypress/README.md). Os resultados locais estão no [relatório de testes da US19](../docs/releases/release3/sprint4/relatorio-testes-us19.md).
+
+
 ## US-32 — Gerenciamento de usuários
 
 Para testar pela interface e organizar os prints dos critérios de aceite, siga o

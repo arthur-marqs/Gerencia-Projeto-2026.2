@@ -259,6 +259,30 @@ nos artefatos, junto aos relatórios e vídeos do runner existente.
 As execuções locais e evidências selecionadas estão no
 [relatório da US18](../../docs/releases/release3/sprint4/relatorio-testes-us18.md).
 
+### Cenários da US19
+
+[`iniciar-ordem.feature`](e2e/iniciar-ordem.feature) automatiza cinco cenários da inicialização de ordens aprovadas:
+
+| Tag | Cobertura |
+|---|---|
+| `@US19_01` | Operador inicia uma ordem pendente e a interface mostra status e horário registrados |
+| `@US19_02` | Ordens em execução ou concluídas não oferecem a ação de início |
+| `@US19_03` | O Planejador não visualiza a ação de início |
+| `@US19_04` | A interface apresenta o conflito quando a ordem deixa de estar disponível |
+| `@US19_05` | A interface apresenta o conflito quando a ordem já foi iniciada |
+
+Os cenários usam o seed `programacao` e o banco exclusivo `*_e2e_test`.
+
+Na pasta `frontend`, configure `E2E_PYTHON` e `E2E_DATABASE_URL` conforme as instruções gerais deste guia.
+
+Comando de execução:
+
+    npm run test:e2e -- --browser chrome --tags "@US19" --suite us19
+
+Os cenários `US19_04` e `US19_05` interceptam respostas HTTP `409` para verificar as mensagens apresentadas na interface. As respostas reais do endpoint são verificadas pelos testes de integração do backend.
+
+Os resultados e capturas estão no [relatório de testes da US19](../../docs/releases/release3/sprint4/relatorio-testes-us19.md) e no [registro de evidências](../../docs/releases/release3/sprint4/evidencias/us19/README.md).
+
 ### Cenários da US32
 
 O CT43 começa sem contas e chama o script inicial com entradas controladas;

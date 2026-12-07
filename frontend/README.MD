@@ -250,6 +250,16 @@ e o [relatório de testes da US15](../docs/releases/release2/sprint3/relatorio-t
 2. Em **Execução da produção**, selecione a alternativa disponível e confirme em **Aprovar planejamento**.
 3. Como Operador, abra **Execução da produção** para consultar a sequência registrada em **Planejamentos aprovados**.
 
+## Iniciar execução de ordem aprovada (US19)
+
+Na área **Execução da produção**, o perfil `OPERADOR` visualiza a ação **Iniciar ordem** somente nas ordens pendentes que pertencem a uma sequência aprovada.
+
+A interface envia a requisição para `POST /api/ordens-producao/{id_ordem}/iniciar`. Quando o início é confirmado, a lista é atualizada, o status passa a ser **Em execução** e o horário registrado em `iniciado_em` é exibido. A ação deixa de aparecer para a ordem iniciada.
+
+Respostas de conflito da API são apresentadas na interface por uma mensagem de erro.
+
+Os cenários estão no [guia Cypress](cypress/README.md#cenarios-da-us19), e os resultados locais no [relatório de testes](../docs/releases/release3/sprint4/relatorio-testes-us19.md).
+
 ## Banco de dados
 
 O login real depende do PostgreSQL e da configuração do backend descrita no [README do backend](../backend/README.md). Para usar o formulário no navegador, inicie o PostgreSQL e a API antes de iniciar o frontend. Os testes automatizados do backend não precisam dos servidores HTTP do frontend ou do Uvicorn; usam `TestClient` e um PostgreSQL de teste.

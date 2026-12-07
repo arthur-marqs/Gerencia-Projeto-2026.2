@@ -1,0 +1,19 @@
+﻿US19 — Testes de integração
+Data: 07/12/2026
+Ambiente: Windows, Python 3.11.9, pytest 8.4.2
+Banco: setupflow_test
+
+Comando:
+python -m pytest testes/integration/test_us19_iniciar_ordem.py -v
+
+Resultado:
+6 passed in 21.51s
+0 falhas
+
+Casos:
+- test_operador_inicia_ordem_aprovada
+- test_nao_inicia_ordem_sem_aprovacao
+- test_impede_reinicio_e_preserva_dados_de_execucao[EM_EXECUCAO]
+- test_impede_reinicio_e_preserva_dados_de_execucao[CONCLUIDA]
+- test_iniciar_ordem_exige_perfil_operador
+- test_duas_requisicoes_simultaneas_iniciam_ordem_uma_unica_vez
