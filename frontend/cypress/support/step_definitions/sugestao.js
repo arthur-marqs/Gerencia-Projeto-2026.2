@@ -413,12 +413,6 @@ Given('que o produto de {string} não possui máquinas compatíveis', (ordem) =>
   })
 })
 
-Given('que a máquina {string} está inativa', (codigo) => {
-  return requisitar('PATCH', `/maquinas/${estado.maquinas[codigo]}/status`, {
-    ativo: false,
-  })
-})
-
 Then('a sugestão deve apresentar as atribuições {string} com setup total de {int} minutos', (lista, minutos) => {
   const esperadas = Object.fromEntries(
     codigos(lista).map((atribuicao) => {

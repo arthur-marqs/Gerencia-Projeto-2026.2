@@ -36,13 +36,25 @@ Funcionalidade: Considerar compatibilidade entre produtos e máquinas
     Então a geração deve ser rejeitada com "A ordem OP02 usa o produto PROD-OP02 (Produto OP02), que não possui máquina compatível ativa."
     E nenhuma sugestão deve ter sido gravada
 
-  @US15_CT04 @excecao
+  @US03 @US15_CT04 @excecao
   Cenário: Bloquear ordem compatível somente com máquina inativa
-    Dado que a máquina "M01" está inativa
-    Quando selecionar "OP01" para a sugestão
+    Dado que o Planejador abriu o cadastro de máquinas
+    Quando inativar a máquina "M01" pela tela de máquinas
+    E selecionar "OP01" para a sugestão
     E solicitar a sequência sugerida
     Então a geração deve ser rejeitada com "A ordem OP01 usa o produto PROD-OP01 (Produto OP01), que não possui máquina compatível ativa."
     E nenhuma sugestão deve ter sido gravada
+
+  @US03
+  Cenário: Impedir a exclusão de máquina vinculada a uma sugestão
+    Dado que existe um planejamento manual para "OP01"
+    E que já existe uma sugestão para esse planejamento
+    E que o Planejador abriu o cadastro de máquinas
+    Quando confirmar a exclusão da máquina "M01"
+    Então a exclusão deve ser bloqueada pelo vínculo da máquina
+    Quando reabrir a listagem de máquinas
+    Então a máquina "M01" deve constar como "Ativa" com nome "Máquina M01" e descrição "—"
+    E deve existir uma única sugestão gravada com 1 itens
 
   @US15_CT05
   Cenário: Separar famílias entre máquinas compatíveis sem setup cadastrado

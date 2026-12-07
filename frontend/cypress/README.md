@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32
+# Aceite BDD das US02, US03, US04, US05, US11, US13, US14, US15, US16, US17, US18 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -19,6 +19,21 @@ A US17 automatiza os cenários de aprovação e consulta da sequência para
 execução em [`aprovacao.feature`](e2e/aprovacao.feature).
 
 O smoke usa `@smoke` e a regressão usa `@regressao`. Na US13, o smoke inclui o CT-107 e o CT-110.
+
+## US03 · Gerenciamento de máquinas
+
+Os cenários foram derivados da [implementação original](https://github.com/arthur-marqs/Gerencia-Projeto-2026.2/pull/6) e dos [testes de integração da US03](../../backend/testes/integration/test_us03_maquinas.py). A história está registrada em [SC-20](https://gerencia-team-arthur-leo-luiz.atlassian.net/browse/SC-20).
+
+- [Cadastro de máquinas](e2e/maquinas.feature) valida campos obrigatórios, descrição opcional, normalização e unicidade do código, consulta após recarregar, edição, inativação, reativação, exclusão sem vínculos e acesso restrito ao Planejador.
+- [Compatibilidade e sequenciamento](e2e/compatibilidade.feature) reaproveita o caso `US15_CT04` para inativar a máquina pela tela e confirmar que a geração de uma nova sugestão é rejeitada. A suíte também confirma o bloqueio da exclusão quando um item de sugestão referencia a máquina.
+
+Com o ambiente local abaixo em execução, rode somente os cenários da US03 a partir de `frontend`:
+
+```powershell
+npm run test:e2e -- --tags "@US03 and not @wip" --suite us03 --browser chrome
+```
+
+A regressão no GitHub Actions inclui a US03 nos jobs **Acceptance BDD - regressão**. Os artefatos `acceptance-bdd-chrome` e `acceptance-bdd-electron` incluem o resumo da execução, relatórios Cucumber e JUnit, vídeos e capturas de falhas.
 
 ## Ambiente local
 
