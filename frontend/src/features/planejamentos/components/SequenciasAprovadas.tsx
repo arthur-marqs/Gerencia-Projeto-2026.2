@@ -15,7 +15,7 @@ type Resumo = {
   id_aprovacao: string; nome: string; origem: 'manual' | 'sugerida'; aprovado_em: string; total_ordens: number
 }
 type Ordem = {
-  ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string; iniciado_em: string | null
+  ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string; iniciado_em: string | null; concluido_em: string | null
 }
 
 function useConsulta<T>(url: string | null, revisao: number) {
@@ -59,6 +59,8 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
   const [revisao, setRevisao] = useState(0)
   const [iniciandoId, setIniciandoId] = useState<string | null>(null)
   const [erroInicio, setErroInicio] = useState('')
+  const [finalizandoId, setFinalizandoId] = useState<string | null>(null)
+  const [erroFinalizacao, setErroFinalizacao] = useState('')
   const [paginaPlanos, setPaginaPlanos] = useState(1)
   const [idSelecionado, setIdSelecionado] = useState<string | null>(null)
   const [paginaOrdens, setPaginaOrdens] = useState(1)
@@ -99,6 +101,34 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
     }
   }
 
+
+  async function finalizarOrdem(ordemId: string) {
+    setFinalizandoId(ordemId)
+    setErroFinalizacao('')
+    try {
+      const resposta = await apiFetch(
+        `${API_BASE_URL}/ordens-producao/${ordemId}/finalizar`,
+        { method: 'POST', credentials: 'include' },
+      )
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        if (resposta.status === 409) {
+          setRevisao(valor => valor + 1)
+        }
+        throw new Error(
+          typeof dados?.detail === 'string'
+            ? dados.detail
+            : '\u004e\u00e3o foi poss\u00edvel finalizar a ordem.'
+        )
+      }
+      setRevisao(valor => valor + 1)
+    } catch (erro) {
+      setErroFinalizacao(erro instanceof Error ? erro.message : 'Falha ao finalizar a ordem.')
+    } finally {
+      setFinalizandoId(null)
+    }
+  }
+
   return (
     <section aria-labelledby="titulo-aprovados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -136,6 +166,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
                         {sequencia.dados.total} ordens · Página {sequencia.dados.pagina} de {Math.max(1, sequencia.dados.total_paginas)}
                       </p>
                       {erroInicio && <p role="alert" className="mt-3 text-sm text-red-800">{erroInicio}</p>}
+                      {erroFinalizacao && <p role="alert" className="mt-3 text-sm text-red-800">{erroFinalizacao}</p>}
                       <ol className="mt-3 space-y-2" aria-label="Sequência de execução" start={(paginaOrdens - 1) * 50 + 1}>
                         {sequencia.dados.itens.map(item => <li key={item.ordem_id} value={item.posicao} data-cy="ordem-aprovada"
                           className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
@@ -150,15 +181,32 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
                               Iniciada em {new Date(item.iniciado_em).toLocaleString('pt-BR')}
                             </span>
                           )}
+                          {item.concluido_em && (
+                            <span className="text-xs text-slate-500">
+                              {'\u0043onclu\u00edda em '}
+                              {new Date(item.concluido_em).toLocaleString('pt-BR')}
+                            </span>
+                          )}
                           {podeIniciar && item.status_ordem === 'PENDENTE' && (
                             <button
                               type="button"
                               data-cy="iniciar-ordem"
-                              disabled={iniciandoId !== null}
+                              disabled={iniciandoId !== null || finalizandoId !== null}
                               onClick={() => void iniciarOrdem(item.ordem_id)}
                               className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {iniciandoId === item.ordem_id ? 'Iniciando...' : 'Iniciar ordem'}
+                            </button>
+                          )}
+                          {podeIniciar && item.status_ordem === 'EM_EXECUCAO' && (
+                            <button
+                              type="button"
+                              data-cy="finalizar-ordem"
+                              disabled={iniciandoId !== null || finalizandoId !== null}
+                              onClick={() => void finalizarOrdem(item.ordem_id)}
+                              className="rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                              {finalizandoId === item.ordem_id ? 'Finalizando...' : 'Finalizar ordem'}
                             </button>
                           )}
                         </li>)}

@@ -65,6 +65,10 @@ class OrdemProducao(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+    concluido_em: Mapped[DateTime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     prazo: Mapped[date | None] = mapped_column(nullable=True)
     prioridade: Mapped[str | None] = mapped_column(String(10), nullable=True)
 

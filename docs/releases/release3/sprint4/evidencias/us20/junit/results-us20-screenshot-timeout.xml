@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="115.819" tests="5" failures="1">
+  <testsuite name="Root Suite" timestamp="2026-12-07T21:31:23" tests="0" file="cypress\e2e\finalizar-ordem.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Finalizar a execução de uma ordem aprovada" timestamp="2026-12-07T21:31:23" tests="5" time="115.818" failures="1">
+    <testcase name="Finalizar a execução de uma ordem aprovada Finalizar uma ordem em execução" time="0.000" classname="Finalizar uma ordem em execução">
+      <failure message="`cy.screenshot()` timed out waiting `30000ms` to complete.
+
+https://on.cypress.io/screenshot" type="CypressError"><![CDATA[CypressError: `cy.screenshot()` timed out waiting `30000ms` to complete.
+
+https://on.cypress.io/screenshot
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:146281:73)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:4155:41)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise._settlePromiseFromHandler (http://localhost:5173/__cypress/runner/cypress_runner.js:1488:31)
+    at Promise._settlePromise (http://localhost:5173/__cypress/runner/cypress_runner.js:1545:18)
+    at Promise._settlePromise0 (http://localhost:5173/__cypress/runner/cypress_runner.js:1590:10)
+    at Promise._settlePromises (http://localhost:5173/__cypress/runner/cypress_runner.js:1666:18)
+    at _drainQueueStep (http://localhost:5173/__cypress/runner/cypress_runner.js:2376:12)
+    at _drainQueue (http://localhost:5173/__cypress/runner/cypress_runner.js:2369:9)
+    at Async._drainQueues (http://localhost:5173/__cypress/runner/cypress_runner.js:2385:5)
+    at Async.drainQueues (http://localhost:5173/__cypress/runner/cypress_runner.js:2255:14)]]></failure>
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Impedir nova finalização de uma ordem já concluída" time="13.068" classname="Impedir nova finalização de uma ordem já concluída">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Ocultar a ação de finalização para uma ordem pendente" time="11.050" classname="Ocultar a ação de finalização para uma ordem pendente">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Ocultar a ação de finalização para o Planejador" time="9.165" classname="Ocultar a ação de finalização para o Planejador">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Exibir erro quando o servidor rejeitar a finalização" time="8.414" classname="Exibir erro quando o servidor rejeitar a finalização">
+    </testcase>
+  </testsuite>
+</testsuites>

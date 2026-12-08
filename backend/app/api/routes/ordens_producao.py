@@ -357,3 +357,58 @@ def iniciar_ordem_producao(
 
     except SQLAlchemyError as erro:
         _falha_persistencia(db, erro)
+
+@router.post(
+    "/{id_ordem}/finalizar",
+    response_model=OrdemProducaoResponse,
+)
+def finalizar_ordem_producao(
+    id_ordem: UUID,
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("OPERADOR")),
+):
+    try:
+        ordem_atualizada = db.execute(
+            update(OrdemProducao)
+            .where(
+                OrdemProducao.id_ordem == id_ordem,
+                OrdemProducao.status == "EM_EXECUCAO",
+                OrdemProducao.iniciado_em.is_not(None),
+                OrdemProducao.concluido_em.is_(None),
+            )
+            .values(
+                status="CONCLUIDA",
+                concluido_em=func.clock_timestamp(),
+            )
+            .returning(OrdemProducao.id_ordem)
+        ).scalar_one_or_none()
+
+        if ordem_atualizada is not None:
+            db.commit()
+            db.expire_all()
+            ordem = db.get(OrdemProducao, id_ordem)
+
+            if ordem is None:
+                raise HTTPException(
+                    status_code=500,
+                    detail="Ordem finalizada, mas nao foi possivel recuperar seus dados.",
+                )
+
+            return ordem
+
+        db.rollback()
+        ordem = db.get(OrdemProducao, id_ordem)
+
+        if ordem is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Ordem de producao nao encontrada.",
+            )
+
+        raise HTTPException(
+            status_code=409,
+            detail="A ordem nao esta em execucao e nao pode ser finalizada.",
+        )
+
+    except SQLAlchemyError as erro:
+        _falha_persistencia(db, erro)

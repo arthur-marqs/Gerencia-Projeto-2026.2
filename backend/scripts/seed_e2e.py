@@ -125,8 +125,12 @@ def preparar_programacao(db, usuarios):
         db.add(aprovada)
         db.flush()
         # Estados posteriores à aprovação; a consulta deve ler o estado corrente da ordem.
+        agora = datetime.now(timezone.utc)
         ordens[0].status = 'EM_EXECUCAO'
+        ordens[0].iniciado_em = agora - timedelta(minutes=20)
         ordens[1].status = 'CONCLUIDA'
+        ordens[1].iniciado_em = agora - timedelta(minutes=15)
+        ordens[1].concluido_em = agora - timedelta(minutes=5)
         publicadas.append({'id': str(aprovada.id_aprovacao), 'codigos': [ordem.codigo for ordem in ordens]})
     db.add(Planejamento(nome='Plano ainda não aprovado US18', criado_por=usuarios['ana']['id']))
     return {'usuarios': usuarios, 'aprovacoes': publicadas}

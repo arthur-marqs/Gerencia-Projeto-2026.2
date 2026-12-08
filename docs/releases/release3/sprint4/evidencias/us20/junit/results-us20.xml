@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="68.851" tests="5" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-07T21:34:38" tests="0" file="cypress\e2e\finalizar-ordem.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Finalizar a execução de uma ordem aprovada" timestamp="2026-12-07T21:34:38" tests="5" time="68.848" failures="0">
+    <testcase name="Finalizar a execução de uma ordem aprovada Finalizar uma ordem em execução" time="33.213" classname="Finalizar uma ordem em execução">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Impedir nova finalização de uma ordem já concluída" time="9.505" classname="Impedir nova finalização de uma ordem já concluída">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Ocultar a ação de finalização para uma ordem pendente" time="8.452" classname="Ocultar a ação de finalização para uma ordem pendente">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Ocultar a ação de finalização para o Planejador" time="8.474" classname="Ocultar a ação de finalização para o Planejador">
+    </testcase>
+    <testcase name="Finalizar a execução de uma ordem aprovada Exibir erro quando o servidor rejeitar a finalização" time="8.896" classname="Exibir erro quando o servidor rejeitar a finalização">
+    </testcase>
+  </testsuite>
+</testsuites>
