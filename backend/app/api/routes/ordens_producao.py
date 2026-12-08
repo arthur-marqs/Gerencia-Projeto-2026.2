@@ -9,10 +9,16 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_db, require_profiles
 from app.models.aprovacao_planejamento import ItemAprovacaoPlanejamento
+from app.models.interrupcao_producao import InterrupcaoProducao
 from app.models.ordem_producao import OrdemProducao
 from app.models.ordem_producao_operacao import OrdemProducaoOperacao
 from app.models.produto import Produto
 from app.models.usuario import Usuario
+from app.schemas.interrupcao_producao import (
+    MOTIVO_OBRIGATORIO,
+    InterrupcaoProducaoCreate,
+    InterrupcaoProducaoResponse,
+)
 from app.schemas.ordem_producao import (
     DuracaoEstimadaUpdate,
     OrdemProducaoCreate,
@@ -412,3 +418,53 @@ def finalizar_ordem_producao(
 
     except SQLAlchemyError as erro:
         _falha_persistencia(db, erro)
+
+
+@router.post(
+    "/{id_ordem}/interrupcoes",
+    response_model=InterrupcaoProducaoResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def registrar_interrupcao(
+    id_ordem: UUID,
+    dados: InterrupcaoProducaoCreate | None = None,
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("OPERADOR")),
+):
+    if dados is None:
+        raise HTTPException(422, MOTIVO_OBRIGATORIO)
+
+    try:
+        # Mantém a ordem em execução até a gravação, mesmo com uma finalização concorrente.
+        ordem = db.scalar(
+            select(OrdemProducao).where(OrdemProducao.id_ordem == id_ordem).with_for_update(read=True)
+        )
+        if ordem is None:
+            raise HTTPException(404, "Ordem de produção não encontrada.")
+        if ordem.status != "EM_EXECUCAO" or ordem.iniciado_em is None or ordem.concluido_em is not None:
+            raise HTTPException(409, "A ordem de produção não está em execução.")
+
+        interrupcao = InterrupcaoProducao(ordem_id=id_ordem, motivo=dados.motivo)
+        db.add(interrupcao)
+        db.flush()
+        resposta = InterrupcaoProducaoResponse.model_validate(interrupcao)
+        db.commit()
+        return resposta
+    except SQLAlchemyError as erro:
+        _falha_persistencia(db, erro)
+
+
+@router.get("/{id_ordem}/interrupcoes", response_model=list[InterrupcaoProducaoResponse])
+def listar_interrupcoes(
+    id_ordem: UUID,
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("OPERADOR")),
+):
+    if db.get(OrdemProducao, id_ordem) is None:
+        raise HTTPException(404, "Ordem de produção não encontrada.")
+
+    return db.scalars(
+        select(InterrupcaoProducao)
+        .where(InterrupcaoProducao.ordem_id == id_ordem)
+        .order_by(InterrupcaoProducao.registrado_em, InterrupcaoProducao.id_interrupcao)
+    ).all()

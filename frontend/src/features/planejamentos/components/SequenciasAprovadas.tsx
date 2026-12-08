@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../../../lib/apiConfig'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 
 const API = `${API_BASE_URL}/planejamentos/aprovacoes`
@@ -18,7 +18,11 @@ type Ordem = {
   ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string; iniciado_em: string | null; concluido_em: string | null
 }
 
-function useConsulta<T>(url: string | null, revisao: number) {
+function useConsulta<T>(
+  url: string | null,
+  revisao: number,
+  mensagemErro = 'Não foi possível consultar a sequência aprovada. Tente atualizar novamente.',
+) {
   const chave = `${url}:${revisao}`
   const [resultado, setResultado] = useState<{ chave: string; dados?: T; erro?: string } | null>(null)
   useEffect(() => {
@@ -31,13 +35,89 @@ function useConsulta<T>(url: string | null, revisao: number) {
         const dados: T = await resposta.json()
         if (!controle.signal.aborted) setResultado({ chave, dados })
       } catch {
-        if (!controle.signal.aborted) setResultado({ chave, erro: 'Não foi possível consultar a sequência aprovada. Tente atualizar novamente.' })
+        if (!controle.signal.aborted) setResultado({ chave, erro: mensagemErro })
       }
     }
     void consultar()
     return () => controle.abort()
-  }, [url, chave])
+  }, [url, chave, mensagemErro])
   return resultado?.chave === chave ? resultado : null
+}
+
+type Interrupcao = { id_interrupcao: string; motivo: string; registrado_em: string }
+
+function InterrupcoesOrdem({ ordem }: { ordem: Ordem }) {
+  const [motivo, setMotivo] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState('')
+  const [sucesso, setSucesso] = useState(false)
+  const [revisao, setRevisao] = useState(0)
+  const url = `${API_BASE_URL}/ordens-producao/${ordem.ordem_id}/interrupcoes`
+  const historico = useConsulta<Interrupcao[]>(url, revisao, 'Não foi possível consultar as interrupções.')
+
+  async function registrar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    setSucesso(false)
+    setErro('')
+    if (!motivo.trim()) {
+      setErro('O preenchimento do motivo é obrigatório.')
+      return
+    }
+
+    setSalvando(true)
+    try {
+      const resposta = await apiFetch(url, {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: motivo.trim() }),
+      })
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        throw new Error(typeof dados?.detail === 'string' ? dados.detail : 'Não foi possível registrar a interrupção.')
+      }
+      setMotivo('')
+      setSucesso(true)
+      setRevisao(valor => valor + 1)
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível registrar a interrupção.')
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section aria-label={`Interrupções da ordem ${ordem.codigo_ordem}`} className="w-full space-y-3 rounded-lg bg-slate-50 p-3">
+      {ordem.status_ordem === 'EM_EXECUCAO' && (
+        <form onSubmit={registrar} className="space-y-2">
+          <label className="block font-semibold text-slate-700">
+            Motivo da interrupção
+            <textarea value={motivo} onChange={evento => setMotivo(evento.target.value)} disabled={salvando}
+              rows={2} aria-required="true" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2 font-normal" />
+          </label>
+          <button type="submit" disabled={salvando} className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
+            {salvando ? 'Registrando…' : 'Salvar interrupção'}
+          </button>
+        </form>
+      )}
+      {erro && <p role="alert" className="text-red-800">{erro}</p>}
+      {sucesso && <p role="status" className="text-green-800">Interrupção registrada.</p>}
+      <h4 className="font-semibold text-slate-900">Histórico de interrupções</h4>
+      {historico?.erro ? (
+        <p role="alert" className="text-red-800">{historico.erro}{' '}
+          <button type="button" className="underline" onClick={() => setRevisao(valor => valor + 1)}>Tentar novamente</button>
+        </p>
+      ) : !historico?.dados ? <p role="status">Carregando histórico…</p>
+        : historico.dados.length === 0 ? <p>Nenhuma interrupção registrada.</p>
+          : <ul className="space-y-2">{historico.dados.map(item => (
+            <li key={item.id_interrupcao} className="rounded-lg border border-slate-200 bg-white p-2">
+              <time dateTime={item.registrado_em} className="text-xs text-slate-600">
+                {new Date(item.registrado_em).toLocaleString('pt-BR')}
+              </time>
+              <p className="whitespace-pre-wrap wrap-anywhere">{item.motivo}</p>
+            </li>
+          ))}</ul>}
+    </section>
+  )
 }
 
 function Paginacao({ pagina, total, nome, mudar }: {
@@ -64,6 +144,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
   const [paginaPlanos, setPaginaPlanos] = useState(1)
   const [idSelecionado, setIdSelecionado] = useState<string | null>(null)
   const [paginaOrdens, setPaginaOrdens] = useState(1)
+  const [interrupcoesId, setInterrupcoesId] = useState<string | null>(null)
   const resumos = useConsulta<Pagina<Resumo>>(`${API}/resumos?pagina=${paginaPlanos}`, revisao)
   const aprovado = resumos?.dados?.itens.find(item => item.id_aprovacao === idSelecionado) ?? resumos?.dados?.itens[0]
   const sequencia = useConsulta<Pagina<Ordem>>(
@@ -209,6 +290,14 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
                               {finalizandoId === item.ordem_id ? 'Finalizando...' : 'Finalizar ordem'}
                             </button>
                           )}
+                          {podeIniciar && item.iniciado_em && (
+                            <button type="button" aria-expanded={interrupcoesId === item.ordem_id}
+                              onClick={() => setInterrupcoesId(atual => atual === item.ordem_id ? null : item.ordem_id)}
+                              className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700">
+                              {item.status_ordem === 'EM_EXECUCAO' ? 'Registrar interrupção' : 'Ver interrupções'}
+                            </button>
+                          )}
+                          {podeIniciar && interrupcoesId === item.ordem_id && <InterrupcoesOrdem ordem={item} />}
                         </li>)}
                       </ol>
                       <Paginacao pagina={paginaOrdens} total={sequencia.dados.total_paginas} nome="ordens" mudar={setPaginaOrdens} />
