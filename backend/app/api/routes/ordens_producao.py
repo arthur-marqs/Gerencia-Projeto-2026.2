@@ -378,7 +378,7 @@ def finalizar_ordem_producao(
             )
             .values(
                 status="CONCLUIDA",
-                concluido_em=func.now(),
+                concluido_em=func.clock_timestamp(),
             )
             .returning(OrdemProducao.id_ordem)
         ).scalar_one_or_none()

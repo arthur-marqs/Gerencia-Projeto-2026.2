@@ -1,11 +1,12 @@
 
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from datetime import datetime
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event as sqlalchemy_event, text
 
 from testes.integration.test_us13_sequencia_sugerida import _login
 from testes.integration.test_us18_sequencia_aprovada import publicar
@@ -188,3 +189,86 @@ def test_duas_requisicoes_simultaneas_finalizam_ordem_uma_unica_vez(
     assert ordem["status"] == "CONCLUIDA"
     assert ordem["iniciado_em"] == _interpretar_data(dados_inicio["iniciado_em"])
     assert ordem["concluido_em"] == _interpretar_data(dados["concluido_em"])
+
+def test_finalizacao_aguarda_inicio_concorrente_sem_inverter_timestamps(
+    seeded_auth,
+):
+    client, state = seeded_auth.client, seeded_auth.state
+
+    _, ordens = publicar(
+        seeded_auth, quantidade=1, sufixo="US20CORRIDA"
+    )
+    ordem_id = ordens[0]["id_ordem"]
+
+    _login(client, state.operator_email, state.password)
+
+    token = client.cookies.get("setupflow_session")
+    assert token
+
+    update_finalizacao_pendente = Event()
+    liberar_finalizacao = Event()
+
+    def pausar_antes_da_finalizacao(
+        conexao, cursor, statement, parameters, context, executemany
+    ):
+        sql = statement.lower()
+
+        if (
+            "update" in sql
+            and "ordens_producao" in sql
+            and "concluido_em" in sql
+        ):
+            update_finalizacao_pendente.set()
+
+            if not liberar_finalizacao.wait(timeout=15):
+                raise TimeoutError(
+                    "A finalizacao nao foi liberada pelo teste."
+                )
+
+    def finalizar():
+        with TestClient(state.app) as concorrente:
+            concorrente.cookies.set("setupflow_session", token)
+            return concorrente.post(f"{ROTA}/{ordem_id}/finalizar")
+
+    sqlalchemy_event.listen(
+        state.engine,
+        "before_cursor_execute",
+        pausar_antes_da_finalizacao,
+    )
+
+    try:
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            futura_finalizacao = executor.submit(finalizar)
+
+            try:
+                assert update_finalizacao_pendente.wait(timeout=10), (
+                    "A requisicao de finalizacao nao chegou ao UPDATE."
+                )
+
+                inicio = client.post(f"{ROTA}/{ordem_id}/iniciar")
+                assert inicio.status_code == 200, inicio.text
+            finally:
+                liberar_finalizacao.set()
+
+            finalizacao = futura_finalizacao.result(timeout=15)
+    finally:
+        liberar_finalizacao.set()
+        sqlalchemy_event.remove(
+            state.engine,
+            "before_cursor_execute",
+            pausar_antes_da_finalizacao,
+        )
+
+    assert finalizacao.status_code == 200, finalizacao.text
+
+    dados_inicio = inicio.json()
+    dados_finalizacao = finalizacao.json()
+
+    assert dados_finalizacao["status"] == "CONCLUIDA"
+    assert _interpretar_data(dados_finalizacao["concluido_em"]) >= (
+        _interpretar_data(dados_inicio["iniciado_em"])
+    )
+
+    ordem = _consultar_ordem(state, ordem_id)
+    assert ordem["status"] == "CONCLUIDA"
+    assert ordem["concluido_em"] >= ordem["iniciado_em"]

@@ -112,6 +112,9 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
       )
       if (!resposta.ok) {
         const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        if (resposta.status === 409) {
+          setRevisao(valor => valor + 1)
+        }
         throw new Error(
           typeof dados?.detail === 'string'
             ? dados.detail

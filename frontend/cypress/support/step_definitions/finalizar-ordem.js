@@ -10,8 +10,14 @@ Given('que a massa de programação da US20 está preparada', () => {
 Given('que o {string} está autenticado para executar a US20', perfil => {
   const conta = massa.usuarios[perfil]
 
+  cy.clearCookies()
+  cy.intercept('GET', '**/api/auth/me').as('us20SessaoInicial')
   cy.intercept('POST', '**/api/auth/login').as('us20Login')
   cy.visit('/')
+
+  cy.wait('@us20SessaoInicial', { responseTimeout: 30000, log: false })
+    .its('response.statusCode')
+    .should('equal', 401)
   cy.get('[data-cy="login-email"]').type(conta.email)
   cy.get('[data-cy="login-senha"]').type('SenhaE2E!2026', { log: false })
   cy.get('[data-cy="login-entrar"]').click()
@@ -80,15 +86,35 @@ Then('não deve existir opção de finalizar ordem', () => {
   cy.get('[data-cy="finalizar-ordem"]').should('not.exist')
 })
 
-When('o servidor rejeitar a finalização da primeira ordem em execução', () => {
+When('o servidor rejeitar a finaliza\u00e7\u00e3o da primeira ordem em execu\u00e7\u00e3o', () => {
   const codigo = massa.aprovacoes[0].codigos[0]
+  let conflitoSimulado = false
 
-  cy.intercept('POST', '**/api/ordens-producao/*/finalizar', {
-    statusCode: 409,
-    body: {
-      detail: 'A ordem nao esta em execucao e nao pode ser finalizada.',
-    },
+  cy.intercept('POST', '**/api/ordens-producao/*/finalizar', (req) => {
+    conflitoSimulado = true
+
+    req.reply({
+      statusCode: 409,
+      body: {
+        detail: 'A ordem nao esta em execucao e nao pode ser finalizada.',
+      },
+    })
   }).as('us20FinalizacaoRejeitada')
+
+  cy.intercept('GET', '**/api/planejamentos/aprovacoes/*/itens*', (req) => {
+    req.continue((res) => {
+      if (!conflitoSimulado) return
+
+      const item = res.body.itens.find(
+        (ordem) => ordem.codigo_ordem === codigo,
+      )
+
+      expect(item, 'ordem atualizada pela consulta').to.exist
+
+      item.status_ordem = 'CONCLUIDA'
+      item.concluido_em = new Date().toISOString()
+    })
+  }).as('us20AtualizarItens')
 
   cy.contains('li[data-cy="ordem-aprovada"]', codigo)
     .within(() => {
@@ -98,9 +124,13 @@ When('o servidor rejeitar a finalização da primeira ordem em execução', () =
   cy.wait('@us20FinalizacaoRejeitada')
     .its('response.statusCode')
     .should('equal', 409)
+
+  cy.wait('@us20AtualizarItens')
+    .its('response.statusCode')
+    .should('equal', 200)
 })
 
-Then('a interface deve informar que a ordem não pode ser finalizada', () => {
+Then('a interface deve informar que a ordem n\u00e3o pode ser finalizada', () => {
   cy.get('[role="alert"]')
     .should('be.visible')
     .and('contain.text', 'A ordem nao esta em execucao e nao pode ser finalizada.')
@@ -108,9 +138,9 @@ Then('a interface deve informar que a ordem não pode ser finalizada', () => {
   const codigo = massa.aprovacoes[0].codigos[0]
 
   cy.contains('li[data-cy="ordem-aprovada"]', codigo).within(() => {
-    cy.get('[data-cy="status-ordem"]').should('have.text', 'Em execução')
-    cy.get('[data-cy="finalizar-ordem"]').should('be.visible')
-    cy.contains('Concluída em').should('not.exist')
+    cy.get('[data-cy="status-ordem"]').should('have.text', 'Conclu\u00edda')
+    cy.get('[data-cy="finalizar-ordem"]').should('not.exist')
+    cy.contains('Conclu\u00edda em').should('be.visible')
   })
 })
 
