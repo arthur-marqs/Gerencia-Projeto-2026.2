@@ -25,7 +25,7 @@ function confirmarAcao(codigo, botao, mensagem) {
 }
 
 function cancelarAcao(codigo, botao, mensagem, metodo, alias) {
-  cy.intercept(metodo, api('/maquinas/*')).as(alias)
+  cy.intercept(metodo, api(metodo === 'PATCH' ? '/maquinas/*/status' : '/maquinas/*')).as(alias)
   cy.once('window:confirm', texto => {
     expect(texto).to.include(mensagem)
     return false
