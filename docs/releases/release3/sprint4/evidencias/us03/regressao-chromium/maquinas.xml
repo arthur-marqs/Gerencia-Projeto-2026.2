@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="70.572" tests="10" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-08T02:56:08" tests="0" file="cypress/e2e/maquinas.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Gerenciar máquinas" timestamp="2026-12-08T02:56:08" tests="10" time="70.567" failures="0">
+    <testcase name="Gerenciar máquinas Cadastrar uma máquina ativa e consultá-la novamente" time="6.329" classname="Cadastrar uma máquina ativa e consultá-la novamente">
+    </testcase>
+    <testcase name="Gerenciar máquinas Aceitar cadastro sem descrição" time="4.872" classname="Aceitar cadastro sem descrição">
+    </testcase>
+    <testcase name="Gerenciar máquinas Exigir código e nome no cadastro (example #1)" time="14.783" classname="Exigir código e nome no cadastro (example #1)">
+    </testcase>
+    <testcase name="Gerenciar máquinas Exigir código e nome no cadastro (example #2)" time="8.957" classname="Exigir código e nome no cadastro (example #2)">
+    </testcase>
+    <testcase name="Gerenciar máquinas Rejeitar código duplicado mesmo com espaços e letras minúsculas" time="7.581" classname="Rejeitar código duplicado mesmo com espaços e letras minúsculas">
+    </testcase>
+    <testcase name="Gerenciar máquinas Editar código, nome e descrição de uma máquina" time="8.062" classname="Editar código, nome e descrição de uma máquina">
+    </testcase>
+    <testcase name="Gerenciar máquinas Inativar e reativar a mesma máquina sem excluí-la" time="6.756" classname="Inativar e reativar a mesma máquina sem excluí-la">
+    </testcase>
+    <testcase name="Gerenciar máquinas Cancelar exclusão e alterações de disponibilidade preserva a máquina" time="4.695" classname="Cancelar exclusão e alterações de disponibilidade preserva a máquina">
+    </testcase>
+    <testcase name="Gerenciar máquinas Excluir uma máquina sem vínculos" time="3.886" classname="Excluir uma máquina sem vínculos">
+    </testcase>
+    <testcase name="Gerenciar máquinas Restringir o acesso ao cadastro de máquinas ao Planejador" time="3.144" classname="Restringir o acesso ao cadastro de máquinas ao Planejador">
+    </testcase>
+  </testsuite>
+</testsuites>
