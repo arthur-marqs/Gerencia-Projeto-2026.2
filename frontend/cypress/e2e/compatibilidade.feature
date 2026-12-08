@@ -56,6 +56,25 @@ Funcionalidade: Considerar compatibilidade entre produtos e máquinas
     Então a máquina "M01" deve constar como "Ativa" com nome "Máquina M01" e descrição "—"
     E deve existir uma única sugestão gravada com 1 itens
 
+  @US03
+  Cenário: Preservar planejamentos existentes ao inativar uma máquina vinculada
+    Dado que existe um planejamento manual para "OP01"
+    E que já existe uma sugestão para esse planejamento
+    E que o Planejador abriu o cadastro de máquinas
+    Quando inativar a máquina "M01" pela tela de máquinas
+    Então os registros do planejamento manual e da sugestão devem permanecer iguais
+    Quando reabrir a listagem de máquinas
+    Então a máquina "M01" deve constar como "Inativa" com nome "Máquina M01" e descrição "—"
+
+  @US03
+  Cenário: Tornar a máquina reativada disponível para novas sugestões
+    Dado que o Planejador abriu o cadastro de máquinas
+    Quando inativar a máquina "M01" pela tela de máquinas
+    E reativar a máquina "M01" pela tela de máquinas
+    E selecionar "OP01" para a sugestão
+    E solicitar a sequência sugerida
+    Então a sugestão deve apresentar as atribuições "OP01:M01" com setup total de 0 minutos
+
   @US15_CT05
   Cenário: Separar famílias entre máquinas compatíveis sem setup cadastrado
     Dado que existe uma máquina adicional "M02"

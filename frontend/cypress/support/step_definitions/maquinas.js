@@ -24,6 +24,16 @@ function confirmarAcao(codigo, botao, mensagem) {
   return linha(codigo).contains('button', botao).click()
 }
 
+function cancelarAcao(codigo, botao, mensagem, metodo, alias) {
+  cy.intercept(metodo, api('/maquinas/*')).as(alias)
+  cy.once('window:confirm', texto => {
+    expect(texto).to.include(mensagem)
+    return false
+  })
+  linha(codigo).contains('button', botao).click()
+  return cy.get(`@${alias}.all`).should('have.length', 0)
+}
+
 function alterarDisponibilidade(codigo, ativo) {
   const acao = ativo ? 'ativar' : 'inativar'
   cy.intercept('PATCH', api('/maquinas/*/status')).as('alterarDisponibilidadeUS03')
@@ -116,6 +126,18 @@ Then('a máquina {string} deve constar como {string} com nome {string} e descri�
 
 When('inativar a máquina {string} pela tela de máquinas', codigo => alterarDisponibilidade(codigo, false))
 When('reativar a máquina {string} pela tela de máquinas', codigo => alterarDisponibilidade(codigo, true))
+
+When('cancelar a exclusão da máquina {string}', codigo => (
+  cancelarAcao(codigo, /^Excluir$/, `Deseja excluir definitivamente a máquina ${codigo}?`, 'DELETE', 'cancelarExclusaoUS03')
+))
+
+When('cancelar a inativação da máquina {string}', codigo => (
+  cancelarAcao(codigo, /^Inativar$/, `Deseja inativar a máquina ${codigo}?`, 'PATCH', 'cancelarInativacaoUS03')
+))
+
+When('cancelar a ativação da máquina {string}', codigo => (
+  cancelarAcao(codigo, /^Ativar$/, `Deseja ativar a máquina ${codigo}?`, 'PATCH', 'cancelarAtivacaoUS03')
+))
 
 When('confirmar a exclusão da máquina {string}', codigo => {
   cy.intercept('DELETE', api('/maquinas/*')).as('excluirMaquinaUS03')

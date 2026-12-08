@@ -389,6 +389,7 @@ Given('que a ordem {string} tem prazo em {int} dias, prioridade {string} e duraÃ
 
 After({ tags: '@US15' }, ({ pickle }) => {
   const caso = pickle.tags.find(({ name }) => /^@US15_CT\d+$/.test(name))
+  if (!caso) return
   return cy.screenshot(caso.name.replace('@', ''), { capture: 'viewport' })
 })
 

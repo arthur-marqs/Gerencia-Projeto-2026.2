@@ -64,6 +64,18 @@ Funcionalidade: Gerenciar máquinas
     E reabrir a listagem de máquinas
     Então a máquina "MAQ-001" deve constar como "Ativa" com nome "Torno" e descrição "—"
 
+  Cenário: Cancelar exclusão e alterações de disponibilidade preserva a máquina
+    Dado que existe a máquina "MAQ-001" com nome "Torno"
+    E que o Planejador abriu o cadastro de máquinas
+    Quando cancelar a exclusão da máquina "MAQ-001"
+    Então a máquina "MAQ-001" deve constar como "Ativa" com nome "Torno" e descrição "—"
+    Quando cancelar a inativação da máquina "MAQ-001"
+    Então a máquina "MAQ-001" deve constar como "Ativa" com nome "Torno" e descrição "—"
+    Quando inativar a máquina "MAQ-001" pela tela de máquinas
+    E reabrir a listagem de máquinas
+    E cancelar a ativação da máquina "MAQ-001"
+    Então a máquina "MAQ-001" deve constar como "Inativa" com nome "Torno" e descrição "—"
+
   Cenário: Excluir uma máquina sem vínculos
     Dado que existe a máquina "MAQ-001" com nome "Torno"
     E que o Planejador abriu o cadastro de máquinas
