@@ -389,6 +389,7 @@ Given('que a ordem {string} tem prazo em {int} dias, prioridade {string} e dura�
 
 After({ tags: '@US15' }, ({ pickle }) => {
   const caso = pickle.tags.find(({ name }) => /^@US15_CT\d+$/.test(name))
+  if (!caso) return
   return cy.screenshot(caso.name.replace('@', ''), { capture: 'viewport' })
 })
 
@@ -410,12 +411,6 @@ Given('que o produto de {string} é compatível com {string}', (ordem, lista) =>
 Given('que o produto de {string} não possui máquinas compatíveis', (ordem) => {
   return requisitar('PUT', `/produtos/${estado.ordens[ordem].produto_id}/maquinas`, {
     maquinas_ids: [],
-  })
-})
-
-Given('que a máquina {string} está inativa', (codigo) => {
-  return requisitar('PATCH', `/maquinas/${estado.maquinas[codigo]}/status`, {
-    ativo: false,
   })
 })
 
