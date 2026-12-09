@@ -1,1 +1,117 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+body { margin: 0; color: #0f172a; background: #f1f5f9; }
+button:not(:disabled) { cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* SetupFlow — padrão visual compartilhado, preserva as cores semânticas. */
+:root {
+  --sf-fundo: #f1f5f9;
+  --sf-superficie: #ffffff;
+  --sf-texto: #0f172a;
+  --sf-secundario: #475569;
+  --sf-borda: #e2e8f0;
+  --sf-primario: #2563eb;
+  --sf-sucesso: #047857;
+  --sf-atencao: #b45309;
+  --sf-erro: #b91c1c;
+  --sf-raio: 12px;
+  --sf-titulo: 1.75rem;
+  --sf-secao: 1.125rem;
+  --sf-metrica: 1.75rem;
+  --sf-corpo: .875rem;
+  --sf-legenda: .75rem;
+}
+body { background: var(--sf-fundo); color: var(--sf-texto); }
+/* A rolagem é sempre utilizável, mas discreta. O menu escuro tem contraste próprio. */
+html, .sf-app *, .sf-dialog, .sf-dialog *, .sf-login * {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.sf-app aside, .sf-app aside * { scrollbar-color: #475569 transparent; }
+.sf-content { min-width: 0; }
+.sf-content main { max-width: 1564px; margin-inline: auto; min-width: 0; }
+.sf-content h1 {
+  font-size: var(--sf-titulo); line-height: 1.25; font-weight: 700;
+  letter-spacing: -.025em; color: var(--sf-texto); overflow-wrap: anywhere;
+}
+.sf-content h2, .sf-dialog h2 { font-size: var(--sf-secao); line-height: 1.45; font-weight: 600; }
+.sf-content h3:not(.text-sm), .sf-dialog h3:not(.text-sm) { font-size: 1rem; line-height: 1.5; font-weight: 600; }
+.sf-content h1 + p { margin-top: .375rem; font-size: var(--sf-corpo); line-height: 1.5; color: var(--sf-secundario); }
+.sf-content :is(p,span).sf-metrica, .sf-dialog :is(p,span).sf-metrica {
+  font-size: var(--sf-metrica); line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em; overflow-wrap: anywhere;
+}
+.sf-content :is(section,article,div).bg-white.border.border-slate-200,
+.sf-dialog :is(section,article,div).bg-white.border.border-slate-200 { border-radius: var(--sf-raio); }
+.sf-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.sf-dialog :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+.sf-login :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  max-width: 100%; min-width: 0; font-size: var(--sf-corpo); border-radius: 8px;
+}
+.sf-content :is(input:not([type=checkbox]):not([type=radio]),select),
+.sf-dialog :is(input:not([type=checkbox]):not([type=radio]),select) { min-height: 40px; }
+.sf-content input::placeholder, .sf-dialog input::placeholder, .sf-login input::placeholder { color: #64748b; }
+.sf-content :is(label,legend).text-xs, .sf-dialog :is(label,legend).text-xs { font-size: var(--sf-corpo); }
+.sf-content button:is(.bg-blue-600,.bg-blue-700,.bg-red-600,.bg-red-700,.bg-emerald-700),
+.sf-dialog button:is(.bg-blue-600,.bg-blue-700,.bg-red-600,.bg-red-700,.bg-emerald-700) {
+  min-height: 40px; border-radius: 8px; font-size: var(--sf-corpo); font-weight: 600; line-height: 1.4;
+}
+.sf-content button.border:not(.rounded-full):not(.size-6), .sf-dialog button.border:not(.rounded-full):not(.size-6) { border-radius: 8px; }
+.sf-content table:not(.sf-matrix), .sf-dialog table:not(.sf-matrix) { font-size: var(--sf-corpo); }
+.sf-content table:not(.sf-matrix) thead, .sf-dialog table:not(.sf-matrix) thead {
+  background: #f8fafc; color: var(--sf-secundario); font-size: var(--sf-legenda);
+  text-transform: uppercase; letter-spacing: .035em;
+}
+.sf-content table:not(.sf-matrix) thead th, .sf-dialog table:not(.sf-matrix) thead th { padding: 12px; font-weight: 600; }
+.sf-content table:not(.sf-matrix) tbody td, .sf-dialog table:not(.sf-matrix) tbody td { padding: 12px; vertical-align: middle; }
+.sf-content table:not(.sf-matrix) tbody tr:hover, .sf-dialog table:not(.sf-matrix) tbody tr:hover { background: #f8fafc; }
+.sf-content :is(.overflow-x-auto,.overflow-y-auto), .sf-dialog :is(.overflow-x-auto,.overflow-y-auto) { max-width: 100%; }
+/* Cabeçalho do modal fixo; apenas o conteúdo rola. O diálogo nativo mantém o foco preso. */
+/* Larguras explicitas, sem depender das classes max-w do Tailwind. */
+html:has(dialog.sf-dialog[open]) { overflow: hidden; }
+dialog.sf-dialog {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(36rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: hidden;
+}
+dialog.sf-dialog[data-size="wide"] { width: min(64rem, calc(100% - 2rem)); }
+dialog.sf-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.sf-dialog > header { flex: none; background: var(--sf-superficie); }
+ .sf-dialog > .sf-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.sf-dialog > header h2 { overflow-wrap: anywhere; }
+.sf-dialog [role=tooltip], .sf-content [role=tooltip] { font-size: .8125rem; line-height: 1.5; }
+.sf-content .grid > *, .sf-dialog .grid > * { min-width: 0; }
+@media (max-width: 639px) {
+  :root { --sf-titulo: 1.5rem; --sf-metrica: 1.5rem; }
+  .sf-content main { padding-inline: 1rem; }
+  dialog.sf-dialog, dialog.sf-dialog[data-size="wide"] {
+    max-height: calc(100dvh - 1rem);
+    width: calc(100% - 1rem);
+  }
+  .sf-dialog > header, .sf-dialog > .sf-dialog-body { padding: 1rem; }
+  .sf-content :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+  .sf-dialog :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+  .sf-login :is(input,select,textarea) { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-app *, .sf-dialog *, .sf-login * { scroll-behavior: auto !important; transition-duration: 0s !important; }
+}

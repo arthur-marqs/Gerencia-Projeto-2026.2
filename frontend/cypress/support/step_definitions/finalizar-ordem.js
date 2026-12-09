@@ -43,6 +43,7 @@ When('finalizar a primeira ordem em execução da sequência aprovada', () => {
       cy.get('[data-cy="finalizar-ordem"]').should('be.visible').click()
     })
 
+  cy.get('[data-cy="confirmar-finalizacao"]').click()
   cy.wait('@us20Finalizar').then(({ response }) => {
     expect(response.statusCode).to.equal(200)
     expect(response.body.status).to.equal('CONCLUIDA')
@@ -121,6 +122,7 @@ When('o servidor rejeitar a finaliza\u00e7\u00e3o da primeira ordem em execu\u00
       cy.get('[data-cy="finalizar-ordem"]').should('be.visible').click()
     })
 
+  cy.get('[data-cy="confirmar-finalizacao"]').click()
   cy.wait('@us20FinalizacaoRejeitada')
     .its('response.statusCode')
     .should('equal', 409)

@@ -75,6 +75,7 @@ Given('está na tela de famílias de produtos', () => {
   cy.contains(`${NAV} button`, 'Famílias de produtos').click()
 
   cy.contains('h1', 'Famílias de produtos').should('be.visible')
+  cy.contains('button', 'Nova família').click()
   cy.contains('h2', 'Cadastrar família').should('be.visible')
 
   cy.wait('@us05ListarFamilias')
@@ -111,7 +112,8 @@ When(
 )
 
 Then('o cadastro da família deve ser realizado com sucesso', () => {
-  cy.get('[role="status"]')
+  cy.get('[data-cy="familia-sucesso"]')
+    .last()
     .should('be.visible')
     .and(
       'contain.text',
@@ -196,5 +198,5 @@ Then('nenhuma família deve ser cadastrada', () => {
     expect(familias).to.have.length(0)
   })
 
-  cy.get('[role="status"]').should('not.exist')
+  cy.get('[data-cy="familia-sucesso"]').should('not.exist')
 })

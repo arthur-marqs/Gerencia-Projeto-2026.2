@@ -11,6 +11,10 @@ class OrdemProducaoCreate(BaseModel):
     produto_id: UUID
     quantidade: Decimal = Field(gt=0, max_digits=14, decimal_places=3)
 
+    prazo: date | None = None
+    prioridade: Literal["Baixa", "Média", "Alta"] | None = None
+    duracao_estimada_minutos: int | None = Field(default=None, gt=0, le=2147483647, strict=True)
+
     @field_validator("codigo", mode="before")
     @classmethod
     def normalizar_codigo(cls, valor: str) -> str:
@@ -74,3 +78,8 @@ class OrdemProducaoUpdate(BaseModel):
                 "Uma prioridade válida entre Baixa, Média e Alta é obrigatória."
             )
         return valor
+
+
+class OrdemProducaoEdicao(OrdemProducaoCreate):
+    # O estado original permite rejeitar uma edição aberta antes de outra gravação.
+    anterior: OrdemProducaoCreate

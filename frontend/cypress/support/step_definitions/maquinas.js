@@ -4,7 +4,7 @@ const menuMaquinas = '[data-cy="menu-maquinas"]'
 const campo = nome => cy.get(`[data-cy="maquina-${nome}"]`)
 const api = rota => `${Cypress.expose('apiBaseUrl')}${rota}`
 const linha = codigo => cy.contains('[data-cy="maquina-item"] td:first-child', codigo).closest('tr')
-const sucesso = mensagem => campo('sucesso').should('be.visible').and('have.text', mensagem)
+const sucesso = mensagem => campo('sucesso').last().should('be.visible').and('have.text', mensagem)
 
 function visitarMaquinas() {
   cy.visit('/')
@@ -17,20 +17,17 @@ function verificarStatus(alias, status) {
 }
 
 function confirmarAcao(codigo, botao, mensagem) {
-  cy.once('window:confirm', texto => {
-    expect(texto).to.include(mensagem)
-    return true
-  })
-  return linha(codigo).contains('button', botao).click()
+  linha(codigo).contains('button', botao).click()
+  campo('confirmacao-texto').should('be.visible').and('include.text', mensagem)
+  return campo('confirmar-acao').click()
 }
 
 function cancelarAcao(codigo, botao, mensagem, metodo, alias) {
   cy.intercept(metodo, api(metodo === 'PATCH' ? '/maquinas/*/status' : '/maquinas/*')).as(alias)
-  cy.once('window:confirm', texto => {
-    expect(texto).to.include(mensagem)
-    return false
-  })
   linha(codigo).contains('button', botao).click()
+  campo('confirmacao-texto').should('be.visible').and('include.text', mensagem)
+  campo('cancelar-acao').click()
+  campo('confirmacao-texto').should('not.exist')
   return cy.get(`@${alias}.all`).should('have.length', 0)
 }
 
@@ -76,6 +73,10 @@ When('abrir a edição da máquina {string}', codigo => {
 })
 
 When('salvar a máquina com código {string}, nome {string} e descrição {string}', (codigo, nome, descricao) => {
+  // O formulário agora abre em um modal; a edição já abre o mesmo formulário.
+  cy.get('body').then($body => {
+    if (!$body.find('dialog[open]').length) campo('nova').click()
+  })
   cy.intercept('POST', api('/maquinas')).as('cadastrarMaquinaUS03')
   cy.intercept('PUT', api('/maquinas/*')).as('editarMaquinaUS03')
   for (const [nomeCampo, valor] of Object.entries({ codigo, nome, descricao })) {
@@ -97,7 +98,7 @@ Then('a edição da máquina deve ser confirmada', () => {
 
 Then('a API deve rejeitar o cadastro duplicado', () => {
   verificarStatus('cadastrarMaquinaUS03', 409)
-  return campo('erro').should('be.visible').and('have.text', 'Já existe uma máquina com este código.')
+  return cy.get('dialog [data-cy="maquina-erro"]').should('be.visible').and('have.text', 'Já existe uma máquina com este código.')
 })
 
 Then('o campo da máquina {string} deve indicar {string}', (nomeCampo, mensagem) => {
@@ -151,7 +152,7 @@ Then('a exclusão da máquina deve ser confirmada', () => {
 
 Then('a exclusão deve ser bloqueada pelo vínculo da máquina', () => {
   verificarStatus('excluirMaquinaUS03', 409)
-  return campo('erro').should('be.visible').and('contain.text', 'A máquina possui registros vinculados')
+  return campo('erro').last().should('be.visible').and('contain.text', 'A máquina possui registros vinculados')
 })
 
 When('acessar o SetupFlow como Operador para consultar máquinas', () => {

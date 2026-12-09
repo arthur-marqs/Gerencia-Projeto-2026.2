@@ -5,7 +5,7 @@ const SENHA = 'SenhaE2E!2026'
 const NAVEGACAO = 'nav[aria-label="Navegação principal"]'
 const MENUS_PLANEJADOR = [
   'Dashboard', 'Produtos', 'Famílias de produtos', 'Ordens de produção',
-  'Tempos de setup', 'Matriz de setup', 'Planejamento manual', 'Máquinas',
+  'Tempos de setup', 'Matriz de setup', 'Planejamento da produção', 'Máquinas',
   'Execução da produção',
 ]
 const MENUS_OPERADOR = ['Dashboard', 'Execução da produção']
@@ -82,10 +82,13 @@ When('realizar o login no SetupFlow', entrar)
 
 Then('deve visualizar os menus permitidos ao planejador', () => conferirMenus(MENUS_PLANEJADOR))
 Then('deve conseguir acessar as páginas de planejamento', () => {
-  abrirPagina('Planejamento manual')
-  cy.get('[data-cy="gerar-sugestao"]').should('be.visible')
+  abrirPagina('Planejamento da produção')
+  cy.get('[data-cy="novo-planejamento"]').should('be.visible')
   abrirPagina('Execução da produção')
-  cy.get('[data-cy="aprovar-planejamento"]').should('be.visible')
+  cy.get('[data-cy="aprovar-planejamento"]').should('not.exist')
+  cy.contains('h2', 'Planejamentos aprovados').should('be.visible')
+  abrirPagina('Planejamento da produção')
+  cy.get('[data-cy="abrir-aprovacao-legada"]').should('be.visible')
 })
 Then('não deve visualizar o menu Usuários', () => cy.get('[data-cy="menu-usuarios"]').should('not.exist'))
 

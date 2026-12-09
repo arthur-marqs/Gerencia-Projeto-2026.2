@@ -62,6 +62,10 @@ class Produto(Base):
         back_populates="produtos_compativeis",
     )
 
+    @property
+    def maquinas_ids(self) -> list[UUID]:
+        return sorted((maquina.id_maquina for maquina in self.maquinas_compativeis), key=str)
+
     __table_args__ = (
         UniqueConstraint("codigo", name="uq_produtos_codigo"),
         CheckConstraint(

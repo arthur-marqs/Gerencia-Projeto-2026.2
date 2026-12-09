@@ -15,6 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base
 
 if TYPE_CHECKING:
+    from app.models.maquina import Maquina
     from app.models.planejamento import Planejamento
     from app.models.ordem_producao import OrdemProducao
 
@@ -42,6 +43,14 @@ class ItemPlanejamento(Base):
         ForeignKey("ordens_producao.id_ordem"),
         nullable=False,
     )
+
+    maquina_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("maquinas.id_maquina", name="fk_item_planejamento_maquina"),
+        nullable=True,
+    )
+
+    maquina: Mapped["Maquina | None"] = relationship()
 
     posicao: Mapped[int] = mapped_column(
         Integer,

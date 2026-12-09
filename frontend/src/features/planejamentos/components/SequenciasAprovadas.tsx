@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
+import { notificar } from '../../../lib/notificacoes'
+import FormDialog from '../../../components/ui/FormDialog'
+import HelpTip from '../../../components/ui/HelpTip'
 
 const API = `${API_BASE_URL}/planejamentos/aprovacoes`
 const TIPOS = { manual: 'Manual', sugerida: 'Sugerida' }
@@ -15,8 +18,20 @@ type Resumo = {
   id_aprovacao: string; nome: string; origem: 'manual' | 'sugerida'; aprovado_em: string; total_ordens: number
 }
 type Ordem = {
-  ordem_id: string; codigo_ordem: string; posicao: number; codigo_maquina: string | null; status_ordem: string; iniciado_em: string | null; concluido_em: string | null
+  ordem_id: string; codigo_ordem: string; posicao: number; maquina_id: string | null; codigo_maquina: string | null; nome_maquina: string | null
+  status_ordem: string; iniciado_em: string | null; concluido_em: string | null
+  codigo_produto: string; nome_produto: string; unidade: string; quantidade: string | number
+  prazo: string | null; prioridade: string | null; duracao_estimada_minutos: number | null
 }
+
+type Indicadores = { total: number; estados: Record<string, number>; maquinas: { maquina_id: string | null; codigo: string | null; nome: string | null; total: number }[] }
+const SEM_MAQUINA = 'sem-maquina'
+const botao = 'rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+const campo = 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm'
+const statusCor: Record<string, string> = { PENDENTE: 'bg-blue-50 text-blue-700', EM_EXECUCAO: 'bg-amber-50 text-amber-800', CONCLUIDA: 'bg-emerald-50 text-emerald-800' }
+const dataHora = (valor: string | null) => valor ? new Date(valor).toLocaleString('pt-BR') : '—'
+const prazoFormatado = (valor: string | null) => valor ? valor.split('-').reverse().join('/') : 'Não definido'
+const nomeMaquina = (item: Ordem) => item.codigo_maquina ? `${item.codigo_maquina}${item.nome_maquina ? ` — ${item.nome_maquina}` : ''}` : 'Sem máquina registrada (legado)'
 
 function useConsulta<T>(
   url: string | null,
@@ -46,7 +61,7 @@ function useConsulta<T>(
 
 type Interrupcao = { id_interrupcao: string; motivo: string; registrado_em: string }
 
-function InterrupcoesOrdem({ ordem }: { ordem: Ordem }) {
+function InterrupcoesOrdem({ ordem, onSalvando }: { ordem: Ordem; onSalvando: (valor: boolean) => void }) {
   const [motivo, setMotivo] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -65,6 +80,7 @@ function InterrupcoesOrdem({ ordem }: { ordem: Ordem }) {
     }
 
     setSalvando(true)
+    onSalvando(true)
     try {
       const resposta = await apiFetch(url, {
         method: 'POST', credentials: 'include',
@@ -82,26 +98,27 @@ function InterrupcoesOrdem({ ordem }: { ordem: Ordem }) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível registrar a interrupção.')
     } finally {
       setSalvando(false)
+      onSalvando(false)
     }
   }
 
   return (
-    <section aria-label={`Interrupções da ordem ${ordem.codigo_ordem}`} className="w-full space-y-3 rounded-lg bg-slate-50 p-3">
+    <section aria-label={`Interrupções da ordem ${ordem.codigo_ordem}`} className="space-y-4">
       {ordem.status_ordem === 'EM_EXECUCAO' && (
         <form onSubmit={registrar} className="space-y-2">
-          <label className="block font-semibold text-slate-700">
+          <label className="block text-sm font-semibold text-slate-700">
             Motivo da interrupção
             <textarea value={motivo} onChange={evento => setMotivo(evento.target.value)} disabled={salvando}
-              rows={2} aria-required="true" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2 font-normal" />
+              rows={2} aria-required="true" placeholder="Ex.: falta de material" className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-3 text-sm font-normal" />
           </label>
-          <button type="submit" disabled={salvando} className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white disabled:opacity-50">
+          <button type="submit" disabled={salvando} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             {salvando ? 'Registrando…' : 'Salvar interrupção'}
           </button>
         </form>
       )}
       {erro && <p role="alert" className="text-red-800">{erro}</p>}
-      {sucesso && <p role="status" className="text-green-800">Interrupção registrada.</p>}
-      <h4 className="font-semibold text-slate-900">Histórico de interrupções</h4>
+      {sucesso && <p role="status" className="text-sm font-medium text-emerald-700">✓ Interrupção registrada.</p>}
+      <h3 className="flex items-center gap-1 font-semibold text-slate-900">Histórico de interrupções <HelpTip titulo="Interrupções" texto="Registra motivo e horário de uma ocorrência. Não pausa a ordem nem calcula o tempo parado."/></h3>
       {historico?.erro ? (
         <p role="alert" className="text-red-800">{historico.erro}{' '}
           <button type="button" className="underline" onClick={() => setRevisao(valor => valor + 1)}>Tentar novamente</button>
@@ -137,173 +154,134 @@ function Paginacao({ pagina, total, nome, mudar }: {
 
 export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: boolean }) {
   const [revisao, setRevisao] = useState(0)
-  const [iniciandoId, setIniciandoId] = useState<string | null>(null)
-  const [erroInicio, setErroInicio] = useState('')
-  const [finalizandoId, setFinalizandoId] = useState<string | null>(null)
-  const [erroFinalizacao, setErroFinalizacao] = useState('')
+  const [revisaoResumos, setRevisaoResumos] = useState(0)
+  const [ocupado, setOcupado] = useState<string | null>(null)
   const [paginaPlanos, setPaginaPlanos] = useState(1)
   const [idSelecionado, setIdSelecionado] = useState<string | null>(null)
   const [paginaOrdens, setPaginaOrdens] = useState(1)
-  const [interrupcoesId, setInterrupcoesId] = useState<string | null>(null)
-  const resumos = useConsulta<Pagina<Resumo>>(`${API}/resumos?pagina=${paginaPlanos}`, revisao)
+  const [filtroStatus, setFiltroStatus] = useState('')
+  const [filtroMaquina, setFiltroMaquina] = useState('')
+  const [visualizacao, setVisualizacao] = useState<'maquina' | 'sequencia'>('maquina')
+  const [modal, setModal] = useState<{ tipo: 'detalhes' | 'interrupcoes' | 'finalizar'; ordem: Ordem } | null>(null)
+  const [salvandoInterrupcao, setSalvandoInterrupcao] = useState(false)
+  const resumos = useConsulta<Pagina<Resumo>>(`${API}/resumos?pagina=${paginaPlanos}`, revisaoResumos)
   const aprovado = resumos?.dados?.itens.find(item => item.id_aprovacao === idSelecionado) ?? resumos?.dados?.itens[0]
+  const parametros = new URLSearchParams({ pagina: String(paginaOrdens) })
+  if (filtroStatus) parametros.set('status_ordem', filtroStatus)
+  if (filtroMaquina === SEM_MAQUINA) parametros.set('sem_maquina', 'true')
+  else if (filtroMaquina) parametros.set('maquina_id', filtroMaquina)
   const sequencia = useConsulta<Pagina<Ordem>>(
-    aprovado ? `${API}/${aprovado.id_aprovacao}/itens?pagina=${paginaOrdens}` : null, revisao,
+    aprovado ? `${API}/${aprovado.id_aprovacao}/itens?${parametros}` : null, revisao,
   )
+  const indicadores = useConsulta<Indicadores>(aprovado ? `${API}/${aprovado.id_aprovacao}/indicadores` : null, revisao, 'Não foi possível atualizar os indicadores.')
+  const ordens = sequencia?.dados?.itens ?? []
+  const grupos = [...new Set(ordens.map(o => o.maquina_id ?? SEM_MAQUINA))].map(id => ({ id, ordens: ordens.filter(o => (o.maquina_id ?? SEM_MAQUINA) === id) }))
+  const bloqueado = ocupado !== null || salvandoInterrupcao
 
+  function limparFiltros() {
+    setFiltroStatus(''); setFiltroMaquina(''); setPaginaOrdens(1)
+  }
   function atualizar() {
-    setPaginaPlanos(1)
-    setIdSelecionado(null)
-    setPaginaOrdens(1)
+    setRevisaoResumos(valor => valor + 1)
     setRevisao(valor => valor + 1)
+    setPaginaOrdens(1)
   }
-
-  async function iniciarOrdem(ordemId: string) {
-    setIniciandoId(ordemId)
-    setErroInicio('')
+  async function executar(ordem: Ordem, acao: 'iniciar' | 'finalizar') {
+    if (!podeIniciar || ocupado !== null) return
+    setOcupado(ordem.ordem_id)
+    setModal(null)
     try {
-      const resposta = await apiFetch(
-        `${API_BASE_URL}/ordens-producao/${ordemId}/iniciar`,
-        { method: 'POST', credentials: 'include' },
-      )
+      const resposta = await apiFetch(`${API_BASE_URL}/ordens-producao/${ordem.ordem_id}/${acao}`, { method: 'POST', credentials: 'include' })
       if (!resposta.ok) {
         const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
-        throw new Error(
-          typeof dados?.detail === 'string'
-            ? dados.detail
-            : 'Não foi possível iniciar a ordem.'
-        )
+        if (resposta.status === 409) { setPaginaOrdens(1); setRevisao(v => v + 1) }
+        throw new Error(typeof dados?.detail === 'string' ? dados.detail : `Não foi possível ${acao} a ordem.`)
       }
-      setRevisao(valor => valor + 1)
+      if (filtroStatus) setPaginaOrdens(1)
+      setRevisao(v => v + 1)
+      notificar('success', `${ordem.codigo_ordem}: ${acao === 'iniciar' ? 'produção iniciada' : 'produção finalizada'} com sucesso.`)
     } catch (erro) {
-      setErroInicio(erro instanceof Error ? erro.message : 'Falha ao iniciar a ordem.')
+      notificar('error', erro instanceof Error ? erro.message : `Não foi possível ${acao} a ordem.`)
     } finally {
-      setIniciandoId(null)
+      setOcupado(null)
     }
   }
 
-
-  async function finalizarOrdem(ordemId: string) {
-    setFinalizandoId(ordemId)
-    setErroFinalizacao('')
-    try {
-      const resposta = await apiFetch(
-        `${API_BASE_URL}/ordens-producao/${ordemId}/finalizar`,
-        { method: 'POST', credentials: 'include' },
-      )
-      if (!resposta.ok) {
-        const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
-        if (resposta.status === 409) {
-          setRevisao(valor => valor + 1)
-        }
-        throw new Error(
-          typeof dados?.detail === 'string'
-            ? dados.detail
-            : '\u004e\u00e3o foi poss\u00edvel finalizar a ordem.'
-        )
-      }
-      setRevisao(valor => valor + 1)
-    } catch (erro) {
-      setErroFinalizacao(erro instanceof Error ? erro.message : 'Falha ao finalizar a ordem.')
-    } finally {
-      setFinalizandoId(null)
-    }
+  function renderOrdem(item: Ordem) {
+    return <li key={item.ordem_id} value={item.posicao} data-posicao={item.posicao} data-cy="ordem-aprovada" className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
+      <div className="flex flex-wrap items-start gap-3">
+        <span data-cy="posicao-ordem" className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{item.posicao}º</span>
+        <div className="min-w-0 flex-1"><strong data-cy="ordem-sequenciada" className="text-slate-950">{item.codigo_ordem}</strong>
+          <p className="mt-0.5 break-words text-sm text-slate-700">{item.nome_produto}</p>
+          <p className="mt-1 text-xs text-slate-500">{Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {item.unidade} · {item.duracao_estimada_minutos == null ? 'Duração não definida' : `${item.duracao_estimada_minutos} min`}</p>
+          {visualizacao === 'sequencia' && <p className="mt-1 text-xs text-slate-600">{nomeMaquina(item)}</p>}
+        </div>
+        <span data-cy="status-ordem" className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[item.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[item.status_ordem] ?? item.status_ordem}</span>
+      </div>
+      {(item.iniciado_em || item.concluido_em) && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+        {item.iniciado_em && <span>Iniciada em {dataHora(item.iniciado_em)}</span>}{item.concluido_em && <span>Concluída em {dataHora(item.concluido_em)}</span>}
+      </div>}
+      <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+        <button type="button" className={botao} disabled={bloqueado} data-cy="detalhes-ordem" onClick={() => setModal({ tipo: 'detalhes', ordem: item })}>Ver detalhes</button>
+        {podeIniciar && item.iniciado_em && <button type="button" className={botao} disabled={bloqueado} onClick={() => setModal({ tipo: 'interrupcoes', ordem: item })}>{item.status_ordem === 'EM_EXECUCAO' ? 'Registrar interrupção' : 'Ver interrupções'}</button>}
+        {podeIniciar && item.status_ordem === 'PENDENTE' && <button type="button" data-cy="iniciar-ordem" disabled={bloqueado} onClick={() => void executar(item, 'iniciar')} className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{ocupado === item.ordem_id ? 'Iniciando…' : 'Iniciar ordem'}</button>}
+        {podeIniciar && item.status_ordem === 'EM_EXECUCAO' && <button type="button" data-cy="finalizar-ordem" disabled={bloqueado} onClick={() => setModal({ tipo: 'finalizar', ordem: item })} className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{ocupado === item.ordem_id ? 'Finalizando…' : 'Finalizar ordem'}</button>}
+      </div>
+    </li>
   }
 
   return (
-    <section aria-labelledby="titulo-aprovados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="titulo-aprovados" className="text-lg font-semibold text-slate-900">Planejamentos aprovados</h2>
-        <button type="button" onClick={atualizar} data-cy="atualizar-sequencia"
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Atualizar sequência</button>
-      </div>
-      {resumos?.erro ? <p role="alert" className="mt-3 text-red-800">{resumos.erro}</p>
-        : !resumos?.dados ? <p role="status" className="mt-3 text-slate-600">Carregando planejamentos…</p>
-          : !aprovado ? <p role="status" className="mt-3 text-slate-600">Não existe uma sequência aprovada disponível.</p>
+    <div className="space-y-4">
+      <section aria-labelledby="titulo-aprovados" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="titulo-aprovados" className="text-lg font-semibold text-slate-900">Planejamentos aprovados</h2>
+          <button type="button" onClick={atualizar} disabled={bloqueado} data-cy="atualizar-sequencia" className={botao}>Atualizar sequência</button>
+        </div>
+        {resumos?.erro ? <p role="alert" className="mt-3 text-sm text-red-800">{resumos.erro}</p>
+          : !resumos?.dados ? <p role="status" className="mt-3 text-sm text-slate-600">Carregando planejamentos…</p>
+          : !aprovado ? <p role="status" className="mt-3 text-sm text-slate-600">Não existe uma sequência aprovada disponível. Aguarde a aprovação pelo Planejador.</p>
+          : <>
+            <label className="mt-4 block text-sm font-semibold text-slate-700">Planejamento aprovado
+              <select value={aprovado.id_aprovacao} data-cy="selecionar-aprovacao" disabled={bloqueado} onChange={e => { setIdSelecionado(e.target.value); limparFiltros() }} className={campo}>
+                {resumos.dados.itens.map(item => <option key={item.id_aprovacao} value={item.id_aprovacao}>{item.nome} · {TIPOS[item.origem]} · {dataHora(item.aprovado_em)}</option>)}
+              </select>
+            </label>
+            <Paginacao pagina={paginaPlanos} total={resumos.dados.total_paginas} nome="planejamentos" mudar={p => { setPaginaPlanos(p); setIdSelecionado(null); limparFiltros() }} />
+          </>}
+      </section>
+      {aprovado && <>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {([['Total de ordens', indicadores?.dados?.total, 'text-slate-900', 'Todas as ordens deste planejamento aprovado.'],
+            ['Pendentes', indicadores?.dados ? indicadores.dados.estados.PENDENTE ?? 0 : undefined, 'text-blue-700', 'Ordens ainda não iniciadas.'],
+            ['Em execução', indicadores?.dados ? indicadores.dados.estados.EM_EXECUCAO ?? 0 : undefined, 'text-amber-700', 'Ordens iniciadas e ainda não finalizadas.'],
+            ['Concluídas', indicadores?.dados ? indicadores.dados.estados.CONCLUIDA ?? 0 : undefined, 'text-emerald-700', 'Ordens finalizadas.']] as const).map(([titulo, valor, cor, ajuda]) =>
+            <section key={titulo} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-1 text-sm text-slate-500">{titulo}<HelpTip titulo={titulo} texto={ajuda} /></div><p data-cy={`indicador-${titulo === 'Total de ordens' ? 'total' : titulo === 'Pendentes' ? 'pendentes' : titulo === 'Em execução' ? 'execucao' : 'concluidas'}`} className={`mt-2 sf-metrica font-bold ${cor}`}>{valor ?? '—'}</p></section>)}
+        </div>
+        {indicadores?.erro && <p className="text-sm text-red-700">{indicadores.erro}</p>}
+        <article data-cy="planejamento-aprovado" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="font-semibold text-slate-950">{aprovado.nome}</h3><p className="text-xs text-slate-500">{TIPOS[aprovado.origem]} · {dataHora(aprovado.aprovado_em)}</p></div><span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Aprovado</span></div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="text-sm font-medium text-slate-700">Máquina<select className={campo} value={filtroMaquina} disabled={bloqueado || !indicadores?.dados} data-cy="filtro-maquina-execucao" onChange={e => { setFiltroMaquina(e.target.value); setPaginaOrdens(1) }}><option value="">Todas as máquinas</option>{indicadores?.dados?.maquinas.map(m => <option key={m.maquina_id ?? SEM_MAQUINA} value={m.maquina_id ?? SEM_MAQUINA}>{m.codigo ? `${m.codigo} — ${m.nome}` : 'Sem máquina registrada'}</option>)}</select></label>
+            <label className="text-sm font-medium text-slate-700">Status<select className={campo} value={filtroStatus} disabled={bloqueado} data-cy="filtro-status-execucao" onChange={e => { setFiltroStatus(e.target.value); setPaginaOrdens(1) }}><option value="">Todos os status</option>{Object.entries(STATUS).map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}</select></label>
+            <label className="text-sm font-medium text-slate-700">Visualização<select className={campo} value={visualizacao} data-cy="visualizacao-execucao" onChange={e => setVisualizacao(e.target.value === 'sequencia' ? 'sequencia' : 'maquina')}><option value="maquina">Por máquina</option><option value="sequencia">Sequência aprovada</option></select></label>
+          </div>
+          {sequencia?.erro ? <p role="alert" className="mt-3 text-sm text-red-800">{sequencia.erro}</p>
+            : !sequencia?.dados ? <p role="status" className="mt-4 text-sm text-slate-600">Carregando ordens…</p>
             : <>
-              <label className="mt-4 block text-sm font-semibold text-slate-700">
-                Planejamento aprovado
-                <select value={aprovado.id_aprovacao} data-cy="selecionar-aprovacao"
-                  onChange={evento => { setIdSelecionado(evento.target.value); setPaginaOrdens(1) }}
-                  className="mt-2 block w-full rounded-lg border border-slate-300 bg-white p-3">
-                  {resumos.dados.itens.map(item => <option key={item.id_aprovacao} value={item.id_aprovacao}>
-                    {item.nome} · {TIPOS[item.origem]} · {new Date(item.aprovado_em).toLocaleString('pt-BR')}
-                  </option>)}
-                </select>
-              </label>
-              <Paginacao pagina={paginaPlanos} total={resumos.dados.total_paginas} nome="planejamentos" mudar={pagina => {
-                setPaginaPlanos(pagina); setIdSelecionado(null); setPaginaOrdens(1)
-              }} />
-              <article data-cy="planejamento-aprovado" className="mt-5 rounded-xl bg-slate-50 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900">{aprovado.nome}</h3>
-                  <span className="rounded-md bg-green-100 px-2 py-1 text-xs font-semibold text-green-800">Aprovado</span>
-                </div>
-                <p className="mt-1 text-sm text-slate-600">{TIPOS[aprovado.origem]} · {new Date(aprovado.aprovado_em).toLocaleString('pt-BR')}</p>
-                {sequencia?.erro ? <p role="alert" className="mt-3 text-red-800">{sequencia.erro}</p>
-                  : !sequencia?.dados ? <p role="status" className="mt-3 text-slate-600">Carregando ordens…</p>
-                    : <>
-                      <p className="mt-3 text-sm text-slate-600" aria-live="polite" data-cy="resumo-sequencia">
-                        {sequencia.dados.total} ordens · Página {sequencia.dados.pagina} de {Math.max(1, sequencia.dados.total_paginas)}
-                      </p>
-                      {erroInicio && <p role="alert" className="mt-3 text-sm text-red-800">{erroInicio}</p>}
-                      {erroFinalizacao && <p role="alert" className="mt-3 text-sm text-red-800">{erroFinalizacao}</p>}
-                      <ol className="mt-3 space-y-2" aria-label="Sequência de execução" start={(paginaOrdens - 1) * 50 + 1}>
-                        {sequencia.dados.itens.map(item => <li key={item.ordem_id} value={item.posicao} data-cy="ordem-aprovada"
-                          className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-sm">
-                          <span data-cy="posicao-ordem" className="rounded-md bg-slate-100 px-2 py-1 text-slate-700">{item.posicao}º</span>
-                          <strong data-cy="ordem-sequenciada" className="text-slate-900">{item.codigo_ordem}</strong>
-                          <span className="text-slate-600">{item.codigo_maquina ?? 'Sem máquina atribuída'}</span>
-                          <span data-cy="status-ordem" className="rounded-md bg-blue-50 px-2 py-1 text-blue-800">
-                            {STATUS[item.status_ordem] ?? item.status_ordem}
-                          </span>
-                          {item.iniciado_em && (
-                            <span className="text-xs text-slate-500">
-                              Iniciada em {new Date(item.iniciado_em).toLocaleString('pt-BR')}
-                            </span>
-                          )}
-                          {item.concluido_em && (
-                            <span className="text-xs text-slate-500">
-                              {'\u0043onclu\u00edda em '}
-                              {new Date(item.concluido_em).toLocaleString('pt-BR')}
-                            </span>
-                          )}
-                          {podeIniciar && item.status_ordem === 'PENDENTE' && (
-                            <button
-                              type="button"
-                              data-cy="iniciar-ordem"
-                              disabled={iniciandoId !== null || finalizandoId !== null}
-                              onClick={() => void iniciarOrdem(item.ordem_id)}
-                              className="rounded-lg bg-blue-700 px-3 py-2 font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {iniciandoId === item.ordem_id ? 'Iniciando...' : 'Iniciar ordem'}
-                            </button>
-                          )}
-                          {podeIniciar && item.status_ordem === 'EM_EXECUCAO' && (
-                            <button
-                              type="button"
-                              data-cy="finalizar-ordem"
-                              disabled={iniciandoId !== null || finalizandoId !== null}
-                              onClick={() => void finalizarOrdem(item.ordem_id)}
-                              className="rounded-lg bg-green-700 px-3 py-2 font-semibold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                              {finalizandoId === item.ordem_id ? 'Finalizando...' : 'Finalizar ordem'}
-                            </button>
-                          )}
-                          {podeIniciar && item.iniciado_em && (
-                            <button type="button" aria-expanded={interrupcoesId === item.ordem_id}
-                              onClick={() => setInterrupcoesId(atual => atual === item.ordem_id ? null : item.ordem_id)}
-                              className="rounded-lg border border-slate-300 px-3 py-2 font-semibold text-slate-700">
-                              {item.status_ordem === 'EM_EXECUCAO' ? 'Registrar interrupção' : 'Ver interrupções'}
-                            </button>
-                          )}
-                          {podeIniciar && interrupcoesId === item.ordem_id && <InterrupcoesOrdem ordem={item} />}
-                        </li>)}
-                      </ol>
-                      <Paginacao pagina={paginaOrdens} total={sequencia.dados.total_paginas} nome="ordens" mudar={setPaginaOrdens} />
-                    </>}
-              </article>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-slate-600" aria-live="polite" data-cy="resumo-sequencia">{sequencia.dados.total} ordens · Página {sequencia.dados.pagina} de {Math.max(1, sequencia.dados.total_paginas)}</p>{(filtroStatus || filtroMaquina) && <button className={botao} onClick={limparFiltros}>Limpar filtros</button>}</div>
+              {ordens.length === 0 ? <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Nenhuma ordem corresponde aos filtros nesta página. Use Limpar filtros.</p> : visualizacao === 'sequencia' ? <ol className="mt-3 space-y-2" aria-label="Sequência de execução">{ordens.map(renderOrdem)}</ol> :
+                <div className="mt-4 grid gap-3 xl:grid-cols-2">{grupos.map(grupo => <section key={grupo.id} className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-3"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold text-slate-900">{nomeMaquina(grupo.ordens[0])}</h4><span className="text-xs text-slate-500">{grupo.ordens.length} nesta página</span></div><ol className="space-y-2" aria-label={`Fila de ${nomeMaquina(grupo.ordens[0])}`}>{grupo.ordens.map(renderOrdem)}</ol></section>)}</div>}
+              <Paginacao pagina={paginaOrdens} total={sequencia.dados.total_paginas} nome="ordens" mudar={setPaginaOrdens} />
+              {visualizacao === 'maquina' && sequencia.dados.total_paginas > 1 && <p className="mt-3 text-xs text-slate-500">As filas mostram as ordens da página atual. Filtre por máquina para consultar sua fila em todas as páginas.</p>}
             </>}
-    </section>
+        </article>
+      </>}
+      {modal && <FormDialog titulo={modal.tipo === 'detalhes' ? 'Detalhes da ordem' : modal.tipo === 'interrupcoes' ? 'Interrupções da ordem' : 'Confirmar finalização'} descricao={modal.ordem.codigo_ordem} bloqueado={bloqueado} onClose={() => setModal(null)}>
+        {modal.tipo === 'interrupcoes' ? <InterrupcoesOrdem ordem={modal.ordem} onSalvando={setSalvandoInterrupcao} /> : modal.tipo === 'finalizar' ? <div className="space-y-4"><p className="text-sm text-slate-700">Confirma a conclusão da ordem {modal.ordem.codigo_ordem}? O sistema registrará o horário de término.</p><div className="flex justify-end gap-2"><button type="button" className={botao} onClick={() => setModal(null)}>Cancelar</button><button type="button" data-cy="confirmar-finalizacao" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => void executar(modal.ordem, 'finalizar')}>Confirmar finalização</button></div></div> :
+          <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{modal.ordem.codigo_produto} — {modal.ordem.nome_produto}</p><span className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[modal.ordem.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[modal.ordem.status_ordem] ?? modal.ordem.status_ordem}</span></div><dl className="grid grid-cols-2 gap-3 text-sm">{[
+            ['Máquina', nomeMaquina(modal.ordem)], ['Quantidade', `${Number(modal.ordem.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${modal.ordem.unidade}`], ['Prazo', prazoFormatado(modal.ordem.prazo)], ['Prioridade', modal.ordem.prioridade ?? 'Não definida'], ['Duração estimada', modal.ordem.duracao_estimada_minutos == null ? 'Não definida' : `${modal.ordem.duracao_estimada_minutos} min`], ['Posição aprovada', `${modal.ordem.posicao}º`], ['Início registrado', dataHora(modal.ordem.iniciado_em)], ['Conclusão registrada', dataHora(modal.ordem.concluido_em)],
+          ].map(([titulo, valor]) => <div key={titulo} className="rounded-lg border border-slate-200 bg-slate-50 p-3"><dt className="text-xs text-slate-500">{titulo}</dt><dd className="mt-1 break-words font-medium text-slate-800">{valor}</dd></div>)}</dl></div>}
+      </FormDialog>}
+    </div>
   )
 }

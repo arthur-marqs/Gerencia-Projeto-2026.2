@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
+import FormDialog from '../../../components/ui/FormDialog'
+import HelpTip from '../../../components/ui/HelpTip'
+import { notificar } from '../../../lib/notificacoes'
 
 type Family = {
   id: string
@@ -11,6 +14,7 @@ type Family = {
   created_at: string
   updated_at: string
   version: number
+  product_count: number
 }
 
 type FamilyPayload = {
@@ -45,10 +49,14 @@ async function readError(response: Response): Promise<string> {
   }
 
   if (response.status === 401) return 'Sua sessão expirou. Entre novamente.'
-  if (response.status === 403) return 'Somente o Planejador de Produção pode cadastrar famílias.'
-  if (response.status === 409) return 'Já existe uma família cadastrada com este código.'
+  if (response.status === 403) return 'Somente o Planejador de Produção pode gerenciar famílias.'
+  if (response.status === 409) return 'Não foi possível concluir a operação devido a um conflito de dados.'
   return 'Não foi possível concluir a operação. Tente novamente.'
 }
+
+const fieldClass = 'w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100'
+const secondary = 'rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+const primary = 'rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
 
 function FamiliesPage() {
   const [families, setFamilies] = useState<Family[]>([])
@@ -58,256 +66,126 @@ function FamiliesPage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [formError, setFormError] = useState('')
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Family | null>(null)
+  const [deleting, setDeleting] = useState<Family | null>(null)
+  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState('all')
 
   const loadFamilies = useCallback(async () => {
     setLoading(true)
-
+    setError('')
     try {
       const response = await apiFetch(API_URL, { credentials: 'include' })
-
-      if (response.status === 401) {
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error(await readError(response))
-      }
-
+      if (!response.ok) throw new Error(await readError(response))
       setFamilies(await response.json() as Family[])
-      setError('')
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Não foi possível carregar as famílias.',
-      )
-    } finally {
-      setLoading(false)
-    }
+      setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as famílias.')
+    } finally { setLoading(false) }
   }, [])
 
   useEffect(() => {
-    async function loadInitialFamilies() {
+    let active = true
+    async function initial() {
       try {
         const response = await apiFetch(API_URL, { credentials: 'include' })
-
-        if (response.status === 401) {
-          return
-        }
-
-        if (!response.ok) {
-          throw new Error(await readError(response))
-        }
-
-        setFamilies(await response.json() as Family[])
-        setError('')
+        if (!response.ok) throw new Error(await readError(response))
+        const data = await response.json() as Family[]
+        if (active) setFamilies(data)
       } catch (cause) {
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : 'Não foi possível carregar as famílias.',
-        )
-      } finally {
-        setLoading(false)
-      }
+        if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as famílias.')
+      } finally { if (active) setLoading(false) }
     }
-
-    void loadInitialFamilies()
+    void initial()
+    return () => { active = false }
   }, [])
+
+  function showForm(family: Family | null) {
+    setEditing(family); setCode(family?.code ?? ''); setName(family?.name ?? '')
+    setDescription(family?.description ?? ''); setFormError(''); setOpen(true)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setError('')
-    setSuccess('')
-
-    const payload: FamilyPayload = {
-      code: code.trim().toUpperCase(),
-      name: name.trim(),
-      description: description.trim() || null,
-    }
-
-    if (!payload.code || !payload.name) {
-      setError('Preencha os campos obrigatórios: código e nome.')
-      return
-    }
-
+    setFormError('')
+    const payload: FamilyPayload = { code: code.trim().toUpperCase(), name: name.trim(), description: description.trim() || null }
+    if (!payload.code || !payload.name) { setFormError('Preencha os campos obrigatórios: código e nome.'); return }
     setSaving(true)
     try {
-      const response = await apiFetch(API_URL, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+      const response = await apiFetch(editing ? `${API_URL}/${editing.id}` : API_URL, {
+        method: editing ? 'PUT' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editing ? { ...payload, version: editing.version } : payload),
       })
-
-      if (response.status === 401) {
-        return
-      }
-
-      if (!response.ok) {
-        throw new Error(await readError(response))
-      }
-
-      const created = await response.json() as Family
-      setFamilies((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')))
-      setCode('')
-      setName('')
-      setDescription('')
-      setSuccess(`Família "${created.name}" cadastrada com sucesso.`)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível cadastrar a família.')
-    } finally {
-      setSaving(false)
-    }
+      if (!response.ok) throw new Error(await readError(response))
+      const saved = await response.json() as Family
+      setOpen(false); setSearch(''); setFilter('all')
+      notificar('success', `Família "${saved.name}" ${editing ? 'atualizada' : 'cadastrada'} com sucesso.`, 'familia-sucesso')
+      await loadFamilies()
+    } catch (cause) { setFormError(cause instanceof Error ? cause.message : 'Não foi possível salvar a família.') }
+    finally { setSaving(false) }
   }
 
-  return (
-    <div className="space-y-6">
-      <section>
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">Cadastros</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Famílias de produtos</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-          Agrupe produtos com características relevantes para o planejamento da produção.
-        </p>
-      </section>
+  async function confirmDelete() {
+    if (!deleting) return
+    setSaving(true); setFormError('')
+    try {
+      const response = await apiFetch(`${API_URL}/${deleting.id}`, { method: 'DELETE', credentials: 'include' })
+      if (!response.ok) throw new Error(await readError(response))
+      notificar('success', `Família "${deleting.name}" excluída com sucesso.`, 'familia-sucesso'); setDeleting(null)
+      await loadFamilies()
+    } catch (cause) { setFormError(cause instanceof Error ? cause.message : 'Não foi possível excluir a família.') }
+    finally { setSaving(false) }
+  }
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-          <h2 className="text-lg font-semibold text-slate-900">Cadastrar família</h2>
-          <p className="mt-1 text-sm text-slate-500">Os campos com * são obrigatórios.</p>
-
-          <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="family-code" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Código *
-              </label>
-              <input
-                id="family-code"
-                name="code"
-                maxLength={50}
-                required
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                placeholder="Ex.: EMB-001"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="family-name" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Nome *
-              </label>
-              <input
-                id="family-name"
-                name="name"
-                maxLength={150}
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Ex.: Embalagens plásticas"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="family-description" className="mb-1.5 block text-sm font-medium text-slate-700">
-                Descrição
-              </label>
-              <textarea
-                id="family-description"
-                name="description"
-                rows={4}
-                maxLength={5000}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Descreva as características desta família (opcional)."
-                className="w-full resize-y rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-              />
-            </div>
-
-            {error && (
-              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
-              </p>
-            )}
-            {success && (
-              <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                {success}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saving ? 'Cadastrando...' : 'Cadastrar família'}
-            </button>
-          </form>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Famílias cadastradas</h2>
-              <p className="mt-1 text-sm text-slate-500">Disponíveis para associação aos produtos.</p>
-            </div>
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600">
-              {families.length}
-            </span>
-          </div>
-
-          {loading ? (
-            <p className="py-10 text-center text-sm text-slate-500">Carregando famílias...</p>
-          ) : families.length === 0 ? (
-            <div className="mt-6 rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
-              <p className="text-sm font-medium text-slate-700">Nenhuma família cadastrada.</p>
-              <p className="mt-1 text-sm text-slate-500">Preencha o formulário para criar a primeira.</p>
-            </div>
-          ) : (
-            <div className="mt-5 overflow-x-auto">
-              <table className="w-full min-w-[360px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-3 py-3 font-semibold">Código / Nome</th>
-                    <th className="px-3 py-3 font-semibold">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {families.map((family) => (
-                    <tr key={family.id} className="border-b border-slate-100 last:border-0">
-                      <td className="px-3 py-4 align-top">
-                        <p className="font-semibold text-slate-900">{family.name}</p>
-                        <p className="mt-1 font-mono text-xs text-slate-500">{family.code}</p>
-                        {family.description && (
-                          <p className="mt-2 max-w-xs text-xs leading-5 text-slate-500">{family.description}</p>
-                        )}
-                      </td>
-                      <td className="px-3 py-4 align-top">
-                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${family.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                          {family.is_active ? 'Ativa' : 'Inativa'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => void loadFamilies()}
-            disabled={loading}
-            className="mt-4 rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-50"
-          >
-            Atualizar lista
-          </button>
-        </div>
-      </section>
-    </div>
-  )
+  const visible = families.filter(f => {
+    const term = search.trim().toLocaleLowerCase('pt-BR')
+    return [f.code, f.name, f.description ?? ''].some(v => v.toLocaleLowerCase('pt-BR').includes(term)) &&
+      (filter === 'all' || (filter === 'active' && f.is_active) || (filter === 'inactive' && !f.is_active) || (filter === 'empty' && f.product_count === 0))
+  })
+  const metrics = [
+    { label: 'Total de famílias', value: families.length, help: 'Quantidade de famílias cadastradas.', color: 'text-slate-900' },
+    { label: 'Produtos associados', value: families.reduce((sum, f) => sum + f.product_count, 0), help: 'Total de produtos vinculados às famílias, incluindo os inativos.', color: 'text-blue-700' },
+    { label: 'Sem produtos', value: families.filter(f => f.product_count === 0).length, help: 'Famílias ainda sem produtos. Podem possuir tempos de setup vinculados.', color: 'text-slate-700' },
+  ]
+  return <div className="space-y-5">
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div><h1 className="text-2xl font-bold text-slate-950">Famílias de produtos</h1>
+        <p className="mt-1 text-sm text-slate-500">Organize produtos com características semelhantes para facilitar o planejamento e configurar os tempos de setup.</p></div>
+      <button type="button" className={primary} onClick={() => showForm(null)}>+ Nova família</button>
+    </header>
+    <section className="grid gap-3 sm:grid-cols-3" aria-label="Indicadores de famílias">
+      {metrics.map(m => <div key={m.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex items-center gap-1 text-sm text-slate-500">{m.label}<HelpTip titulo={m.label} texto={m.help}/></div>
+        <p className={`mt-2 sf-metrica font-bold ${m.color}`}>{loading || error ? '—' : m.value}</p>
+      </div>)}
+    </section>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Famílias cadastradas</h2><p className="mt-1 text-sm text-slate-500">Consulte os vínculos antes de alterar ou excluir uma família.</p></div>
+        <button type="button" className={secondary} disabled={loading || saving} onClick={() => void loadFamilies()}>Atualizar lista</button></div>
+      <div className="my-4 flex flex-wrap gap-3"><input aria-label="Buscar família" placeholder="Buscar por código, nome ou descrição..." className={`${fieldClass} min-w-0 flex-1`} value={search} onChange={e => setSearch(e.target.value)}/>
+        <select aria-label="Filtrar famílias" className={`${fieldClass} sm:w-auto`} value={filter} onChange={e => setFilter(e.target.value)}><option value="all">Todas as famílias</option><option value="active">Ativas</option><option value="inactive">Inativas</option><option value="empty">Sem produtos</option></select></div>
+      {loading ? <p className="py-10 text-center text-sm text-slate-500">Carregando famílias...</p> : error ? <div role="alert" className="py-6 text-center text-sm text-red-700"><p>{error}</p><p className="mt-1 text-slate-500">Atualize a lista para tentar novamente.</p></div> : visible.length === 0 ? <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500">{families.length ? 'Nenhuma família encontrada com os filtros atuais.' : 'Nenhuma família cadastrada. Clique em Nova família para começar.'}</div> :
+        <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead><tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500"><th className="p-3">Código / Nome</th><th className="p-3">Descrição</th><th className="p-3">Produtos</th><th className="p-3">Status</th><th className="p-3">Ações</th></tr></thead><tbody>
+          {visible.map(f => <tr key={f.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50"><td className="p-3"><p className="font-semibold text-slate-900">{f.name}</p><p className="mt-1 font-mono text-xs text-slate-500">{f.code}</p></td><td className="max-w-xs whitespace-normal break-words p-3 text-slate-600">{f.description || '—'}</td><td className="p-3 tabular-nums">{f.product_count}</td><td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${f.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{f.is_active ? 'Ativa' : 'Inativa'}</span></td><td className="p-3"><div className="flex flex-wrap gap-2"><button type="button" className="rounded-lg px-2 py-1 font-medium text-blue-700 hover:bg-blue-50" onClick={() => showForm(f)}>Editar</button><button type="button" className="rounded-lg px-2 py-1 font-medium text-red-700 hover:bg-red-50" onClick={() => { setDeleting(f); setFormError('') }}>Excluir</button></div></td></tr>)}
+        </tbody></table></div>}
+      {!loading && !error && <p className="mt-4 text-xs text-slate-500">Exibindo {visible.length} de {families.length} famílias.</p>}
+    </section>
+    {open && <FormDialog titulo={editing ? 'Editar família' : 'Cadastrar família'} descricao="Os campos com * são obrigatórios." bloqueado={saving} onClose={() => setOpen(false)}>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div><label htmlFor="family-code" className="mb-1 block text-sm font-medium">Código *</label><input id="family-code" name="code" required maxLength={50} value={code} onChange={e => setCode(e.target.value)} className={fieldClass} placeholder="Ex.: EMB-001"/></div>
+        <div><label htmlFor="family-name" className="mb-1 block text-sm font-medium">Nome *</label><input id="family-name" name="name" required maxLength={150} value={name} onChange={e => setName(e.target.value)} className={fieldClass} placeholder="Ex.: Embalagens plásticas"/></div>
+        <div><label htmlFor="family-description" className="mb-1 block text-sm font-medium">Descrição</label><textarea id="family-description" name="description" maxLength={5000} rows={4} value={description} onChange={e => setDescription(e.target.value)} className={fieldClass} placeholder="Características da família (opcional)"/></div>
+        {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+        <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secondary} disabled={saving} onClick={() => setOpen(false)}>Cancelar</button><button type="submit" className={primary} disabled={saving}>{saving ? 'Salvando...' : editing ? 'Salvar alterações' : 'Cadastrar família'}</button></div>
+      </form></FormDialog>}
+    {deleting && <FormDialog titulo="Excluir família" descricao="Esta ação não pode ser desfeita." bloqueado={saving} onClose={() => setDeleting(null)}>
+      <p className="text-sm">Deseja excluir <strong>{deleting.code} — {deleting.name}</strong>?</p>
+      <p className="mt-2 text-sm text-slate-500">Famílias vinculadas a produtos ou tempos de setup não podem ser excluídas.</p>
+      {formError && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
+      <div className="mt-5 flex justify-end gap-2"><button type="button" className={secondary} disabled={saving} onClick={() => setDeleting(null)}>Cancelar</button><button type="button" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={saving} onClick={() => void confirmDelete()}>{saving ? 'Excluindo...' : 'Confirmar exclusão'}</button></div>
+    </FormDialog>}
+  </div>
 }
 
 export default FamiliesPage

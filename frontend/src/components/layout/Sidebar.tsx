@@ -1,148 +1,38 @@
+import { useState } from 'react'
+import { gruposNavegacao, type Pagina } from './navigation'
+import NavIcon from './NavIcon'
 
-type Pagina =
-  | 'dashboard'
-  | 'produtos'
-  | 'familias'
-  | 'maquinas'
-  | 'ordens'
-  | 'tempos-setup'
-  | 'matriz-setup'
-  | 'planejamentos'
-  | 'execucao'
-  | 'usuarios'
-
-type SidebarProps = {
-  perfis: string[]
-  paginaAtual: Pagina
-  onNavigate: (pagina: Pagina) => void
-}
+type SidebarProps = { perfis: string[]; paginaAtual: Pagina; onNavigate: (pagina: Pagina) => void }
 
 function Sidebar({ perfis, paginaAtual, onNavigate }: SidebarProps) {
-  const ehPlanejador = perfis.includes('PLANEJADOR')
-
-  function classeItem(pagina: Pagina) {
-    return [
-      'flex w-full items-center rounded-lg px-4 py-2.5 text-left text-sm font-semibold transition-colors duration-200',
-      paginaAtual === pagina
-        ? 'bg-blue-600 text-white hover:bg-blue-700'
-        : 'text-slate-300 hover:bg-slate-800 hover:text-white',
-    ].join(' ')
-  }
-
+  const [aberto, setAberto] = useState(false)
   return (
-    <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col bg-slate-950 text-white lg:flex">
-      <div className="flex h-20 items-center px-7">
-        <img
-          src="/images/setupflow-wordmark-branco.png"
-          alt="SetupFlow"
-          className="w-32 object-contain opacity-80"
-        />
-      </div>
-
-      <nav
-        aria-label="Navegação principal"
-        className="flex-1 space-y-1 px-3 pt-2"
-      >
-        <button
-          type="button"
-          aria-current={paginaAtual === 'dashboard' ? 'page' : undefined}
-          onClick={() => onNavigate('dashboard')}
-          className={classeItem('dashboard')}
-        >
-          Dashboard
-        </button>
-
-        {ehPlanejador && (
-          <>
-            <button
-              type="button"
-              data-cy="menu-produtos"
-              aria-current={paginaAtual === 'produtos' ? 'page' : undefined}
-              onClick={() => onNavigate('produtos')}
-              className={classeItem('produtos')}
-            >
-              Produtos
-            </button>
-
-            <button
-              type="button"
-              aria-current={paginaAtual === 'familias' ? 'page' : undefined}
-              onClick={() => onNavigate('familias')}
-              className={classeItem('familias')}
-            >
-              Famílias de produtos
-            </button>
-
-            <button
-              type="button"
-              aria-current={paginaAtual === 'ordens' ? 'page' : undefined}
-              onClick={() => onNavigate('ordens')}
-              className={classeItem('ordens')}
-            >
-              Ordens de produção
-            </button>
-
-            <button
-              type="button"
-              aria-current={paginaAtual === 'tempos-setup' ? 'page' : undefined}
-              onClick={() => onNavigate('tempos-setup')}
-              className={classeItem('tempos-setup')}
-            >
-              Tempos de setup
-            </button>
-
-            <button
-              type="button"
-              data-cy="menu-matriz-setup"
-              aria-current={paginaAtual === 'matriz-setup' ? 'page' : undefined}
-              onClick={() => onNavigate('matriz-setup')}
-              className={classeItem('matriz-setup')}
-            >
-              Matriz de setup
-            </button>
-
-            <button
-              type="button"
-              data-cy="menu-planejamentos"
-              aria-current={paginaAtual === 'planejamentos' ? 'page' : undefined}
-              onClick={() => onNavigate('planejamentos')}
-              className={classeItem('planejamentos')}
-            >
-              Planejamento manual
-            </button>
-
-            <button
-              type="button"
-              data-cy="menu-maquinas"
-              aria-current={paginaAtual === 'maquinas' ? 'page' : undefined}
-              onClick={() => onNavigate('maquinas')}
-              className={classeItem('maquinas')}
-            >
-              Máquinas
-            </button>
-          </>
-        )}
-        {(ehPlanejador || perfis.includes('OPERADOR')) && (
-          <button
-            type="button"
-            data-cy="menu-execucao"
-            aria-current={paginaAtual === 'execucao' ? 'page' : undefined}
-            onClick={() => onNavigate('execucao')}
-            className={classeItem('execucao')}
-          >
-            Execução da produção
-          </button>
-        )}
-        {perfis.includes('ADMINISTRADOR') && (
-          <button type="button" data-cy="menu-usuarios"
-            aria-current={paginaAtual === 'usuarios' ? 'page' : undefined}
-            onClick={() => onNavigate('usuarios')} className={classeItem('usuarios')}>
-            Usuários
-          </button>
-        )}
-      </nav>
-    </aside>
+    <>
+      <button type="button" className={`${aberto ? 'hidden' : ''} fixed left-4 top-5 z-40 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm lg:hidden`} aria-expanded={aberto} aria-controls="menu-lateral" onClick={() => setAberto(!aberto)}>
+        {aberto ? 'Fechar menu' : '☰ Menu'}
+      </button>
+      {aberto && <button type="button" aria-label="Fechar navegação" className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden" onClick={() => setAberto(false)} />}
+      <aside id="menu-lateral" className={`${aberto ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-64 max-w-[85vw] flex-col bg-slate-950 text-white lg:flex`}>
+        <div className="flex h-16 shrink-0 items-center justify-between px-6">
+          <img src="/images/setupflow-wordmark-branco.png" alt="SetupFlow" className="w-32 object-contain" />
+          <button type="button" aria-label="Fechar menu" className="rounded p-2 text-xl text-slate-300 lg:hidden" onClick={() => setAberto(false)}>×</button>
+        </div>
+        <nav aria-label="Navegação principal" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 [scrollbar-width:thin] [scrollbar-color:#334155_transparent]" tabIndex={0}>
+          {gruposNavegacao(perfis).map(grupo => (
+            <div key={grupo.titulo} className="mb-3 last:mb-0">
+              <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{grupo.titulo}</p>
+              <div className="space-y-0.5">
+                {grupo.itens.map(item => (
+                  <button key={item.pagina} type="button" data-cy={item.seletor} aria-current={paginaAtual === item.pagina ? 'page' : undefined} onClick={() => { onNavigate(item.pagina); setAberto(false) }} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm leading-5 font-medium transition-colors ${paginaAtual === item.pagina ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white'}`}>
+                    <NavIcon nome={item.icone} />{item.titulo}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </aside>
+    </>
   )
 }
-
 export default Sidebar

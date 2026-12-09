@@ -8,7 +8,7 @@ const api = (rota) => `${Cypress.expose('apiBaseUrl')}${rota}`
 const rotaOrdem = () => `/ordens-producao/${ordem.ordem_id}`
 const rotaInterrupcoes = () => `${rotaOrdem()}/interrupcoes`
 const linha = () => cy.contains('li[data-cy="ordem-aprovada"]', ordem.codigo_ordem)
-const historico = () => linha().find('section')
+const historico = () => cy.get('dialog[open] section[aria-label^="Interrupções da ordem"]')
 
 function abrirExecucao() {
   cy.get('[data-cy="menu-execucao"]').click()

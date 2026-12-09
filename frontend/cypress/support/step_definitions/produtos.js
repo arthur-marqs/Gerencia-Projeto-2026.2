@@ -20,6 +20,7 @@ function abrirProdutos() {
 }
 
 function preencher(dados) {
+  cy.get(campo('novo')).click()
   for (const [nome, valor] of Object.entries(dados)) {
     cy.get(campo(nome)).clear()
     if (valor) cy.get(campo(nome)).type(valor)

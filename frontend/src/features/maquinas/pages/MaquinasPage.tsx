@@ -2,6 +2,9 @@ import { API_BASE_URL } from '../../../lib/apiConfig'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
+import FormDialog from '../../../components/ui/FormDialog'
+import HelpTip from '../../../components/ui/HelpTip'
+import { notificar } from '../../../lib/notificacoes'
 
 type ErrosFormulario = {
   codigo?: string
@@ -18,18 +21,22 @@ type Maquina = {
 }
 
 function MaquinasPage() {
+  const [formularioAberto, setFormularioAberto] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [filtroStatus, setFiltroStatus] = useState('todos')
   const [codigo, setCodigo] = useState('')
   const [nome, setNome] = useState('')
   const [descricao, setDescricao] = useState('')
   const [erros, setErros] = useState<ErrosFormulario>({})
   const [mensagemErro, setMensagemErro] = useState('')
-  const [mensagemSucesso, setMensagemSucesso] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [maquinas, setMaquinas] = useState<Maquina[]>([])
   const [carregando, setCarregando] = useState(true)
   const [erroListagem, setErroListagem] = useState('')
   const [maquinaEmEdicao, setMaquinaEmEdicao] = useState<string | null>(null)
   const [maquinaEmAcao, setMaquinaEmAcao] = useState<string | null>(null)
+
+  const [confirmacao, setConfirmacao] = useState<{ maquina: Maquina; tipo: 'status' | 'excluir' } | null>(null)
 
   async function carregarMaquinas() {
     setCarregando(true)
@@ -109,29 +116,33 @@ function MaquinasPage() {
   }
 
   function cancelarEdicao() {
+    setFormularioAberto(false)
     setMaquinaEmEdicao(null)
     setCodigo('')
     setNome('')
     setDescricao('')
     setErros({})
     setMensagemErro('')
-    setMensagemSucesso('')
+  }
+
+  function novaMaquina() {
+    cancelarEdicao()
+    setFormularioAberto(true)
   }
 
   function editarMaquina(maquina: Maquina) {
+    setFormularioAberto(true)
     setMaquinaEmEdicao(maquina.id_maquina)
     setCodigo(maquina.codigo)
     setNome(maquina.nome)
     setDescricao(maquina.descricao ?? '')
     setErros({})
     setMensagemErro('')
-    setMensagemSucesso('')
   }
 
   async function salvarMaquina(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMensagemErro('')
-    setMensagemSucesso('')
 
     if (!validarFormulario()) {
       return
@@ -191,11 +202,9 @@ function MaquinasPage() {
 
       const estavaEditando = Boolean(maquinaEmEdicao)
       cancelarEdicao()
-      setMensagemSucesso(
-        estavaEditando
-          ? 'Máquina atualizada com sucesso.'
-          : 'Máquina cadastrada com sucesso.',
-      )
+      notificar('success', estavaEditando
+        ? 'Máquina atualizada com sucesso.'
+        : 'Máquina cadastrada com sucesso.', 'maquina-sucesso')
       await carregarMaquinas()
     } catch {
       setMensagemErro('Não foi possível conectar ao servidor.')
@@ -206,16 +215,8 @@ function MaquinasPage() {
 
   async function alterarStatus(maquina: Maquina) {
     const novoStatus = !maquina.ativo
-    const confirmacao = novoStatus
-      ? `Deseja ativar a máquina ${maquina.codigo}?`
-      : `Deseja inativar a máquina ${maquina.codigo}? Ela não será disponibilizada para novos planejamentos.`
-    if (!window.confirm(confirmacao)) {
-      return
-    }
-
     setMaquinaEmAcao(maquina.id_maquina)
     setMensagemErro('')
-    setMensagemSucesso('')
     try {
       const response = await apiFetch(
         `${API_BASE_URL}/maquinas/${maquina.id_maquina}/status`,
@@ -227,39 +228,26 @@ function MaquinasPage() {
         },
       )
       if (!response.ok) {
-        setMensagemErro(
-          novoStatus
-            ? 'Não foi possível ativar a máquina.'
-            : 'Não foi possível inativar a máquina.',
-        )
+        notificar('error', novoStatus
+          ? 'Não foi possível ativar a máquina.'
+          : 'Não foi possível inativar a máquina.', 'maquina-erro')
         return
       }
 
-      setMensagemSucesso(
-        novoStatus
-          ? 'Máquina ativada com sucesso.'
-          : 'Máquina inativada com sucesso.',
-      )
+      notificar('success', novoStatus
+        ? 'Máquina ativada com sucesso.'
+        : 'Máquina inativada com sucesso.', 'maquina-sucesso')
       await carregarMaquinas()
     } catch {
-      setMensagemErro('Não foi possível conectar ao servidor.')
+      notificar('error', 'Não foi possível conectar ao servidor.', 'maquina-erro')
     } finally {
       setMaquinaEmAcao(null)
     }
   }
 
   async function excluirMaquina(maquina: Maquina) {
-    if (
-      !window.confirm(
-        `Deseja excluir definitivamente a máquina ${maquina.codigo}?`,
-      )
-    ) {
-      return
-    }
-
     setMaquinaEmAcao(maquina.id_maquina)
     setMensagemErro('')
-    setMensagemSucesso('')
     try {
       const response = await apiFetch(
         `${API_BASE_URL}/maquinas/${maquina.id_maquina}`,
@@ -267,52 +255,171 @@ function MaquinasPage() {
       )
       if (response.status === 409) {
         const data = await response.json()
-        setMensagemErro(data.detail)
+        notificar('error', data.detail, 'maquina-erro')
         return
       }
       if (!response.ok) {
-        setMensagemErro('Não foi possível excluir a máquina.')
+        notificar('error', 'Não foi possível excluir a máquina.', 'maquina-erro')
         return
       }
 
-      setMensagemSucesso('Máquina excluída com sucesso.')
+      notificar('success', 'Máquina excluída com sucesso.', 'maquina-sucesso')
       await carregarMaquinas()
     } catch {
-      setMensagemErro('Não foi possível conectar ao servidor.')
+      notificar('error', 'Não foi possível conectar ao servidor.', 'maquina-erro')
     } finally {
       setMaquinaEmAcao(null)
     }
   }
 
+  const totalAtivas = maquinas.filter(maquina => maquina.ativo).length
+  const termo = busca.trim().toLocaleLowerCase('pt-BR')
+  const maquinasFiltradas = maquinas.filter(maquina => {
+    const corresponde = [maquina.codigo, maquina.nome, maquina.descricao ?? ''].some(valor => valor.toLocaleLowerCase('pt-BR').includes(termo))
+    return corresponde && (filtroStatus === 'todos' || (filtroStatus === 'ativas' ? maquina.ativo : !maquina.ativo))
+  })
+
   return (
     <main className="px-4 py-5 pt-[100px] sm:px-6 lg:px-7 xl:px-8">
-      <div className="mx-auto max-w-[1500px]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-950">Máquinas</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Cadastre e consulte as máquinas utilizadas no planejamento da
-            produção.
-          </p>
+      <div className="mx-auto max-w-[1500px] space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div><h1 className="text-2xl font-bold text-slate-950">Máquinas</h1>
+            <p className="mt-1 text-sm text-slate-500">Gerencie os equipamentos disponíveis para o planejamento da produção.</p></div>
+          <button data-cy="maquina-nova" type="button" onClick={novaMaquina} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"><span aria-hidden="true" className="text-lg leading-none">+</span> Nova máquina</button>
         </div>
-
-        <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-slate-900">
-                {maquinaEmEdicao ? 'Editar máquina' : 'Nova máquina'}
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Preencha o código e o nome obrigatórios.
-              </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[{ titulo: 'Total de máquinas', valor: maquinas.length, cor: 'text-slate-900' }, { titulo: 'Ativas', valor: totalAtivas, cor: 'text-emerald-700' }, { titulo: 'Inativas', valor: maquinas.length - totalAtivas, cor: 'text-slate-600' }].map(item => (
+            <div key={item.titulo} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex items-center gap-1 text-sm text-slate-500">{item.titulo}{item.titulo === 'Ativas' && <HelpTip titulo="Máquinas ativas" texto="Máquinas ativas podem ser consideradas em novos planejamentos, desde que sejam compatíveis com o produto." />}{item.titulo === 'Inativas' && <HelpTip titulo="Máquinas inativas" texto="Máquinas inativas ficam fora de novos planejamentos, mas seus registros históricos permanecem disponíveis." />}</div>
+              <p className={`mt-2 sf-metrica font-semibold ${item.cor}`}>{carregando || erroListagem ? '—' : item.valor}</p>
             </div>
+          ))}
+        </div>
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-4 sm:p-5">
+            <div><h2 className="text-lg font-semibold text-slate-900">Máquinas cadastradas</h2><p className="mt-1 text-sm text-slate-500">Consulte, edite e gerencie a disponibilidade.</p></div>
+            <button type="button" disabled={carregando} onClick={() => void carregarMaquinas()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">Atualizar lista</button>
+            <div className="flex w-full flex-wrap items-end gap-3">
+              <div className="min-w-[180px] flex-1"><label htmlFor="maquina-busca" className="mb-1 block text-xs font-medium text-slate-600">Buscar máquina</label><input id="maquina-busca" type="search" value={busca} onChange={event => setBusca(event.target.value)} placeholder="Código, nome ou descrição" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm" /></div>
+              <div><label htmlFor="maquina-filtro-status" className="mb-1 block text-xs font-medium text-slate-600">Status</label><select id="maquina-filtro-status" value={filtroStatus} onChange={event => setFiltroStatus(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm"><option value="todos">Todos</option><option value="ativas">Ativas</option><option value="inativas">Inativas</option></select></div>
+              <button type="button" onClick={() => { setBusca(''); setFiltroStatus('todos') }} className="rounded-lg px-3 py-2.5 text-sm font-medium text-blue-700 hover:bg-blue-50">Limpar filtros</button>
+            </div>
+          </div>
+            {carregando ? (
+              <div className="p-8 text-center text-sm text-slate-500">
+                Carregando máquinas...
+              </div>
+            ) : erroListagem ? (
+              <div className="p-6">
+                <div
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+                >
+                  {erroListagem}
+                </div>
+              </div>
+            ) : maquinas.length === 0 ? (
+              <div className="p-8 text-center">
+                <p className="text-sm font-medium text-slate-700">
+                  Nenhuma máquina cadastrada.
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  Clique em Nova máquina para começar.
+                </p>
+              </div>
+            ) : maquinasFiltradas.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">Nenhuma máquina corresponde à busca ou ao filtro.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table
+                  data-cy="maquinas-tabela"
+                  className="w-full min-w-[690px] text-left text-sm"
+                >
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">Código</th>
+                      <th className="px-4 py-3 font-semibold">Nome</th>
+                      <th className="px-4 py-3 font-semibold">Descrição</th>
+                      <th className="px-4 py-3 font-semibold">Status</th>
+                      <th className="px-4 py-3 font-semibold">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {maquinasFiltradas.map((maquina) => (
+                      <tr
+                        key={maquina.id_maquina}
+                        data-cy="maquina-item"
+                        className="text-slate-700 transition-colors hover:bg-slate-50"
+                      >
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {maquina.codigo}
+                        </td>
+                        <td className="px-4 py-3">{maquina.nome}</td>
+                        <td className="px-4 py-3">
+                          {maquina.descricao || '—'}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={
+                              maquina.ativo
+                                ? 'inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700'
+                                : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600'
+                            }
+                          >
+                            {maquina.ativo ? 'Ativa' : 'Inativa'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={() => editarMaquina(maquina)}
+                              className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              disabled={maquinaEmAcao !== null}
+                              onClick={() => setConfirmacao({ maquina, tipo: 'status' })}
+                              className="cursor-pointer rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                            >
+                              {maquina.ativo ? 'Inativar' : 'Ativar'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={maquinaEmAcao !== null}
+                              onClick={() => setConfirmacao({ maquina, tipo: 'excluir' })}
+                              className="cursor-pointer rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              Excluir
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
+          {!carregando && !erroListagem && <p className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">Exibindo {maquinasFiltradas.length} de {maquinas.length} máquinas.</p>}
+        </section>
+        {confirmacao && <FormDialog titulo={confirmacao.tipo === 'excluir' ? 'Excluir máquina' : confirmacao.maquina.ativo ? 'Inativar máquina' : 'Ativar máquina'} descricao={`${confirmacao.maquina.codigo} — ${confirmacao.maquina.nome}`} onClose={() => setConfirmacao(null)}>
+          <p data-cy="maquina-confirmacao-texto" className="text-sm text-slate-700">{confirmacao.tipo === 'excluir' ? `Deseja excluir definitivamente a máquina ${confirmacao.maquina.codigo}?` : confirmacao.maquina.ativo ? `Deseja inativar a máquina ${confirmacao.maquina.codigo}? Ela não será disponibilizada para novos planejamentos.` : `Deseja ativar a máquina ${confirmacao.maquina.codigo}?`}</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-4">
+            <button type="button" data-cy="maquina-cancelar-acao" onClick={() => setConfirmacao(null)} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancelar</button>
+            <button type="button" data-cy="maquina-confirmar-acao" className={`rounded-lg px-4 py-2.5 text-sm font-semibold text-white ${confirmacao.tipo === 'excluir' ? 'bg-red-700 hover:bg-red-800' : 'bg-blue-600 hover:bg-blue-700'}`} onClick={() => { const { maquina, tipo } = confirmacao; setConfirmacao(null); if (tipo === 'excluir') void excluirMaquina(maquina); else void alterarStatus(maquina) }}>{confirmacao.tipo === 'excluir' ? 'Excluir máquina' : confirmacao.maquina.ativo ? 'Inativar máquina' : 'Ativar máquina'}</button>
+          </div>
+        </FormDialog>}
+        {formularioAberto && <FormDialog titulo={maquinaEmEdicao ? 'Editar máquina' : 'Nova máquina'} descricao="Informe o código e o nome da máquina. Campos com * são obrigatórios." bloqueado={salvando} onClose={cancelarEdicao}>
             <form className="space-y-5" onSubmit={salvarMaquina} noValidate>
               <div>
                 <label
                   htmlFor="maquina-codigo"
                   className="mb-2 block text-sm font-medium text-slate-700"
                 >
-                  Código
+                  Código <span className="text-red-600">*</span>
                 </label>
                 <input
                   id="maquina-codigo"
@@ -321,6 +428,7 @@ function MaquinasPage() {
                   value={codigo}
                   onChange={(event) => setCodigo(event.target.value)}
                   placeholder="Ex.: MAQ-001"
+                  aria-required="true"
                   aria-invalid={Boolean(erros.codigo)}
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
@@ -334,7 +442,7 @@ function MaquinasPage() {
                   htmlFor="maquina-nome"
                   className="mb-2 block text-sm font-medium text-slate-700"
                 >
-                  Nome
+                  Nome <span className="text-red-600">*</span>
                 </label>
                 <input
                   id="maquina-nome"
@@ -343,6 +451,7 @@ function MaquinasPage() {
                   value={nome}
                   onChange={(event) => setNome(event.target.value)}
                   placeholder="Ex.: Cortadora"
+                  aria-required="true"
                   aria-invalid={Boolean(erros.nome)}
                   className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
@@ -380,21 +489,13 @@ function MaquinasPage() {
                 </div>
               )}
 
-              {mensagemSucesso && (
-                <div
-                  data-cy="maquina-sucesso"
-                  role="status"
-                  className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-                >
-                  {mensagemSucesso}
-                </div>
-              )}
-
+              <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+                <button type="button" disabled={salvando} onClick={cancelarEdicao} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{maquinaEmEdicao ? 'Cancelar edição' : 'Cancelar'}</button>
               <button
                 data-cy="maquina-salvar"
                 type="submit"
                 disabled={salvando}
-                className="w-full cursor-pointer rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="cursor-pointer rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {salvando
                   ? 'Salvando...'
@@ -402,125 +503,9 @@ function MaquinasPage() {
                     ? 'Salvar alterações'
                     : 'Cadastrar máquina'}
               </button>
-              {maquinaEmEdicao && (
-                <button
-                  type="button"
-                  onClick={cancelarEdicao}
-                  className="w-full cursor-pointer rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                  Cancelar edição
-                </button>
-              )}
+              </div>
             </form>
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 px-6 py-5">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Máquinas cadastradas
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Consulte o status e gerencie a disponibilidade das máquinas.
-              </p>
-            </div>
-
-            {carregando ? (
-              <div className="p-8 text-center text-sm text-slate-500">
-                Carregando máquinas...
-              </div>
-            ) : erroListagem ? (
-              <div className="p-6">
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
-                  {erroListagem}
-                </div>
-              </div>
-            ) : maquinas.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                  Nenhuma máquina cadastrada.
-                </p>
-                <p className="mt-1 text-sm text-slate-500">
-                  Cadastre a primeira máquina usando o formulário ao lado.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table
-                  data-cy="maquinas-tabela"
-                  className="w-full text-left text-sm"
-                >
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-6 py-4 font-semibold">Código</th>
-                      <th className="px-6 py-4 font-semibold">Nome</th>
-                      <th className="px-6 py-4 font-semibold">Descrição</th>
-                      <th className="px-6 py-4 font-semibold">Status</th>
-                      <th className="px-6 py-4 font-semibold">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {maquinas.map((maquina) => (
-                      <tr
-                        key={maquina.id_maquina}
-                        data-cy="maquina-item"
-                        className="text-slate-700"
-                      >
-                        <td className="px-6 py-4 font-semibold text-slate-900">
-                          {maquina.codigo}
-                        </td>
-                        <td className="px-6 py-4">{maquina.nome}</td>
-                        <td className="px-6 py-4">
-                          {maquina.descricao || '—'}
-                        </td>
-                        <td className="px-6 py-4">
-                          <span
-                            className={
-                              maquina.ativo
-                                ? 'inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700'
-                                : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600'
-                            }
-                          >
-                            {maquina.ativo ? 'Ativa' : 'Inativa'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={() => editarMaquina(maquina)}
-                              className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                            >
-                              Editar
-                            </button>
-                            <button
-                              type="button"
-                              disabled={maquinaEmAcao === maquina.id_maquina}
-                              onClick={() => void alterarStatus(maquina)}
-                              className="cursor-pointer rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
-                            >
-                              {maquina.ativo ? 'Inativar' : 'Ativar'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={maquinaEmAcao === maquina.id_maquina}
-                              onClick={() => void excluirMaquina(maquina)}
-                              className="cursor-pointer rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                            >
-                              Excluir
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
+        </FormDialog>}
       </div>
     </main>
   )

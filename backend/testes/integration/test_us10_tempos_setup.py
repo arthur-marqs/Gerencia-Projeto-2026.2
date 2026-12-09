@@ -215,3 +215,50 @@ def test_familia_destino_inexistente_retorna_404(seeded_auth):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Família de destino não encontrada."
+
+
+
+def test_edicao_exclusao_preservam_direcao_e_rejeitam_leitura_antiga(seeded_auth):
+    client, state = seeded_auth.client, seeded_auth.state
+    assert _login(client, state.email, state.password).status_code == 200
+    origem, destino = _preparar_familias(client)
+    ida = _cadastrar_tempo_setup(client, origem["id"], destino["id"], 30).json()
+    volta = _cadastrar_tempo_setup(client, destino["id"], origem["id"], 45).json()
+    url = f'/api/tempos-setup/{ida["id_tempo_setup"]}'
+    payload = {"tempo_setup_minutos": 35, "atualizado_em": ida["atualizado_em"]}
+    response = client.put(url, json=payload)
+    assert response.status_code == 200, response.text
+    atual = response.json()
+    assert atual["tempo_setup_minutos"] == 35
+    assert atual["familia_origem"]["id"] == origem["id"]
+    assert client.put(url, json=payload).status_code == 409
+    assert client.delete(url, params={"atualizado_em": ida["atualizado_em"]}).status_code == 409
+    assert client.delete(url, params={"atualizado_em": atual["atualizado_em"]}).status_code == 204
+    lista = client.get("/api/tempos-setup").json()
+    assert len(lista) == 1
+    assert lista[0]["id_tempo_setup"] == volta["id_tempo_setup"]
+    assert lista[0]["tempo_setup_minutos"] == 45
+    assert client.delete(url, params={"atualizado_em": atual["atualizado_em"]}).status_code == 404
+
+
+@pytest.mark.parametrize("invalido", [0, -1, 1.5, True, "30"])
+def test_edicao_rejeita_tempo_invalido(seeded_auth, invalido):
+    client, state = seeded_auth.client, seeded_auth.state
+    assert _login(client, state.email, state.password).status_code == 200
+    origem, destino = _preparar_familias(client)
+    tempo = _cadastrar_tempo_setup(client, origem["id"], destino["id"], 30).json()
+    response = client.put(f'/api/tempos-setup/{tempo["id_tempo_setup"]}', json={
+        "tempo_setup_minutos": invalido, "atualizado_em": tempo["atualizado_em"]})
+    assert response.status_code == 422
+    assert client.get("/api/tempos-setup").json()[0]["tempo_setup_minutos"] == 30
+
+
+def test_operador_nao_pode_editar_ou_excluir_setup(seeded_auth):
+    client, state = seeded_auth.client, seeded_auth.state
+    assert _login(client, state.email, state.password).status_code == 200
+    origem, destino = _preparar_familias(client)
+    tempo = _cadastrar_tempo_setup(client, origem["id"], destino["id"], 30).json()
+    assert _login(client, state.operator_email, state.password).status_code == 200
+    url = f'/api/tempos-setup/{tempo["id_tempo_setup"]}'
+    assert client.put(url, json={"tempo_setup_minutos": 35, "atualizado_em": tempo["atualizado_em"]}).status_code == 403
+    assert client.delete(url, params={"atualizado_em": tempo["atualizado_em"]}).status_code == 403
