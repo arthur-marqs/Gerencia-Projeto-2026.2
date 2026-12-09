@@ -58,13 +58,21 @@ Ao final da carga, após 15 s reservados para escoamento das requisições, o ro
 
 Cada tempo customizado `driver08_*_ms` usa o relógio do cliente em torno de `http.get`, desde a chamada até o corpo completo, incluindo conexão, recebimento e eventual timeout; o parsing e a conferência do JSON acontecem depois do cronômetro. A interface não participa. O timeout é 10 s. A medição inclui consultas iniciadas após o aquecimento e antes do final da janela, mesmo que terminem durante a graça de 15 s. Falhas também entram na distribuição de tempos.
 
-Erros técnicos incluem falhas de transporte/timeouts, HTTP 408 e HTTP 5xx. O denominador inclui **todas** as tentativas medidas, inclusive falhas. Uma resposta só aumenta `consultas_validas` após conferir status, identificador, página, total de 500, dez páginas, 50 itens, IDs, posições, códigos, máquina, estado e horários de cada ordem contra o manifesto. Respostas vazias, ordens trocadas, 401/403 e demais respostas inesperadas reprovam o conteúdo. Não use apenas `http_req_failed` para calcular a taxa do Driver08.
+Erros técnicos incluem falhas de transporte/timeouts, HTTP 408, HTTP 429 e HTTP 5xx. O denominador inclui **todas** as tentativas medidas, inclusive falhas. Uma resposta só aumenta `consultas_validas` após conferir status, identificador, página, total de 500, dez páginas, 50 itens, IDs, posições, códigos, máquina, estado e horários de cada ordem contra o manifesto. Respostas vazias, ordens trocadas, 401/403 e demais respostas inesperadas reprovam o conteúdo. Não use apenas `http_req_failed` para calcular a taxa do Driver08.
 
 Os [thresholds do k6](https://grafana.com/docs/k6/latest/using-k6/thresholds/) fazem o processo retornar código diferente de zero quando uma meta falha. `atendeu_thresholds` indica apenas as condições automatizadas; QA também deve conferir o ambiente e a execução. Não equivale ao aceite da homologação por si só.
 
 ## Evidências e resultado
 
-O diretório novo de saída guarda `manifesto.json` (horários em America/Sao_Paulo, SHA, alterações locais, versão do k6, comandos e códigos de saída), `ambiente.json`, `roteiro.js`, `massa.json` e uma pasta por tentativa com `resultados.json`, `amostras.json` e `k6.log`. O JSON de resultados contém p95, p99, quantidade válida, total de solicitações, taxa de erros, duração e os dados completos do resumo k6. O stream `amostras.json` permite auditar as medições individuais. Anexe esses arquivos revisados ao registro de QA, sem variáveis de ambiente ou credenciais.
+O diretório novo de saída guarda `manifesto.json` (horários em America/Sao_Paulo, SHA, alterações locais, versão do k6, comandos e códigos de saída), `ambiente.json`, `roteiro.js`, `massa.json` e uma pasta por tentativa com `resultados.json`, `amostras.json` e `k6.log`. O JSON de resultados contém p95, p99, quantidade válida, total de solicitações, taxa de erros, duração e métricas numéricas permitidas para auditoria. O stream `amostras.json` permite auditar as medições individuais. Anexe esses arquivos revisados ao registro de QA, sem variáveis de ambiente ou credenciais.
+
+`handleSummary()` exporta somente campos permitidos, sem `setup_data`, cookies, cabeçalhos ou opções arbitrárias do k6. O arquivo e o stdout recebem o mesmo resumo seguro. O executor verifica os artefatos antes de aceitar a rodada; o CI também confere as evidências versionadas. A detecção de formatos de token é uma proteção adicional; a prevenção principal é a seleção explícita dos campos exportados. Para auditar uma pasta e um intervalo de commits:
+
+```powershell
+backend/.venv/Scripts/python.exe tests/performance/driver08/validate_evidence.py <PASTA-DE-EVIDENCIAS> --history-range origin/main..HEAD
+```
+
+Ao final normal da execução, `teardown()` faz logout das 30 sessões fora das métricas da carga. Falhas de encerramento reprovam o threshold `driver08_encerramento_falhas`. Se o processo for interrompido antes de concluir essa etapa, revogue as sessões no banco exclusivo antes de publicar evidências. Não use `--http-debug`, pois ele pode imprimir cabeçalhos de autenticação.
 
 | Campo do aceite | Preenchimento por QA |
 | --- | --- |

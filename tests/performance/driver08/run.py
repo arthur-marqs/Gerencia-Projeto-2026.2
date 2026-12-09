@@ -10,6 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from validate_evidence import verificar_arquivos
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 
@@ -59,6 +61,7 @@ def main():
                 "tests/performance/driver08/driver08.js",
                 "tests/performance/driver08/seed.py",
                 "tests/performance/driver08/run.py",
+                "tests/performance/driver08/validate_evidence.py",
             )
         },
     }
@@ -77,6 +80,13 @@ def main():
         print(f"Driver08: aquecimento 60s, medição {segundos}s com 30 VUs e 100 consultas de ausência.", flush=True)
         with (pasta / "k6.log").open("w", encoding="utf-8") as log:
             codigo = subprocess.run(comando, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+        try:
+            verificar_arquivos(saida)
+        except ValueError as erro:
+            tentativa.update(fim=horario(), codigo_saida=codigo, evidencia_recusada=str(erro))
+            salvar(saida / "manifesto.json", manifesto)
+            print("Evidências recusadas por possível dado de autenticação; não publique essa pasta.")
+            return 1
         tentativa.update(fim=horario(), codigo_saida=codigo)
         dados = json.loads(resumo.read_text(encoding="utf-8")) if resumo.exists() else None
         tentativa["resultados"] = dados["resultados"] if dados else None

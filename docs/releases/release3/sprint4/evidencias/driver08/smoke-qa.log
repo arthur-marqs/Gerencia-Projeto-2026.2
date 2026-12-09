@@ -1,0 +1,149 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+
+     execution: local
+        script: .tmp/driver08/smoke-qa.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 30 max VUs, 17s max duration (incl. graceful stop):
+              * smoke: 30 looping VUs for 2s (gracefulStop: 15s)
+
+
+Run     [ 100% ] setup()
+smoke   [   0% ]
+
+running (02.0s), 30/30 VUs, 162 complete and 0 interrupted iterations
+smoke   [  42% ] 30 VUs  0.8s/2s
+
+running (03.0s), 30/30 VUs, 394 complete and 0 interrupted iterations
+smoke   [  92% ] 30 VUs  1.8s/2s
+{
+  "tipo_execucao": "smoke tecnico de privacidade e encerramento; nao e aceite de carga",
+  "usuarios": 30,
+  "duracao_configurada_segundos": 2,
+  "verificacoes": {
+    "rate": 1,
+    "passes": 467,
+    "fails": 0
+  },
+  "falhas_encerramento": 0,
+  "cookies_no_arquivo_e_stdout": 0,
+  "metricas_sanitizadas": {
+    "metrics": {
+      "driver08_encerramento_falhas": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 0,
+          "rate": 0
+        },
+        "thresholds": {
+          "count==0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 527,
+          "avg": 31.443956546489588,
+          "max": 179.21,
+          "p(95)": 103.07760999999999,
+          "p(99)": 141.05890200000002
+        },
+        "thresholds": {}
+      },
+      "http_req_failed": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 527
+        },
+        "thresholds": {}
+      },
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 527,
+          "rate": 157.273602709093
+        },
+        "thresholds": {}
+      },
+      "iterations": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 467,
+          "rate": 139.3676896871849
+        },
+        "thresholds": {}
+      },
+      "iteration_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 467,
+          "avg": 133.4178768736617,
+          "max": 279.5531,
+          "p(95)": 205.1192,
+          "p(99)": 242.61719799999997
+        },
+        "thresholds": {}
+      },
+      "vus": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "min": 0,
+          "max": 30,
+          "value": 30
+        },
+        "thresholds": {}
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "min": 30,
+          "max": 30,
+          "value": 30
+        },
+        "thresholds": {}
+      },
+      "data_sent": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 125273,
+          "rate": 37385.45736655827
+        },
+        "thresholds": {}
+      },
+      "data_received": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 4741225,
+          "rate": 1414932.7077882725
+        },
+        "thresholds": {}
+      }
+    },
+    "state": {
+      "testRunDurationMs": 3350.8484
+    }
+  }
+}
+
+running (03.4s), 00/30 VUs, 467 complete and 0 interrupted iterations
+smoke ✓ [ 100% ] 30 VUs  2s

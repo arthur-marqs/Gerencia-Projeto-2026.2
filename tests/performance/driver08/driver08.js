@@ -29,6 +29,8 @@ for (const nome of ['carga', 'ausencia']) {
   thresholds[`driver08_${nome}_erros_tecnicos`] = [nome === 'carga' ? 'rate<=0.01' : 'rate==0'];
   thresholds[`driver08_${nome}_respostas_incorretas`] = ['rate==0'];
 }
+const falhasEncerramento = new Counter('driver08_encerramento_falhas');
+thresholds.driver08_encerramento_falhas = ['count==0'];
 
 export const options = {
   scenarios: {
@@ -71,6 +73,18 @@ export function setup() {
   return sessoes;
 }
 
+export function teardown(sessoes) {
+  let falhas = 0;
+  for (const sessao of sessoes || []) {
+    const resposta = http.post(`${api}/api/auth/logout`, null, {
+      ...params(sessao, 'encerramento'), responseCallback: http.expectedStatuses(204),
+    });
+    if (resposta.status !== 204) falhas += 1;
+  }
+  falhasEncerramento.add(falhas);
+  if (falhas) console.error(`Driver08: falha ao encerrar ${falhas} sessões; revogue-as no banco de teste.`);
+}
+
 function validarPagina(corpo, pagina) {
   const esperados = massa.itens_esperados.slice((pagina - 1) * 50, pagina * 50);
   return corpo.id_aprovacao === massa.aprovacao_id && corpo.pagina === pagina &&
@@ -85,7 +99,8 @@ function consultar(sessoes, nome, id, pagina) {
   const resposta = http.get(`${api}/api/planejamentos/aprovacoes/${id}/itens?pagina=${pagina}&tamanho_pagina=50`,
     params(sessoes[(exec.vu.idInTest - 1) % 30], nome));
   const duracao = Date.now() - inicio;
-  const tecnico = resposta.status === 0 || resposta.status >= 500 || resposta.status === 408;
+  const tecnico = resposta.status === 0 || resposta.status >= 500 ||
+    resposta.status === 408 || resposta.status === 429;
   let valido = false;
   try {
     const corpo = resposta.json();
@@ -118,6 +133,26 @@ export function ausencia(sessoes) {
   sleep(1);
 }
 
+function metricasParaAuditoria(origem) {
+  const nomes = [...Object.keys(thresholds), 'http_req_duration', 'http_req_failed', 'http_reqs',
+    'iterations', 'iteration_duration', 'vus', 'vus_max', 'data_sent', 'data_received'];
+  const campos = ['count', 'rate', 'avg', 'med', 'min', 'max', 'value', 'passes', 'fails', 'p(95)', 'p(99)'];
+  const auditoria = {};
+  for (const nome of nomes) {
+    const metrica = origem[nome];
+    if (!metrica) continue;
+    auditoria[nome] = {
+      type: ['counter', 'rate', 'trend', 'gauge'].includes(metrica.type) ? metrica.type : undefined,
+      contains: ['default', 'time', 'data'].includes(metrica.contains) ? metrica.contains : undefined,
+      values: Object.fromEntries(campos.filter(campo => Number.isFinite(metrica.values?.[campo]))
+        .map(campo => [campo, metrica.values[campo]])),
+      thresholds: Object.fromEntries((thresholds[nome] || []).map(expressao =>
+        [expressao, { ok: metrica.thresholds?.[expressao]?.ok === true }])),
+    };
+  }
+  return auditoria;
+}
+
 export function handleSummary(data) {
   const resultados = {};
   for (const nome of ['carga', 'ausencia']) {
@@ -130,15 +165,19 @@ export function handleSummary(data) {
     };
   }
   const atendeu = resultados.carga.consultas_validas >= 1000 &&
-    resultados.ausencia.consultas_validas === 100 && Object.values(data.metrics).every(m =>
-    Object.values(m.thresholds || {}).every(t => t.ok));
+    resultados.ausencia.consultas_validas === 100 && Object.entries(thresholds).every(([nome, expressoes]) =>
+      expressoes.every(expressao => data.metrics[nome]?.thresholds?.[expressao]?.ok === true));
   const resumo = {
     driver: 'Driver08', atendeu_thresholds: atendeu, aquecimento_segundos: 60,
     medicao_segundos: medicaoSegundos, usuarios_simultaneos: 30, pausa_segundos: 1,
     timeout_segundos: 10, tamanho_pagina: 50, massa_criada_em: massa.criado_em,
     duracao_total_ms: data.state.testRunDurationMs, resultados,
     prolongar_medicao: resultados.carga.consultas_validas < 1000,
-    k6: data,
+    // Nunca serializar data inteiro: setup_data contém as credenciais retornadas por setup().
+    k6: {
+      metrics: metricasParaAuditoria(data.metrics),
+      state: { testRunDurationMs: data.state.testRunDurationMs },
+    },
   };
   const saida = JSON.stringify(resumo, null, 2) + '\n';
   return { [__ENV.DRIVER08_SUMMARY || 'driver08-resultados.json']: saida, stdout: saida };

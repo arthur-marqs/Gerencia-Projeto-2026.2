@@ -7,14 +7,16 @@ from types import SimpleNamespace
 import pytest
 
 
-@pytest.mark.parametrize("contagens,codigos,limite,esperado,duracoes", [
-    ([500, 1100], [99, 0], 1800, 0, [300, 661]),
-    ([1100], [99], 1800, 99, [300]),  # Ter amostras não suprime falha de threshold.
-    ([0], [99], 1800, 99, [300]),  # Não repete indefinidamente sem progresso.
-    ([500], [99], 300, 99, [300]),  # Limite de duração não produz aceite parcial.
+@pytest.mark.parametrize("contagens,codigos,limite,esperado,duracoes,vazamento", [
+    ([500, 1100], [99, 0], 1800, 0, [300, 661], False),
+    ([1100], [99], 1800, 99, [300], False),  # Ter amostras não suprime falha de threshold.
+    ([0], [99], 1800, 99, [300], False),  # Não repete indefinidamente sem progresso.
+    ([500], [99], 300, 99, [300], False),  # Limite de duração não produz aceite parcial.
+    ([1100], [0], 1800, 1, [300], True),  # Sucesso do k6 não permite publicar credenciais.
 ])
-def test_extensao_e_falhas_preservam_rodadas(tmp_path, monkeypatch, contagens, codigos, limite, esperado, duracoes):
+def test_extensao_e_falhas_preservam_rodadas(tmp_path, monkeypatch, contagens, codigos, limite, esperado, duracoes, vazamento):
     raiz = Path(__file__).resolve().parents[3]
+    monkeypatch.syspath_prepend(str(raiz / "tests/performance/driver08"))
     spec = importlib.util.spec_from_file_location("driver08_run", raiz / "tests/performance/driver08/run.py")
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
@@ -32,9 +34,12 @@ def test_extensao_e_falhas_preservam_rodadas(tmp_path, monkeypatch, contagens, c
     def k6(comando, env, stdout, stderr):
         indice = len(executadas)
         executadas.append(int(env["DRIVER08_MEDICAO_SEGUNDOS"]))
-        Path(env["DRIVER08_SUMMARY"]).write_text(json.dumps({
+        resumo = {
             "resultados": {"carga": {"consultas_validas": contagens[indice]}},
-        }), encoding="utf-8")
+        }
+        if vazamento:
+            resumo["setup_data"] = ["credencial-sintetica-nao-publicavel"]
+        Path(env["DRIVER08_SUMMARY"]).write_text(json.dumps(resumo), encoding="utf-8")
         return SimpleNamespace(returncode=codigos[indice])
 
     monkeypatch.setattr(modulo.subprocess, "run", k6)
@@ -42,6 +47,10 @@ def test_extensao_e_falhas_preservam_rodadas(tmp_path, monkeypatch, contagens, c
     assert executadas == duracoes
     manifesto = json.loads((saida / "manifesto.json").read_text(encoding="utf-8"))
     assert len(manifesto["tentativas"]) == len(duracoes)
+    if vazamento:
+        assert "evidencia_recusada" in manifesto["tentativas"][0]
+        assert "credencial-sintetica-nao-publicavel" not in (saida / "manifesto.json").read_text(encoding="utf-8")
+        return
     for tentativa, contagem, duracao in zip(manifesto["tentativas"], contagens, duracoes):
         assert tentativa["resultados"]["carga"]["consultas_validas"] == contagem
         assert (saida / f"medicao-{duracao}s/resultados.json").exists()

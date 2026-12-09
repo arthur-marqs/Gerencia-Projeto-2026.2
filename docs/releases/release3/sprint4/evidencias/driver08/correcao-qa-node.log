@@ -1,0 +1,25 @@
+✔ aceita somente a página completa e contabiliza uma solicitação válida (2.3547ms)
+✔ reprova resposta rápida com conteúdo vazio, metadados ou ordens incorretas (1.0425ms)
+✔ reprova resposta rápida com conteúdo vazio, metadados ou ordens incorretas (0.6031ms)
+✔ reprova resposta rápida com conteúdo vazio, metadados ou ordens incorretas (0.5982ms)
+✔ reprova resposta rápida com conteúdo vazio, metadados ou ordens incorretas (0.6733ms)
+✔ inclui falha 0 no denominador e na distribuição de latência (0.6769ms)
+✔ inclui falha 408 no denominador e na distribuição de latência (0.6119ms)
+✔ inclui falha 429 no denominador e na distribuição de latência (1.8218ms)
+✔ inclui falha 500 no denominador e na distribuição de latência (0.6262ms)
+✔ inclui falha 502 no denominador e na distribuição de latência (0.6313ms)
+✔ inclui falha 503 no denominador e na distribuição de latência (1.0953ms)
+✔ inclui falha 504 no denominador e na distribuição de latência (0.5491ms)
+✔ 404 documentado representa ausência válida, inclusive com error_code HTTP do k6 (0.92ms)
+✔ exclui do período medido a consulta iniciada no aquecimento, mesmo terminando depois (0.6777ms)
+✔ 401 reprova o ensaio como resposta inesperada e entra no total de solicitações (0.5563ms)
+✔ resumo publicado e stdout omitem setup e campos desconhecidos, inclusive dentro das métricas (0.9381ms)
+✔ teardown encerra todas as sessões fora das métricas da carga e registra falhas de limpeza (0.7366ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18.6149

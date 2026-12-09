@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -41,6 +43,9 @@ jobs:
 
       - name: Install backend dependencies
         run: python -m pip install -r requirements.txt
+
+      - name: Check Driver08 evidence for authentication data
+        run: python ../tests/performance/driver08/validate_evidence.py --history-range origin/main..HEAD
 
       - name: Run backend pytest suite
         run: python -m pytest -v --junitxml=junit.xml testes

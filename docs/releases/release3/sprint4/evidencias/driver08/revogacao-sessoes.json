@@ -1,0 +1,15 @@
+{
+  "ambiente": "cluster exclusivo local .tmp/driver08/data, banco driver08_test, porta 55418",
+  "verificado_em": "2026-12-09T15:17:35.198821-03:00",
+  "cookies_expostos": 30,
+  "sessoes_localizadas": 30,
+  "sessoes_invalidadas_nesta_execucao": 30,
+  "sessoes_expostas_ainda_validas": 0,
+  "metodo": "UPDATE restrito aos hashes das sessoes expostas e contas sinteticas Driver08; valores e hashes nao publicados",
+  "apos_smoke": {
+    "sessoes_sinteticas_totais": 60,
+    "sessoes_invalidadas": 60,
+    "sessoes_validas": 0,
+    "novas_sessoes_encerradas_pelo_teardown": 30
+  }
+}
