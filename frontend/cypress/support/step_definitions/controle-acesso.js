@@ -30,16 +30,16 @@ function conferirSessao() {
 
 function entrar() {
   cy.clearCookies()
-  cy.intercept('GET', `${API}/auth/me`).as('sc85Sessao')
   cy.intercept('POST', `${API}/auth/login`).as('sc85Login')
   cy.visit('/')
-  cy.wait('@sc85Sessao').its('response.statusCode').should('equal', 401)
+  cy.get('[data-cy="login-entrar"]', { timeout: 30000 }).should('be.visible')
+  // A montagem do React pode cancelar consultas /me; valide a sessão real.
+  requisitar('GET', '/auth/me').its('status').should('equal', 401)
   cy.get('[data-cy="login-email"]').type(conta.email)
   cy.get('[data-cy="login-senha"]').type(SENHA, { log: false })
   cy.get('[data-cy="login-entrar"]').click()
   cy.wait('@sc85Login', { responseTimeout: 30000, log: false }).its('response.statusCode').should('equal', 200)
-  cy.wait('@sc85Sessao').its('response.statusCode').should('equal', 200)
-  cy.contains('h1', `Bem-vindo, ${conta.nome}.`, { timeout: 10000 }).should('be.visible')
+  cy.contains('h1', `Bem-vindo, ${conta.nome}.`, { timeout: 30000 }).should('be.visible')
   conferirSessao()
 }
 

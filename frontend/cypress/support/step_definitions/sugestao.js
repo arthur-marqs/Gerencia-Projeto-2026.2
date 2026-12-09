@@ -46,8 +46,15 @@ function cadastrarSetup(origem, destino, minutos) {
 }
 
 function navegarAoPlanejamento() {
-  cy.get('[data-cy="menu-planejamentos"]').click()
-  return cy.get('[data-cy="novo-planejamento"]').should('be.enabled')
+  // Confirma a sessão real sem depender de uma consulta /me interceptada e cancelada.
+  requisitar('GET', '/auth/me').then(({ usuario }) => {
+    expect(usuario.email, 'conta do Planejador').to.equal(estado.usuarios.ana.email)
+    expect(usuario.perfis, 'perfil necessário para o planejamento').to.include('PLANEJADOR')
+  })
+  // A montagem da interface depende da consulta assíncrona de sessão.
+  cy.get('[data-cy="menu-planejamentos"]', { timeout: 30000 }).should('be.visible').click()
+  // O botão depende do carregamento dos dados e da consulta de vínculos.
+  return cy.get('[data-cy="novo-planejamento"]', { timeout: 30000 }).should('be.enabled')
 }
 
 function abrirPlanejamento() {
@@ -144,7 +151,10 @@ When('solicitar a sequência sugerida', () => cy.get(BOTAO_GERAR).click())
 
 When('associar o produto de {string} à família A e cadastrar B para A com {int} minutos', (codigo, minutos) => {
   requisitar('PATCH', `/produtos/${estado.ordens[codigo].produto_id}/familia`, { family_id: estado.familias.A })
-  return cadastrarSetup('B', 'A', minutos)
+  cadastrarSetup('B', 'A', minutos)
+  cy.contains('dialog[open] h2', 'Resultado da sugestão').should('be.visible')
+  cy.get('dialog[open] button[aria-label="Fechar formulário"]').should('be.enabled').click()
+  return cy.get(BOTAO_GERAR).should('be.visible').and('be.enabled')
 })
 
 When('recarregar a tela e consultar a sugestão do planejamento', () => {

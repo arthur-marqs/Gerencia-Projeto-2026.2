@@ -41,6 +41,7 @@ function selecionar(chave) {
   fecharDetalhes()
   alvo = estado.usuarios[chave]
   cy.get(`[data-usuario-id="${alvo.id}"]`).find('button').click()
+  cy.get('dialog[open]').should('be.visible')
   campo('nome').should('have.value', alvo.nome)
   campo('editar').should('be.enabled')
 }
@@ -118,6 +119,8 @@ When('consultar Ana e a conta inativa pela interface', () => {
   campo('detalhes').should('contain', 'Situação: Ativo')
   campo('perfil-PLANEJADOR').should('be.checked')
   campo('senha').should('not.exist')
+  cy.get('dialog[open] button[aria-label="Fechar formulário"]').should('be.enabled').click()
+  cy.get('dialog[open]').should('not.exist')
   selecionar('inativo')
   campo('detalhes').should('contain', 'Situação: Inativo')
   campo('perfil-OPERADOR').should('be.checked')
