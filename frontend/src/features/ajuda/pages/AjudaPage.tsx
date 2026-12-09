@@ -12,6 +12,7 @@ const fluxos: { perfil: string; titulo: string; passos: Passo[] }[] = [
   { perfil: 'OPERADOR', titulo: 'Executar a produção', passos: [
     { titulo: 'Consulte as filas', texto: 'Selecione uma programação aprovada e confira as ordens de cada máquina.', pagina: 'execucao', acao: 'Abrir execução' },
     { titulo: 'Inicie e registre ocorrências', texto: 'Inicie a ordem quando começar a fabricar. Se houver interrupção, registre o motivo; isso não altera o status da ordem.', pagina: 'execucao', acao: 'Abrir execução' },
+    { titulo: 'Registre o tempo real', texto: 'Informe os minutos efetivos de fabricação, sem as interrupções. É possível registrar ou editar o tempo em ordens iniciadas ou concluídas.', pagina: 'execucao', acao: 'Abrir execução' },
     { titulo: 'Finalize a ordem', texto: 'Confirme a finalização quando a produção terminar. O horário de conclusão será registrado.', pagina: 'execucao', acao: 'Abrir execução' },
   ] },
   { perfil: 'ADMINISTRADOR', titulo: 'Gerenciar acessos', passos: [

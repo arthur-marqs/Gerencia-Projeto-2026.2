@@ -28,6 +28,8 @@ from app.schemas.ordem_producao import (
     OrdemProducaoEdicao,
     OrdemProducaoResponse,
     OrdemProducaoUpdate,
+    TempoRealExecucaoUpdate,
+    TEMPO_REAL_OBRIGATORIO,
 )
 
 
@@ -509,6 +511,50 @@ def finalizar_ordem_producao(
             detail="A ordem nao esta em execucao e nao pode ser finalizada.",
         )
 
+    except SQLAlchemyError as erro:
+        _falha_persistencia(db, erro)
+
+
+@router.patch("/{id_ordem}/tempo-real", response_model=OrdemProducaoResponse)
+def registrar_tempo_real_execucao(
+    id_ordem: UUID,
+    dados: TempoRealExecucaoUpdate | None = None,
+    db: Session = Depends(get_db),
+    _usuario: Usuario = Depends(require_profiles("OPERADOR")),
+):
+    if dados is None:
+        raise HTTPException(422, TEMPO_REAL_OBRIGATORIO)
+
+    try:
+        # Um único UPDATE condicional garante que duas gravações com a mesma
+        # versão não sobrescrevam silenciosamente uma à outra no PostgreSQL.
+        ordem = db.execute(
+            update(OrdemProducao)
+            .where(
+                OrdemProducao.id_ordem == id_ordem,
+                OrdemProducao.status.in_(("EM_EXECUCAO", "CONCLUIDA")),
+                OrdemProducao.iniciado_em.is_not(None),
+                OrdemProducao.versao_tempo_real == dados.versao_tempo_real,
+            )
+            .values(
+                tempo_real_execucao_minutos=dados.tempo_real_execucao_minutos,
+                versao_tempo_real=OrdemProducao.versao_tempo_real + 1,
+            )
+            .returning(OrdemProducao)
+        ).scalar_one_or_none()
+        if ordem is not None:
+            # Materializa a resposta da própria gravação antes de liberar o bloqueio.
+            resposta = OrdemProducaoResponse.model_validate(ordem)
+            db.commit()
+            return resposta
+
+        db.rollback()
+        ordem = db.get(OrdemProducao, id_ordem)
+        if ordem is None:
+            raise HTTPException(404, "Ordem de produção não encontrada.")
+        if ordem.status not in {"EM_EXECUCAO", "CONCLUIDA"} or ordem.iniciado_em is None:
+            raise HTTPException(409, "Registre o tempo real somente em ordens iniciadas ou concluídas.")
+        raise HTTPException(409, "O tempo real foi alterado. Atualize a consulta antes de tentar novamente.")
     except SQLAlchemyError as erro:
         _falha_persistencia(db, erro)
 

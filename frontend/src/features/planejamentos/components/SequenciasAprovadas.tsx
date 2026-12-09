@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../../../lib/apiConfig'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { apiFetch } from '../../../lib/apiFetch'
 import { notificar } from '../../../lib/notificacoes'
 import FormDialog from '../../../components/ui/FormDialog'
@@ -22,6 +22,7 @@ type Ordem = {
   status_ordem: string; iniciado_em: string | null; concluido_em: string | null
   codigo_produto: string; nome_produto: string; unidade: string; quantidade: string | number
   prazo: string | null; prioridade: string | null; duracao_estimada_minutos: number | null
+  tempo_real_execucao_minutos: string | number | null; versao_tempo_real: number
 }
 
 type Indicadores = { total: number; estados: Record<string, number>; maquinas: { maquina_id: string | null; codigo: string | null; nome: string | null; total: number }[] }
@@ -57,6 +58,79 @@ function useConsulta<T>(
     return () => controle.abort()
   }, [url, chave, mensagemErro])
   return resultado?.chave === chave ? resultado : null
+}
+
+const tempoFormatado = (valor: string | number | null) => valor == null ? 'Não informado' : `${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} min`
+const podeRegistrarTempo = (ordem: Ordem) => ['EM_EXECUCAO', 'CONCLUIDA'].includes(ordem.status_ordem) && Boolean(ordem.iniciado_em)
+
+function validarTempoReal(valor: string): { normalizado: string; erro?: never } | { erro: string; normalizado?: never } {
+  const texto = valor.trim()
+  if (!texto) return { erro: 'Informe o tempo real de execução.' }
+  if (!/^\d+(?:[.,]\d+)?$/.test(texto)) return { erro: 'Informe um número positivo, sem separador de milhares.' }
+  const [inteiro, decimal = ''] = texto.replace(',', '.').split('.')
+  const parteInteira = inteiro.replace(/^0+(?=\d)/, '')
+  const parteDecimal = decimal.replace(/0+$/, '')
+  if (parteInteira === '0' && !parteDecimal) return { erro: 'O tempo real deve ser maior que zero.' }
+  if (parteInteira.length > 11 || parteDecimal.length > 3) return { erro: 'Informe até 11 dígitos inteiros e 3 casas decimais.' }
+  return { normalizado: parteInteira + (parteDecimal ? `.${parteDecimal}` : '') }
+}
+
+function TempoRealOrdem({ ordem, onSalvando, onConcluir, onConflito, onCancelar }: {
+  ordem: Ordem; onSalvando: (valor: boolean) => void; onConcluir: () => void; onConflito: (mensagem: string) => void; onCancelar: () => void
+}) {
+  const [valor, setValor] = useState(() => ordem.tempo_real_execucao_minutos == null ? '' : String(ordem.tempo_real_execucao_minutos).replace('.', ','))
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const envio = useRef(false)
+
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+    if (envio.current) return
+    setErro('')
+    const validacao = validarTempoReal(valor)
+    if (validacao.erro !== undefined) { setErro(validacao.erro); return }
+    if (!Number.isSafeInteger(ordem.versao_tempo_real) || ordem.versao_tempo_real < 0) {
+      onConflito('Não foi possível verificar a versão do registro. Atualize a sequência e tente novamente.')
+      return
+    }
+    envio.current = true
+    setSalvando(true)
+    onSalvando(true)
+    try {
+      const resposta = await apiFetch(`${API_BASE_URL}/ordens-producao/${ordem.ordem_id}/tempo-real`, {
+        method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tempo_real_execucao_minutos: validacao.normalizado, versao_tempo_real: ordem.versao_tempo_real }),
+      })
+      if (!resposta.ok) {
+        const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        if (resposta.status === 409 || resposta.status === 404) {
+          onConflito(typeof dados?.detail === 'string' ? dados.detail : 'A ordem foi alterada. Consulte a sequência atualizada.')
+          return
+        }
+        throw new Error(typeof dados?.detail === 'string' ? dados.detail : 'Não foi possível salvar o tempo real. Confira o valor e tente novamente.')
+      }
+      onConcluir()
+    } catch (falha) {
+      setErro(falha instanceof Error ? falha.message : 'Não foi possível salvar o tempo real.')
+    } finally {
+      envio.current = false
+      setSalvando(false)
+      onSalvando(false)
+    }
+  }
+
+  return <form onSubmit={salvar} noValidate className="space-y-4">
+    <div className="grid grid-cols-2 gap-3 text-sm">
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-500">Duração estimada</p><p className="mt-1 font-semibold text-slate-800">{ordem.duracao_estimada_minutos == null ? 'Não definida' : tempoFormatado(ordem.duracao_estimada_minutos)}</p></div>
+      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs text-slate-500">Tempo real registrado</p><p className="mt-1 font-semibold text-slate-800">{tempoFormatado(ordem.tempo_real_execucao_minutos)}</p></div>
+    </div>
+    <label className="block text-sm font-semibold text-slate-700">Tempo real de execução (minutos)
+      <input type="text" inputMode="decimal" autoComplete="off" value={valor} onChange={e => { setValor(e.target.value); setErro('') }} disabled={salvando} aria-required="true" aria-invalid={Boolean(erro)} aria-describedby={erro ? 'tempo-real-ajuda tempo-real-erro' : 'tempo-real-ajuda'} data-cy="tempo-real-input" placeholder="Ex.: 105,5" className={campo + ' font-normal'} />
+    </label>
+    <p id="tempo-real-ajuda" className="text-xs text-slate-500">Informe apenas o tempo efetivo de fabricação, sem as interrupções.</p>
+    {erro && <p id="tempo-real-erro" role="alert" data-cy="tempo-real-erro" className="text-sm text-red-700">{erro}</p>}
+    <div className="flex flex-wrap justify-end gap-2"><button type="button" className={botao} disabled={salvando} onClick={onCancelar}>Cancelar</button><button type="submit" data-cy="salvar-tempo-real" disabled={salvando} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{salvando ? 'Salvando…' : 'Salvar tempo real'}</button></div>
+  </form>
 }
 
 type Interrupcao = { id_interrupcao: string; motivo: string; registrado_em: string }
@@ -162,8 +236,8 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
   const [filtroStatus, setFiltroStatus] = useState('')
   const [filtroMaquina, setFiltroMaquina] = useState('')
   const [visualizacao, setVisualizacao] = useState<'maquina' | 'sequencia'>('maquina')
-  const [modal, setModal] = useState<{ tipo: 'detalhes' | 'interrupcoes' | 'finalizar'; ordem: Ordem } | null>(null)
-  const [salvandoInterrupcao, setSalvandoInterrupcao] = useState(false)
+  const [modal, setModal] = useState<{ tipo: 'detalhes' | 'interrupcoes' | 'finalizar' | 'tempo-real'; ordem: Ordem } | null>(null)
+  const [salvandoModal, setSalvandoModal] = useState(false)
   const resumos = useConsulta<Pagina<Resumo>>(`${API}/resumos?pagina=${paginaPlanos}`, revisaoResumos)
   const aprovado = resumos?.dados?.itens.find(item => item.id_aprovacao === idSelecionado) ?? resumos?.dados?.itens[0]
   const parametros = new URLSearchParams({ pagina: String(paginaOrdens) })
@@ -176,7 +250,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
   const indicadores = useConsulta<Indicadores>(aprovado ? `${API}/${aprovado.id_aprovacao}/indicadores` : null, revisao, 'Não foi possível atualizar os indicadores.')
   const ordens = sequencia?.dados?.itens ?? []
   const grupos = [...new Set(ordens.map(o => o.maquina_id ?? SEM_MAQUINA))].map(id => ({ id, ordens: ordens.filter(o => (o.maquina_id ?? SEM_MAQUINA) === id) }))
-  const bloqueado = ocupado !== null || salvandoInterrupcao
+  const bloqueado = ocupado !== null || salvandoModal
 
   function limparFiltros() {
     setFiltroStatus(''); setFiltroMaquina(''); setPaginaOrdens(1)
@@ -214,6 +288,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
         <div className="min-w-0 flex-1"><strong data-cy="ordem-sequenciada" className="text-slate-950">{item.codigo_ordem}</strong>
           <p className="mt-0.5 break-words text-sm text-slate-700">{item.nome_produto}</p>
           <p className="mt-1 text-xs text-slate-500">{Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {item.unidade} · {item.duracao_estimada_minutos == null ? 'Duração não definida' : `${item.duracao_estimada_minutos} min`}</p>
+          {(podeRegistrarTempo(item) || item.tempo_real_execucao_minutos != null) && <p data-cy="tempo-real-valor" className="mt-1 text-xs text-slate-600">Tempo real: <span className="font-semibold">{tempoFormatado(item.tempo_real_execucao_minutos)}</span></p>}
           {visualizacao === 'sequencia' && <p className="mt-1 text-xs text-slate-600">{nomeMaquina(item)}</p>}
         </div>
         <span data-cy="status-ordem" className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[item.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[item.status_ordem] ?? item.status_ordem}</span>
@@ -224,6 +299,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
       <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
         <button type="button" className={botao} disabled={bloqueado} data-cy="detalhes-ordem" onClick={() => setModal({ tipo: 'detalhes', ordem: item })}>Ver detalhes</button>
         {podeIniciar && item.iniciado_em && <button type="button" className={botao} disabled={bloqueado} onClick={() => setModal({ tipo: 'interrupcoes', ordem: item })}>{item.status_ordem === 'EM_EXECUCAO' ? 'Registrar interrupção' : 'Ver interrupções'}</button>}
+        {podeIniciar && podeRegistrarTempo(item) && <button type="button" className={botao} disabled={bloqueado} data-cy="registrar-tempo-real" onClick={() => setModal({ tipo: 'tempo-real', ordem: item })}>{item.tempo_real_execucao_minutos == null ? 'Registrar tempo real' : 'Editar tempo real'}</button>}
         {podeIniciar && item.status_ordem === 'PENDENTE' && <button type="button" data-cy="iniciar-ordem" disabled={bloqueado} onClick={() => void executar(item, 'iniciar')} className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">{ocupado === item.ordem_id ? 'Iniciando…' : 'Iniciar ordem'}</button>}
         {podeIniciar && item.status_ordem === 'EM_EXECUCAO' && <button type="button" data-cy="finalizar-ordem" disabled={bloqueado} onClick={() => setModal({ tipo: 'finalizar', ordem: item })} className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">{ocupado === item.ordem_id ? 'Finalizando…' : 'Finalizar ordem'}</button>}
       </div>
@@ -276,10 +352,10 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
             </>}
         </article>
       </>}
-      {modal && <FormDialog titulo={modal.tipo === 'detalhes' ? 'Detalhes da ordem' : modal.tipo === 'interrupcoes' ? 'Interrupções da ordem' : 'Confirmar finalização'} descricao={modal.ordem.codigo_ordem} bloqueado={bloqueado} onClose={() => setModal(null)}>
-        {modal.tipo === 'interrupcoes' ? <InterrupcoesOrdem ordem={modal.ordem} onSalvando={setSalvandoInterrupcao} /> : modal.tipo === 'finalizar' ? <div className="space-y-4"><p className="text-sm text-slate-700">Confirma a conclusão da ordem {modal.ordem.codigo_ordem}? O sistema registrará o horário de término.</p><div className="flex justify-end gap-2"><button type="button" className={botao} onClick={() => setModal(null)}>Cancelar</button><button type="button" data-cy="confirmar-finalizacao" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => void executar(modal.ordem, 'finalizar')}>Confirmar finalização</button></div></div> :
+      {modal && <FormDialog titulo={modal.tipo === 'detalhes' ? 'Detalhes da ordem' : modal.tipo === 'interrupcoes' ? 'Interrupções da ordem' : modal.tipo === 'tempo-real' ? (modal.ordem.tempo_real_execucao_minutos == null ? 'Registrar tempo real' : 'Editar tempo real') : 'Confirmar finalização'} descricao={modal.ordem.codigo_ordem} bloqueado={bloqueado} onClose={() => setModal(null)}>
+        {modal.tipo === 'tempo-real' ? <TempoRealOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} onCancelar={() => setModal(null)} onConcluir={() => { setModal(null); setRevisao(v => v + 1); notificar('success', 'Tempo real de execução salvo com sucesso.', 'tempo-real-sucesso') }} onConflito={mensagem => { setModal(null); setPaginaOrdens(1); setRevisao(v => v + 1); notificar('warning', mensagem, 'tempo-real-conflito') }} /> : modal.tipo === 'interrupcoes' ? <InterrupcoesOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} /> : modal.tipo === 'finalizar' ? <div className="space-y-4"><p className="text-sm text-slate-700">Confirma a conclusão da ordem {modal.ordem.codigo_ordem}? O sistema registrará o horário de término.</p><div className="flex justify-end gap-2"><button type="button" className={botao} onClick={() => setModal(null)}>Cancelar</button><button type="button" data-cy="confirmar-finalizacao" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => void executar(modal.ordem, 'finalizar')}>Confirmar finalização</button></div></div> :
           <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{modal.ordem.codigo_produto} — {modal.ordem.nome_produto}</p><span className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[modal.ordem.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[modal.ordem.status_ordem] ?? modal.ordem.status_ordem}</span></div><dl className="grid grid-cols-2 gap-3 text-sm">{[
-            ['Máquina', nomeMaquina(modal.ordem)], ['Quantidade', `${Number(modal.ordem.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${modal.ordem.unidade}`], ['Prazo', prazoFormatado(modal.ordem.prazo)], ['Prioridade', modal.ordem.prioridade ?? 'Não definida'], ['Duração estimada', modal.ordem.duracao_estimada_minutos == null ? 'Não definida' : `${modal.ordem.duracao_estimada_minutos} min`], ['Posição aprovada', `${modal.ordem.posicao}º`], ['Início registrado', dataHora(modal.ordem.iniciado_em)], ['Conclusão registrada', dataHora(modal.ordem.concluido_em)],
+            ['Máquina', nomeMaquina(modal.ordem)], ['Quantidade', `${Number(modal.ordem.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${modal.ordem.unidade}`], ['Prazo', prazoFormatado(modal.ordem.prazo)], ['Prioridade', modal.ordem.prioridade ?? 'Não definida'], ['Duração estimada', modal.ordem.duracao_estimada_minutos == null ? 'Não definida' : `${modal.ordem.duracao_estimada_minutos} min`], ['Tempo real de execução', tempoFormatado(modal.ordem.tempo_real_execucao_minutos)], ['Posição aprovada', `${modal.ordem.posicao}º`], ['Início registrado', dataHora(modal.ordem.iniciado_em)], ['Conclusão registrada', dataHora(modal.ordem.concluido_em)],
           ].map(([titulo, valor]) => <div key={titulo} className="rounded-lg border border-slate-200 bg-slate-50 p-3"><dt className="text-xs text-slate-500">{titulo}</dt><dd className="mt-1 break-words font-medium text-slate-800">{valor}</dd></div>)}</dl></div>}
       </FormDialog>}
     </div>

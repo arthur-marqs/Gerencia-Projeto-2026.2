@@ -72,6 +72,12 @@ class ItemSequenciaAprovadaResponse(ItemAprovacaoPlanejamentoResponse):
     prazo: date | None = Field(default=None, validation_alias=AliasPath("ordem", "prazo"))
     prioridade: str | None = Field(default=None, validation_alias=AliasPath("ordem", "prioridade"))
     duracao_estimada_minutos: int | None = Field(default=None, validation_alias=AliasPath("ordem", "duracao_estimada_minutos"))
+    tempo_real_execucao_minutos: Decimal | None = Field(
+        default=None, validation_alias=AliasPath("ordem", "tempo_real_execucao_minutos"),
+    )
+    versao_tempo_real: int = Field(
+        default=0, validation_alias=AliasPath("ordem", "versao_tempo_real"),
+    )
     status_ordem: str = Field(validation_alias=AliasPath("ordem", "status"))
     iniciado_em: datetime | None = Field(
         default=None,
