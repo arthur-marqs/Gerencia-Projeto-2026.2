@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from decimal import Decimal
 import json
-from threading import Barrier, Lock
+from threading import Barrier, Event, Lock
+from time import monotonic, sleep
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +18,7 @@ OPERACOES = ("iniciar", "finalizar", "interrupcoes", "tempo-real")
 CONFLITOS = {
     "iniciar": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente.",
     "finalizar": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente.",
+    "interrupcoes": "A ordem de produção não está em execução. Atualize a consulta antes de tentar novamente.",
     "tempo-real": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente.",
 }
 
@@ -116,10 +118,11 @@ def _disparar(cenario, operacao, payloads):
 
     def sincronizar(conn, cursor, statement, parameters, context, executemany):
         sql = " ".join(statement.lower().split())
-        if operacao == "interrupcoes":
-            alvo = sql.startswith("select ") and "from ordens_producao" in sql and "for share" in sql
+        if operacao in ("interrupcoes", "finalizar"):
+            bloqueio = "for share" if operacao == "interrupcoes" else "for update"
+            alvo = sql.startswith("select ") and "from ordens_producao" in sql and bloqueio in sql
         else:
-            campo = {"iniciar": "iniciado_em", "finalizar": "concluido_em", "tempo-real": "versao_tempo_real"}[operacao]
+            campo = {"iniciar": "iniciado_em", "tempo-real": "versao_tempo_real"}[operacao]
             alvo = sql.startswith("update ordens_producao set ") and campo in sql
         if alvo:
             with mutex:
@@ -229,3 +232,120 @@ def test_atualizacao_sem_concorrencia(driver03, operacao):
     depois = _snapshot(driver03[0], driver03[3])
     _registrar(operacao, 0, False, antes, depois, respostas)
     _verificar(driver03, operacao, antes, depois, respostas, payloads)
+
+
+@pytest.mark.parametrize("primeira", ["interrupcoes", "finalizar"],
+                         ids=["interrupcao-primeiro", "finalizacao-primeiro"])
+def test_finalizacao_e_interrupcao_concorrentes(driver03, primeira):
+    """Força as duas ordens de aquisição e comprova o bloqueio real no PostgreSQL."""
+    state, a, b, ordem_id, consulta = driver03
+    rota = _rota(ordem_id)
+    antes = _preparar(driver03, "finalizar", 2)
+    barreira = Barrier(2, timeout=20)
+    adquirido = Event()
+    liberar = Event()
+    pids = {}
+    motivo = "Interrupção concorrente com finalização"
+
+    def identificar(statement):
+        sql = " ".join(statement.lower().split())
+        if sql.startswith("select ") and "from ordens_producao" in sql and "for share" in sql:
+            return "interrupcoes"
+        if sql.startswith("select ") and "from ordens_producao" in sql and "for update" in sql:
+            return "finalizar"
+        return None
+
+    def antes_sql(conn, cursor, statement, parameters, context, executemany):
+        operacao = identificar(statement)
+        if operacao is None:
+            return
+        # Cursor DBAPI direto: obtém PID sem disparar novamente os eventos SQLAlchemy.
+        with conn.connection.dbapi_connection.cursor() as cursor_pid:
+            cursor_pid.execute("SELECT pg_backend_pid()")
+            pids[operacao] = cursor_pid.fetchone()[0]
+        barreira.wait()
+        if operacao != primeira:
+            assert adquirido.wait(20), "A primeira operação não adquiriu o bloqueio."
+
+    def depois_sql(conn, cursor, statement, parameters, context, executemany):
+        if identificar(statement) == primeira:
+            # SQL crítico concluído, transação ainda aberta: segura o bloqueio.
+            adquirido.set()
+            assert liberar.wait(30), "A verificação de bloqueio não terminou."
+
+    segunda = "finalizar" if primeira == "interrupcoes" else "interrupcoes"
+    event.listen(state.engine, "before_cursor_execute", antes_sql)
+    event.listen(state.engine, "after_cursor_execute", depois_sql)
+    bloqueio_confirmado = False
+    try:
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            f_interrupcao = executor.submit(_enviar, a, rota, "interrupcoes", {"motivo": motivo})
+            f_finalizacao = executor.submit(_enviar, b, rota, "finalizar")
+            try:
+                assert adquirido.wait(20), "A primeira operação não chegou ao SQL crítico."
+                assert set(pids) == {"interrupcoes", "finalizar"}
+                assert pids[primeira] != pids[segunda]
+                # Terceira conexão observa a segunda transação esperando a primeira.
+                with state.engine.connect() as observador:
+                    limite = monotonic() + 10
+                    while monotonic() < limite:
+                        bloqueadores = observador.execute(
+                            text("SELECT pg_blocking_pids(:pid)"), {"pid": pids[segunda]}
+                        ).scalar_one()
+                        if pids[primeira] in bloqueadores:
+                            bloqueio_confirmado = True
+                            break
+                        sleep(0.05)
+                assert bloqueio_confirmado, "O PostgreSQL não confirmou a espera pelo bloqueio concorrente."
+            finally:
+                liberar.set()
+            r_interrupcao = f_interrupcao.result(timeout=45)
+            r_finalizacao = f_finalizacao.result(timeout=45)
+    finally:
+        event.remove(state.engine, "after_cursor_execute", depois_sql)
+        event.remove(state.engine, "before_cursor_execute", antes_sql)
+
+    depois = _snapshot(state, ordem_id)
+    original, historico_original = antes
+    atual, historico = depois
+    assert r_finalizacao.status_code == 200, r_finalizacao.text
+    dado = r_finalizacao.json()
+    assert dado["id_ordem"] == str(ordem_id)
+    assert dado["status"] == "CONCLUIDA"
+    assert atual == dict(original, status="CONCLUIDA", concluido_em=_data(dado["concluido_em"]))
+    assert atual["iniciado_em"] <= atual["concluido_em"]
+    assert _data(dado["iniciado_em"]) == atual["iniciado_em"]
+    assert _decimal(dado["tempo_real_execucao_minutos"]) == atual["tempo_real_execucao_minutos"]
+    assert dado["versao_tempo_real"] == atual["versao_tempo_real"]
+    esperado = historico_original.copy()
+    if primeira == "interrupcoes":
+        assert r_interrupcao.status_code == 201, r_interrupcao.text
+        registro = r_interrupcao.json()
+        assert registro["ordem_id"] == str(ordem_id)
+        assert registro["motivo"] == motivo
+        assert registro["id_interrupcao"] not in historico_original
+        instante = _data(registro["registrado_em"])
+        assert atual["iniciado_em"] <= instante <= atual["concluido_em"]
+        esperado[registro["id_interrupcao"]] = {"motivo": motivo, "registrado_em": instante}
+    else:
+        assert r_interrupcao.status_code == 409, r_interrupcao.text
+        assert r_interrupcao.json()["detail"] == CONFLITOS["interrupcoes"]
+    assert historico == esperado
+    resposta = a.get(consulta)
+    assert resposta.status_code == 200, resposta.text
+    item = next(i for i in resposta.json()["itens"] if i["ordem_id"] == str(ordem_id))
+    assert item["status_ordem"] == atual["status"]
+    assert _data(item["iniciado_em"]) == atual["iniciado_em"]
+    assert _data(item["concluido_em"]) == atual["concluido_em"]
+    assert _decimal(item["tempo_real_execucao_minutos"]) == atual["tempo_real_execucao_minutos"]
+    assert item["versao_tempo_real"] == atual["versao_tempo_real"]
+    resposta = a.get(f"{rota}/interrupcoes")
+    assert resposta.status_code == 200, resposta.text
+    assert {i["id_interrupcao"]: {"motivo": i["motivo"], "registrado_em": _data(i["registrado_em"])}
+            for i in resposta.json()} == esperado
+    print("DRIVER03_QA " + json.dumps({
+        "primeira_operacao": primeira, "segunda_operacao": segunda,
+        "bloqueio_confirmado": bloqueio_confirmado, "antes": antes, "depois": depois,
+        "respostas": [{"operacao": "interrupcoes", "http": r_interrupcao.status_code, "corpo": r_interrupcao.json()},
+                      {"operacao": "finalizar", "http": r_finalizacao.status_code, "corpo": r_finalizacao.json()}],
+    }, ensure_ascii=True, default=str))

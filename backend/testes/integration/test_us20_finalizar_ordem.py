@@ -205,20 +205,20 @@ def test_finalizacao_aguarda_inicio_concorrente_sem_inverter_timestamps(
     token = client.cookies.get("setupflow_session")
     assert token
 
-    update_finalizacao_pendente = Event()
+    bloqueio_finalizacao_pendente = Event()
     liberar_finalizacao = Event()
 
     def pausar_antes_da_finalizacao(
         conexao, cursor, statement, parameters, context, executemany
     ):
-        sql = statement.lower()
+        sql = " ".join(statement.lower().split())
 
         if (
-            "update" in sql
-            and "ordens_producao" in sql
-            and "concluido_em" in sql
+            sql.startswith("select ")
+            and "from ordens_producao" in sql
+            and "for update" in sql
         ):
-            update_finalizacao_pendente.set()
+            bloqueio_finalizacao_pendente.set()
 
             if not liberar_finalizacao.wait(timeout=15):
                 raise TimeoutError(
@@ -241,8 +241,8 @@ def test_finalizacao_aguarda_inicio_concorrente_sem_inverter_timestamps(
             futura_finalizacao = executor.submit(finalizar)
 
             try:
-                assert update_finalizacao_pendente.wait(timeout=10), (
-                    "A requisicao de finalizacao nao chegou ao UPDATE."
+                assert bloqueio_finalizacao_pendente.wait(timeout=10), (
+                    "A requisicao de finalizacao nao chegou ao bloqueio."
                 )
 
                 inicio = client.post(f"{ROTA}/{ordem_id}/iniciar")

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="111.314" tests="2" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-09T21:20:06" tests="0" file="cypress\e2e\iniciar-ordem.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Iniciar a execução de uma ordem aprovada" timestamp="2026-12-09T21:20:06" tests="2" time="111.312" failures="0">
+    <testcase name="Iniciar a execução de uma ordem aprovada Exibir erro quando a ordem deixa de estar disponível antes do início" time="40.321" classname="Exibir erro quando a ordem deixa de estar disponível antes do início">
+    </testcase>
+    <testcase name="Iniciar a execução de uma ordem aprovada Exibir erro quando a ordem já foi iniciada antes da confirmação" time="69.774" classname="Exibir erro quando a ordem já foi iniciada antes da confirmação">
+    </testcase>
+  </testsuite>
+</testsuites>

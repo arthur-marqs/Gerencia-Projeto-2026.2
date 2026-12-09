@@ -469,6 +469,14 @@ def finalizar_ordem_producao(
     _usuario: Usuario = Depends(require_profiles("OPERADOR")),
 ):
     try:
+        # Adquire o bloqueio antes de avaliar clock_timestamp() no UPDATE.
+        # Assim, uma interrupção que já possui FOR SHARE termina antes da conclusão.
+        db.execute(
+            select(OrdemProducao.id_ordem)
+            .where(OrdemProducao.id_ordem == id_ordem)
+            .with_for_update()
+        ).scalar_one_or_none()
+
         ordem_atualizada = db.execute(
             update(OrdemProducao)
             .where(
@@ -583,7 +591,7 @@ def registrar_interrupcao(
         if ordem is None:
             raise HTTPException(404, "Ordem de produção não encontrada.")
         if ordem.status != "EM_EXECUCAO" or ordem.iniciado_em is None or ordem.concluido_em is not None:
-            raise HTTPException(409, "A ordem de produção não está em execução.")
+            raise HTTPException(409, "A ordem de produção não está em execução. Atualize a consulta antes de tentar novamente.")
 
         interrupcao = InterrupcaoProducao(ordem_id=id_ordem, motivo=dados.motivo)
         db.add(interrupcao)

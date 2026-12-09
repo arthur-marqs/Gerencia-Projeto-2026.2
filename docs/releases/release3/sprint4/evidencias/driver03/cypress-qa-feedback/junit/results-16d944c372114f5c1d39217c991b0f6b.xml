@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="50.442" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-09T21:22:28" tests="0" file="cypress\e2e\registrar-interrupcao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Registrar interrupções na produção" timestamp="2026-12-09T21:22:28" tests="1" time="50.441" failures="0">
+    <testcase name="Registrar interrupções na produção Rejeitar uma interrupção após a ordem sair de execução" time="50.174" classname="Rejeitar uma interrupção após a ordem sair de execução">
+    </testcase>
+  </testsuite>
+</testsuites>

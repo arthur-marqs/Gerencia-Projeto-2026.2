@@ -99,8 +99,15 @@ function conferirHistoricoVazio() {
 
 Then('a tela deve informar que a ordem não está em execução e o histórico deve permanecer vazio', () => {
   cy.wait('@us21Registro').its('response.statusCode').should('equal', 409)
-  historico().find('[role="alert"]').should('have.text', 'A ordem de produção não está em execução.')
+  cy.get('[data-cy="interrupcao-conflito"]').should('be.visible')
+    .and('have.text', 'A ordem de produção não está em execução. Atualize a consulta antes de tentar novamente.')
+  cy.get('dialog[open]').should('not.exist')
+  linha().find('[data-cy="status-ordem"]').should('have.text', 'Concluída')
+  linha().contains('button', 'Registrar interrupção').should('not.exist')
   conferirHistoricoVazio()
+  linha().contains('button', 'Ver interrupções').click()
+  historico().contains('Nenhuma interrupção registrada.').should('be.visible')
+  historico().find('form').should('not.exist')
 })
 
 Then('a tela deve informar que o motivo é obrigatório sem registrar a interrupção', () => {
