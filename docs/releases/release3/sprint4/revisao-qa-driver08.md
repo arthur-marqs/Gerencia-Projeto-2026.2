@@ -12,7 +12,7 @@ O roteiro passou a encerrar as sessões via logout em `teardown()`, fora da jane
 
 ## Histórico publicado
 
-O histórico publicado contém os cookies no commit `fbf5a92`, nos mesmos dois artefatos. Uma correção adicional por si só não remove esses valores do histórico. Foi preparada uma linha de commits limpa, removendo os dados desses dois arquivos desde sua introdução, para substituir somente a branch do PR com `--force-with-lease`, após autorização do autor. A publicação e a substituição do histórico remoto permanecem pendentes; a branch limpa deve passar pela auditoria de todos os commits antes do envio.
+O histórico anteriormente publicado continha os cookies no commit `fbf5a92`, nos mesmos dois artefatos. Uma correção adicional por si só não removia esses valores do histórico. Após autorização do autor, a mesma branch do PR #43 foi atualizada com `--force-with-lease`, substituindo a linha antiga por commits com os dois artefatos higienizados desde sua introdução. A auditoria dos quatro commits preparados passou antes do envio, com a mesma árvore final do commit de correção. O commit de documentação passou a ser `e4c4d4a` e o de correção, `a52b25e`. O PR, a branch de destino e os arquivos da implementação foram preservados.
 
 A reescrita da branch não garante remoção de objetos antigos, referências de PR, caches ou clones existentes. As 30 credenciais já estão revogadas. O proprietário deve coordenar a atualização das cópias dos colaboradores e avaliar a remoção das referências/caches com o GitHub Support, observando que o suporte pode considerar suficiente a revogação. [Orientação oficial do GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).
 
