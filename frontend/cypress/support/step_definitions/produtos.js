@@ -20,6 +20,7 @@ function abrirProdutos() {
 }
 
 function preencher(dados) {
+  cy.get(campo('novo')).click()
   for (const [nome, valor] of Object.entries(dados)) {
     cy.get(campo(nome)).clear()
     if (valor) cy.get(campo(nome)).type(valor)
@@ -82,7 +83,8 @@ Then('o produto deve permanecer cadastrado após recarregar a página', () => {
 })
 When('acessar a tela de ordens de produção para cadastrar uma ordem', () => {
   cy.contains(`${NAV} button`, 'Ordens de produção').click()
-  cy.contains('h2', 'Cadastrar ordem').should('be.visible')
+  cy.contains('button', '+ Nova ordem', { timeout: 30000 }).should('be.enabled').click()
+  cy.contains('dialog[open] h2', 'Cadastrar ordem').should('be.visible')
 })
 Then('o produto {string} deve estar disponível para seleção na ordem de produção', codigo => {
   expect(criado.codigo).to.equal(codigo)

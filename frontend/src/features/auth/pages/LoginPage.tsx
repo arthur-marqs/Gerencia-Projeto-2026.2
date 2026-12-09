@@ -11,9 +11,11 @@ function LoginPage({ onLogin }: LoginPageProps) {
   const [errors, setErrors] = useState<LoginErrors>({})
   const [message, setMessage] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [enviando, setEnviando] = useState(false)
 
 async function handleSubmit(event: FormEvent<HTMLFormElement>) {
   event.preventDefault()
+  if (enviando) return
 
   const validationErrors = validateLogin(email, password)
   setErrors(validationErrors)
@@ -23,8 +25,9 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     return
   }
 
+  setEnviando(true)
   try {
-const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await fetch(`${API_BASE_URL}/auth/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -46,11 +49,13 @@ const response = await fetch(`${API_BASE_URL}/auth/login`, {
     onLogin()
   } catch {
     setMessage('Não foi possível conectar à API. Verifique se ela está em execução.')
+  } finally {
+    setEnviando(false)
   }
 }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-900">
+    <main className="sf-login min-h-screen bg-slate-950 px-4 py-10 text-slate-900">
       <div className="mx-auto grid min-h-[calc(100vh-5rem)] max-w-6xl items-center gap-10 lg:grid-cols-2">
         <section className="hidden text-white lg:block">
 
@@ -61,12 +66,12 @@ const response = await fetch(`${API_BASE_URL}/auth/login`, {
             Organize o fluxo da sua produção em um só lugar.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">
-            Entre na sua conta para acompanhar as atividades e informações do
-            projeto.
+            Entre na sua conta para acompanhar as atividades e informações da
+            produção.
           </p>
         </section>
 
-        <section className="mx-auto w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl sm:p-10">
+        <section className="mx-auto w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-8">
           <div className="mb-8 flex justify-center">
             <img
               src="/images/setupflow-logo-completo.png"
@@ -80,7 +85,7 @@ const response = await fetch(`${API_BASE_URL}/auth/login`, {
             Informe suas credenciais para continuar.
           </p>
 
-          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+          <form className="mt-6 space-y-5" onSubmit={handleSubmit} noValidate>
           
             <div>
               <label
@@ -90,6 +95,7 @@ const response = await fetch(`${API_BASE_URL}/auth/login`, {
                 E-mail
               </label>
               <input
+                id="email"
                 data-cy="login-email"
                 autoComplete="username"
                 aria-describedby={errors.email ? 'email-error' : undefined}
@@ -198,15 +204,16 @@ const response = await fetch(`${API_BASE_URL}/auth/login`, {
 
             <button
               data-cy="login-entrar"
-              className="w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              disabled={enviando}
+              className="w-full rounded-xl bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:opacity-50"
               type="submit"
             >
-              Entrar
+              {enviando ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
 
           {message && (
-            <p className="mt-4 text-sm text-slate-600" role="status">
+            <p className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700" role="status">
               {message}
             </p>
           )}

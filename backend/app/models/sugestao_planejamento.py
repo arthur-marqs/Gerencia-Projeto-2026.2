@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    String,
     UniqueConstraint,
     func,
     text,
@@ -28,6 +29,11 @@ class SugestaoPlanejamento(Base):
     id_sugestao: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
+    planejamento_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("planejamentos.id_planejamento", name="fk_sugestao_plano"), nullable=True, index=True,
+    )
+    geracao: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    assinatura: Mapped[str | None] = mapped_column(String(64), nullable=True)
     criado_por: Mapped[UUID] = mapped_column(ForeignKey("usuarios.id_usuario"))
     criado_em: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.current_timestamp()
@@ -39,6 +45,8 @@ class SugestaoPlanejamento(Base):
     )
 
     __table_args__ = (
+        UniqueConstraint("planejamento_id", "geracao", name="uq_sugestao_plano_geracao"),
+        CheckConstraint("(planejamento_id IS NULL AND geracao IS NULL AND assinatura IS NULL) OR (planejamento_id IS NOT NULL AND geracao IS NOT NULL AND geracao > 0 AND assinatura IS NOT NULL)", name="ck_sugestao_vinculo"),
         CheckConstraint(
             "tempo_setup_original_minutos >= 0 "
             "AND tempo_setup_total_minutos >= 0",

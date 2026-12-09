@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="1" failures="0" skipped="0" tests="1" time="4.065" timestamp="2026-12-09T10:55:52.818377-03:00" hostname="DESKTOP-C0TCSJH"><testcase classname="" name="testes.unit.test_us22_tempo_real" time="0.000"><error message="collection failure">import file mismatch:
+imported module 'test_us22_tempo_real' has this __file__ attribute:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\integration\test_us22_tempo_real.py
+which is not the same as the test file we want to collect:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\unit\test_us22_tempo_real.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules</error></testcase></testsuite></testsuites>

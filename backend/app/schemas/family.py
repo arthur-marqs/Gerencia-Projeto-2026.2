@@ -34,6 +34,10 @@ class FamilyCreate(BaseModel):
         return normalized or None
 
 
+class FamilyUpdate(FamilyCreate):
+    version: int = Field(ge=1)
+
+
 class FamilyRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -45,3 +49,4 @@ class FamilyRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     version: int
+    product_count: int = 0

@@ -1,12 +1,10 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
-class TempoSetupFamiliaCreate(BaseModel):
-    familia_origem_id: UUID
-    familia_destino_id: UUID
+class TempoSetupMinutos(BaseModel):
     tempo_setup_minutos: int = Field(gt=0, le=2_147_483_647, strict=True)
 
     @field_validator("tempo_setup_minutos", mode="before")
@@ -18,6 +16,11 @@ class TempoSetupFamiliaCreate(BaseModel):
             )
         return valor
 
+
+class TempoSetupFamiliaCreate(TempoSetupMinutos):
+    familia_origem_id: UUID
+    familia_destino_id: UUID
+
     @model_validator(mode="after")
     def validar_familias_diferentes(self):
         if self.familia_origem_id == self.familia_destino_id:
@@ -25,6 +28,10 @@ class TempoSetupFamiliaCreate(BaseModel):
                 "As famílias de origem e destino devem ser diferentes."
             )
         return self
+
+
+class TempoSetupFamiliaUpdate(TempoSetupMinutos):
+    atualizado_em: AwareDatetime
 
 
 class FamiliaResumoSetup(BaseModel):

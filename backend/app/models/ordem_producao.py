@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -43,6 +44,12 @@ class OrdemProducao(Base):
     duracao_estimada_minutos: Mapped[int | None] = mapped_column(
         Integer,
         nullable=True,
+    )
+    tempo_real_execucao_minutos: Mapped[Decimal | None] = mapped_column(
+        Numeric(14, 3), nullable=True,
+    )
+    versao_tempo_real: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0"),
     )
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, server_default=text("'PENDENTE'")
@@ -99,8 +106,22 @@ class OrdemProducao(Base):
             name="ck_ordens_producao_duracao_estimada_positiva",
         ),
         CheckConstraint(
+            "tempo_real_execucao_minutos IS NULL OR "
+            "(tempo_real_execucao_minutos > 0 AND "
+            "tempo_real_execucao_minutos <> 'NaN'::numeric)",
+            name="ck_ordens_producao_tempo_real_positivo",
+        ),
+        CheckConstraint(
+            "versao_tempo_real >= 0",
+            name="ck_ordens_producao_versao_tempo_real",
+        ),
+        CheckConstraint(
             "length(trim(status)) > 0",
             name="ck_ordens_producao_status",
+        ),
+        CheckConstraint(
+            "status <> 'EM_PRODUCAO'",
+            name="ck_ordens_producao_estado_canonico",
         ),
         CheckConstraint(
             "prioridade IS NULL OR prioridade IN ('Baixa', 'Média', 'Alta')",

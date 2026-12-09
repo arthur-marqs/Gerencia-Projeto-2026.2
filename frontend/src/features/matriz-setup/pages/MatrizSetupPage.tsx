@@ -1,3 +1,4 @@
+import HelpTip from '../../../components/ui/HelpTip'
 import { API_BASE_URL } from '../../../lib/apiConfig'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -55,7 +56,9 @@ async function lerErro(response: Response): Promise<string> {
   return 'Não foi possível carregar os dados da matriz.'
 }
 
-function MatrizSetupPage() {
+function MatrizSetupPage({ abrirTempos }: { abrirTempos: (transicao?: { origem: string; destino: string }) => void }) {
+  const [filtroOrigem, setFiltroOrigem] = useState('')
+  const [filtroDestino, setFiltroDestino] = useState('')
   const [familias, setFamilias] = useState<Familia[]>([])
   const [temposSetup, setTemposSetup] = useState<TempoSetup[]>([])
   const [carregando, setCarregando] = useState(true)
@@ -156,11 +159,11 @@ function MatrizSetupPage() {
     <main className="px-4 py-5 pt-[100px] sm:px-6 lg:px-7 xl:px-8">
       <div className="mx-auto max-w-[1500px] space-y-6">
         <section>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
             Planejamento
           </p>
 
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">
             Matriz de setup
           </h1>
 
@@ -168,6 +171,7 @@ function MatrizSetupPage() {
             Consulte os tempos necessários para realizar a transição
             entre as famílias de produtos.
           </p>
+          <button type="button" onClick={() => abrirTempos()} className="mt-4 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Gerenciar tempos de setup</button>
         </section>
 
         {carregando ? (
@@ -188,7 +192,7 @@ function MatrizSetupPage() {
               Tentar novamente
             </button>
           </div>
-        ) : temposSetup.length === 0 ? (
+        ) : familiasMatriz.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center shadow-sm">
             <h2 className="text-lg font-semibold text-slate-900">
               Nenhuma configuração de setup cadastrada
@@ -211,9 +215,7 @@ function MatrizSetupPage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-slate-900">
-                  Tempos entre famílias
-                </h2>
+                <div className="flex items-center gap-1"><h2 className="text-lg font-semibold text-slate-900">Tempos entre famílias</h2><HelpTip titulo="Como ler a matriz" texto="Leia a linha da família de origem e a coluna da família de destino. A troca A → B pode ter duração diferente da troca B → A." /></div>
 
                 <p className="mt-1 text-sm text-slate-500">
                   Linhas representam a origem e colunas representam o destino.
@@ -226,15 +228,20 @@ function MatrizSetupPage() {
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[600px] border-collapse text-center text-sm">
+            {temposSetup.length === 0 && <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4"><h2 className="font-semibold text-amber-900">Nenhuma configuração de setup cadastrada</h2><p className="mt-1 text-sm text-amber-800">Selecione uma célula sem configuração para cadastrar a troca.</p></div>}
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <select aria-label="Filtrar família de origem" value={filtroOrigem} onChange={e => setFiltroOrigem(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Todas as origens</option>{familiasMatriz.map(f => <option key={f.id} value={f.id}>{f.code} — {f.name}</option>)}</select>
+              <select aria-label="Filtrar família de destino" value={filtroDestino} onChange={e => setFiltroDestino(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="">Todos os destinos</option>{familiasMatriz.map(f => <option key={f.id} value={f.id}>{f.code} — {f.name}</option>)}</select>
+            </div>
+            <div className="overflow-x-auto [scrollbar-width:thin] [scrollbar-color:#cbd5e1_transparent]">
+              <table className="sf-matrix w-full min-w-[600px] border-collapse text-center text-sm">
                 <thead>
                   <tr>
                     <th className="sticky left-0 border border-slate-200 bg-slate-100 px-4 py-3 text-left font-semibold text-slate-700">
                       Origem / Destino
                     </th>
 
-                    {familiasMatriz.map((familia) => (
+                    {familiasMatriz.filter(f => !filtroDestino || f.id === filtroDestino).map((familia) => (
                       <th
                         key={familia.id}
                         className="border border-slate-200 bg-slate-100 px-4 py-3 font-semibold text-slate-700"
@@ -250,7 +257,7 @@ function MatrizSetupPage() {
                 </thead>
 
                 <tbody>
-                  {familiasMatriz.map((origem) => (
+                  {familiasMatriz.filter(f => !filtroOrigem || f.id === filtroOrigem).map((origem) => (
                     <tr key={origem.id}>
                       <th className="sticky left-0 border border-slate-200 bg-slate-50 px-4 py-3 text-left font-semibold text-slate-800">
                         <span className="block">{origem.code}</span>
@@ -260,7 +267,7 @@ function MatrizSetupPage() {
                         </span>
                       </th>
 
-                      {familiasMatriz.map((destino) => {
+                      {familiasMatriz.filter(f => !filtroDestino || f.id === filtroDestino).map((destino) => {
                         const chave = `${origem.id}:${destino.id}`
                         const tempo = temposPorTransicao.get(chave)
 
@@ -270,17 +277,19 @@ function MatrizSetupPage() {
                             data-cy={`matriz-celula-${origem.code}-${destino.code}`}
                             className={`border border-slate-200 px-4 py-3 font-semibold tabular-nums ${
                               origem.id === destino.id
-                                ? 'bg-slate-100 text-slate-400'
+                                ? 'bg-slate-100 text-slate-600'
                                 : tempo !== undefined
                                   ? 'bg-blue-50 text-blue-800'
-                                  : 'text-slate-400'
+                                  : 'bg-amber-50 text-amber-800'
                             }`}
                           >
-                            {origem.id === destino.id
-                              ? '—'
-                              : tempo !== undefined
-                                ? `${tempo} min`
-                                : '—'}
+                            {origem.id === destino.id ? <span title="Mesma família: sem troca">0 min</span> : (
+                              <button type="button" onClick={() => abrirTempos({ origem: origem.id, destino: destino.id })}
+                                aria-label={`${tempo === undefined ? 'Configurar' : 'Editar'} transição de ${origem.code} para ${destino.code}`}
+                                className="w-full rounded-md px-2 py-1 hover:bg-white/80 focus-visible:outline-2 focus-visible:outline-blue-600">
+                                {tempo !== undefined ? `${tempo} min` : '—'}
+                              </button>
+                            )}
                           </td>
                         )
                       })}
@@ -291,8 +300,10 @@ function MatrizSetupPage() {
             </div>
 
             <div className="mt-4 flex flex-wrap gap-5 text-xs text-slate-500">
-              <span>— Sem configuração cadastrada</span>
-              <span>Valores em minutos</span>
+              <span className="rounded-md bg-amber-50 px-2 py-1 text-amber-800">— Não configurado</span>
+              <span className="rounded-md bg-slate-100 px-2 py-1 text-slate-600">0 min — mesma família</span>
+              <span className="rounded-md bg-blue-50 px-2 py-1 text-blue-800">Tempo configurado</span>
+              <span className="py-1">Clique nas células fora da diagonal para configurar ou editar.</span>
             </div>
 
             <button

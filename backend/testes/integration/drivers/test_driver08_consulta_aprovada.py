@@ -2,6 +2,7 @@
 from collections import Counter
 from uuid import uuid4
 
+import pytest
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
@@ -9,7 +10,8 @@ from testes.integration.test_us13_sequencia_sugerida import _login
 from testes.integration.test_us18_sequencia_aprovada import APROVACOES, publicar
 
 
-def test_massa_10000_pagina_50_sem_n_mais_um_ou_sequenciamento(seeded_auth, monkeypatch):
+@pytest.mark.parametrize("filtros", [{}, {"status_ordem": "PENDENTE", "sem_maquina": True}])
+def test_massa_10000_pagina_50_sem_n_mais_um_ou_sequenciamento(seeded_auth, monkeypatch, filtros):
     from app.models.ordem_producao import OrdemProducao
     from app.services import sequenciamento, sequenciamento_maquinas
 
@@ -42,7 +44,7 @@ def test_massa_10000_pagina_50_sem_n_mais_um_ou_sequenciamento(seeded_auth, monk
         for pagina in range(1, 11):
             consultas.clear()
             carregadas.clear()
-            resposta = client.get(f"{APROVACOES}/{aprovada['id_aprovacao']}/itens", params={"pagina": pagina})
+            resposta = client.get(f"{APROVACOES}/{aprovada['id_aprovacao']}/itens", params={"pagina": pagina, **filtros})
             assert resposta.status_code == 200, resposta.text
             dados = resposta.json()
             assert (dados["total"], dados["total_paginas"], dados["tamanho_pagina"]) == (500, 10, 50)
@@ -53,6 +55,7 @@ def test_massa_10000_pagina_50_sem_n_mais_um_ou_sequenciamento(seeded_auth, monk
             assert all(sql.lstrip().upper().startswith("SELECT") for sql in consultas)
             assert carregadas["ItemAprovacaoPlanejamento"] == 50
             assert carregadas["OrdemProducao"] == 50
+            assert carregadas["Produto"] == 1
             assert carregadas["Planejamento"] == carregadas["AprovacaoPlanejamento"] == 0
     finally:
         event.remove(state.engine, "before_cursor_execute", registrar_sql)
@@ -61,6 +64,10 @@ def test_massa_10000_pagina_50_sem_n_mais_um_ou_sequenciamento(seeded_auth, monk
     assert [item["codigo_ordem"] for item in recebidas] == [o["codigo"] for o in ordens]
     assert [item["posicao"] for item in recebidas] == list(range(1, 501))
     assert all(item["status_ordem"] == "PENDENTE" for item in recebidas)
+    assert all(item["codigo_produto"] == "PROD-A" and item["nome_produto"] == "Produto US18"
+               and item["unidade"] == "UN" and item["quantidade"] == "10.000" for item in recebidas)
+    assert all(item["tempo_real_execucao_minutos"] is None and item["versao_tempo_real"] == 0
+               for item in recebidas)
 
 
 def test_100_consultas_sem_planejamento_preservam_contrato(seeded_auth):

@@ -33,6 +33,7 @@ def test_compara_a_sugestao_mais_recente_com_as_mesmas_ordens(cenario_ab):
     assert resposta.json() == {
         "planejamento": plano,
         "sugestao": sugestao,
+        "indicadores": None,
         "setup": {
             "manual_minutos": 50,
             "sugerido_minutos": 20,
@@ -108,6 +109,7 @@ def test_recalcula_setup_por_maquina_quando_o_manual_muda(cenario_ab):
     assert sem_setup.json() == {
         "planejamento": alterado.json(),
         "sugestao": sugestao,
+        "indicadores": None,
         "setup": None,
     }
 

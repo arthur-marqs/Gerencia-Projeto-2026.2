@@ -3,23 +3,41 @@ from hashlib import sha256
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status, Request
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
+from fastapi.exceptions import RequestValidationError
+from fastapi.routing import APIRoute
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.api.deps import get_current_user, get_db
 from app.core.config import settings
-from app.core.security import create_session_token, verify_password
+from app.core.security import create_session_token, hash_password, verify_password
 from app.models.perfil import Perfil
 from app.models.sessao import Sessao
 from app.models.usuario import Usuario
 from app.models.usuario_perfil import usuario_perfil
 from app.models.controle_tentativas_login import ControleTentativasLogin
 from app.models.falha_login import FalhaLogin
-from app.schemas.auth import LoginRequest
+from app.schemas.auth import AlterarSenhaRequest, LoginRequest
 
 
-router = APIRouter()
+class RotaAuth(APIRoute):
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def tratar(request):
+            try:
+                return await handler(request)
+            except RequestValidationError as exc:
+                # Não devolver valores submetidos, inclusive senhas e corpos inválidos.
+                raise HTTPException(422, [
+                    {"loc": erro["loc"], "msg": erro["msg"], "type": erro["type"]}
+                    for erro in exc.errors()
+                ]) from None
+        return tratar
+
+
+router = APIRouter(route_class=RotaAuth)
 
 
 @router.post("/login")
@@ -212,3 +230,70 @@ def logout(
         secure=settings.cookie_secure,
         samesite="lax",
     )
+
+
+@router.post("/me/senha", status_code=204)
+def alterar_minha_senha(
+    dados: AlterarSenhaRequest,
+    request: Request,
+    response: Response,
+    token: str | None = Cookie(default=None, alias="setupflow_session"),
+    usuario: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    # Compartilha o limite de tentativas do login e a ordem dos locks:
+    # controle email/IP -> usuário -> sessões. Nenhum ID vem do cliente.
+    email = usuario.email
+    usuario_id = usuario.id_usuario
+    ip = request.client.host if request.client else "0.0.0.0"
+    db.execute(pg_insert(ControleTentativasLogin).values(
+        email_tentado=email, ip_origem=ip,
+    ).on_conflict_do_nothing(index_elements=[
+        ControleTentativasLogin.email_tentado, ControleTentativasLogin.ip_origem,
+    ]))
+    controle = db.scalar(select(ControleTentativasLogin).where(
+        ControleTentativasLogin.email_tentado == email,
+        ControleTentativasLogin.ip_origem == ip,
+    ).with_for_update())
+    if controle is None:
+        raise HTTPException(500, "Não foi possível verificar a senha.")
+    conta = db.scalar(select(Usuario).where(Usuario.id_usuario == usuario_id)
+        .with_for_update().execution_options(populate_existing=True))
+    # Revalida após esperar o lock: uma troca ou desativação concorrente
+    # pode ter invalidado a sessão original.
+    get_current_user(token=token, db=db)
+    if conta is None or not conta.ativo:
+        raise HTTPException(401, "Sessão inválida ou expirada.")
+    if conta.email != email:
+        raise HTTPException(409, "Sua conta foi atualizada. Tente novamente.")
+    agora = datetime.now(timezone.utc)
+    if controle.bloqueado_ate is not None and controle.bloqueado_ate > agora:
+        raise HTTPException(429, "Muitas tentativas. Tente novamente em 15 minutos.")
+    filtro_falhas = (FalhaLogin.email_tentado == email, FalhaLogin.ip_origem == ip)
+    if not verify_password(dados.senha_atual.get_secret_value(), conta.senha_hash):
+        inicio = agora - timedelta(minutes=5)
+        db.execute(delete(FalhaLogin).where(*filtro_falhas, FalhaLogin.ocorrida_em < inicio))
+        db.add(FalhaLogin(email_tentado=email, ip_origem=ip, ocorrida_em=agora))
+        db.flush()
+        total = db.scalar(select(func.count(FalhaLogin.id_falha)).where(
+            *filtro_falhas, FalhaLogin.ocorrida_em >= inicio,
+        )) or 0
+        controle.atualizado_em = agora
+        if total >= 5:
+            controle.bloqueado_ate = agora + timedelta(minutes=15)
+        db.commit()
+        if total >= 5:
+            raise HTTPException(429, "Muitas tentativas. Tente novamente em 15 minutos.")
+        # 400: senha incorreta não significa sessão inválida.
+        raise HTTPException(400, "A senha atual está incorreta.")
+
+    conta.senha_hash = hash_password(dados.nova_senha.get_secret_value())
+    db.execute(update(Sessao).where(
+        Sessao.id_usuario == usuario_id, Sessao.invalidada_em.is_(None),
+    ).values(invalidada_em=func.greatest(func.clock_timestamp(), Sessao.criada_em)))
+    db.execute(delete(FalhaLogin).where(*filtro_falhas))
+    controle.bloqueado_ate = None
+    controle.atualizado_em = agora
+    db.commit()
+    response.delete_cookie(key="setupflow_session", path="/", httponly=True,
+                           secure=settings.cookie_secure, samesite="lax")
