@@ -79,6 +79,29 @@ Then('a ordem {string} não deve oferecer registro de tempo real', estado => {
   linha(estado).find('[data-cy="registrar-tempo-real"]').should('not.exist')
 })
 
+Then('a ordem pendente deve informar {string}', mensagem => {
+  linha('Pendente').find('[data-cy="tempo-real-orientacao"]').should('be.visible').and('have.text', mensagem)
+  linha('Pendente').find('[data-cy="iniciar-ordem"]').should('be.visible').and('be.enabled')
+})
+
+Then('a API deve recusar o registro da ordem pendente com a mesma orientação sem gravar', () => {
+  linha('Pendente').find('[data-cy="tempo-real-orientacao"]').invoke('text').then(mensagem => {
+    cy.request({ method: 'PATCH', url: api(`${rota('Pendente')}/tempo-real`),
+      body: { tempo_real_execucao_minutos: 100, versao_tempo_real: item('Pendente').versao_tempo_real }, failOnStatusCode: false })
+      .then(({ status, body }) => {
+        expect(status).to.equal(409)
+        expect(body.detail).to.equal(mensagem)
+      })
+  })
+  cy.request(api(`/planejamentos/aprovacoes/${massa.aprovacoes[1].id}/itens`)).its('body.itens').then(itens => {
+    const ordem = itens.find(i => i.ordem_id === item('Pendente').ordem_id)
+    expect(ordem.status_ordem).to.equal('PENDENTE')
+    expect(ordem.iniciado_em).to.equal(null)
+    expect(ordem.tempo_real_execucao_minutos).to.equal(null)
+    expect(ordem.versao_tempo_real).to.equal(item('Pendente').versao_tempo_real)
+  })
+})
+
 When('tentar informar o tempo real {string} na ordem concluída', tempo => {
   abrirTempo('Concluída')
   preencher(tempo)

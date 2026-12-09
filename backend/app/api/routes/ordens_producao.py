@@ -552,7 +552,9 @@ def registrar_tempo_real_execucao(
         ordem = db.get(OrdemProducao, id_ordem)
         if ordem is None:
             raise HTTPException(404, "Ordem de produção não encontrada.")
-        if ordem.status not in {"EM_EXECUCAO", "CONCLUIDA"} or ordem.iniciado_em is None:
+        if ordem.status == "PENDENTE" or ordem.iniciado_em is None:
+            raise HTTPException(409, "A ordem ainda não foi iniciada. Inicie a execução para registrar o tempo real.")
+        if ordem.status not in {"EM_EXECUCAO", "CONCLUIDA"}:
             raise HTTPException(409, "Registre o tempo real somente em ordens iniciadas ou concluídas.")
         raise HTTPException(409, "O tempo real foi alterado. Atualize a consulta antes de tentar novamente.")
     except SQLAlchemyError as erro:

@@ -120,6 +120,10 @@ class OrdemProducao(Base):
             name="ck_ordens_producao_status",
         ),
         CheckConstraint(
+            "status <> 'EM_PRODUCAO'",
+            name="ck_ordens_producao_estado_canonico",
+        ),
+        CheckConstraint(
             "prioridade IS NULL OR prioridade IN ('Baixa', 'Média', 'Alta')",
             name="ck_ordens_producao_prioridade",
         ),

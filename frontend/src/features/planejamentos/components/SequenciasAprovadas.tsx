@@ -289,6 +289,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
           <p className="mt-0.5 break-words text-sm text-slate-700">{item.nome_produto}</p>
           <p className="mt-1 text-xs text-slate-500">{Number(item.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} {item.unidade} · {item.duracao_estimada_minutos == null ? 'Duração não definida' : `${item.duracao_estimada_minutos} min`}</p>
           {(podeRegistrarTempo(item) || item.tempo_real_execucao_minutos != null) && <p data-cy="tempo-real-valor" className="mt-1 text-xs text-slate-600">Tempo real: <span className="font-semibold">{tempoFormatado(item.tempo_real_execucao_minutos)}</span></p>}
+          {podeIniciar && item.status_ordem === 'PENDENTE' && <p data-cy="tempo-real-orientacao" className="mt-1 text-xs text-slate-600">A ordem ainda não foi iniciada. Inicie a execução para registrar o tempo real.</p>}
           {visualizacao === 'sequencia' && <p className="mt-1 text-xs text-slate-600">{nomeMaquina(item)}</p>}
         </div>
         <span data-cy="status-ordem" className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[item.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[item.status_ordem] ?? item.status_ordem}</span>

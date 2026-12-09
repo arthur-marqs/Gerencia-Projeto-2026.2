@@ -24,6 +24,8 @@ Funcionalidade: Registrar tempo real de execução
   Cenário: Impedir registro em ordem pendente
     Dado que o "operador" acessou a programação para a US22
     Então a ordem "Pendente" não deve oferecer registro de tempo real
+    E a ordem pendente deve informar "A ordem ainda não foi iniciada. Inicie a execução para registrar o tempo real."
+    E a API deve recusar o registro da ordem pendente com a mesma orientação sem gravar
 
   @US22_04 @excecao
   Cenário: Rejeitar campo vazio

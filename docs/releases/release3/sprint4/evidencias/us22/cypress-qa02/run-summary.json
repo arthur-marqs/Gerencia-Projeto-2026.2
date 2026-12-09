@@ -1,0 +1,27 @@
+{
+  "startedAt": "2026-12-09T19:15:57.751Z",
+  "branch": "feature/SC-39-us22-tempo-real",
+  "commit": "493148fd71f0956eede15b7f60d8ab4e6e5da34b",
+  "dirty": true,
+  "sourceSha256": "a56c0849f3b25268c265751c8e6919ccb4c9f1093880908daf30b5b530820ed5",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US22_03",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-09T19:17:09.995Z",
+  "browserVersion": "158.0.8127.108",
+  "cypressVersion": "16.3.0",
+  "total": 1,
+  "passed": 1,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 39192,
+  "tests": [
+    {
+      "title": "Registrar tempo real de execução / Impedir registro em ordem pendente",
+      "state": "passed"
+    }
+  ]
+}

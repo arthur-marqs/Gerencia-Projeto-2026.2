@@ -1,8 +1,13 @@
 """US22: persistência, permissões, estados e proteção contra gravação desatualizada."""
 from decimal import Decimal
-from uuid import uuid4
+from importlib import import_module
+from uuid import UUID, uuid4
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from testes.integration.test_us13_sequencia_sugerida import _login
 from testes.integration.test_us18_sequencia_aprovada import APROVACOES, publicar, perfil_consulta
@@ -56,9 +61,15 @@ def test_registra_em_execucao_e_concluida_preservando_interrupcoes(execucao):
 
 def test_bloqueia_pendente_e_ordem_inexistente(execucao):
     client, _, rota, consulta = execucao
-    assert client.patch(f"{rota}/tempo-real", json=dados()).status_code == 409
+    resposta = client.patch(f"{rota}/tempo-real", json=dados())
+    assert resposta.status_code == 409
+    assert resposta.json()["detail"] == "A ordem ainda não foi iniciada. Inicie a execução para registrar o tempo real."
     assert client.patch(f"/api/ordens-producao/{uuid4()}/tempo-real", json=dados()).status_code == 404
-    assert item(client, consulta)["tempo_real_execucao_minutos"] is None
+    atual = item(client, consulta)
+    assert atual["status_ordem"] == "PENDENTE"
+    assert atual["iniciado_em"] is None
+    assert atual["tempo_real_execucao_minutos"] is None
+    assert atual["versao_tempo_real"] == 0
 
 
 @pytest.mark.parametrize("payload", [None, {}, dados(None), dados(""), dados("abc"), dados(0), dados(-1), dados(True), dados("0.0001")])
@@ -93,3 +104,34 @@ def test_permissoes(execucao):
     perfil_consulta(state, "OPERADOR")
     _login(client, state.operator_email, state.password)
     assert client.patch(f"{rota}/tempo-real", json=dados()).status_code == 200
+
+
+def test_normaliza_estado_legado_e_permite_registro(execucao):
+    client, state, rota, consulta = execucao
+    id_ordem = UUID(rota.rsplit("/", 1)[1])
+    inicio = client.post(f"{rota}/iniciar")
+    assert inicio.status_code == 200, inicio.text
+    assert client.post(f"{rota}/interrupcoes", json={"motivo": "Ajuste legado"}).status_code == 201
+    historico = client.get(f"{rota}/interrupcoes").json()
+    migration = import_module("migrations.versions.34f8a2c6e901_normaliza_estado_legado_us22")
+    # Exercita a migration real em uma transação do banco isolado de testes,
+    # sem alterar o histórico alembic_version nem rebaixar o esquema inteiro.
+    with state.engine.begin() as conexao:
+        with Operations.context(MigrationContext.configure(conexao)):
+            migration.downgrade()
+            conexao.execute(text("UPDATE ordens_producao SET status = 'EM_PRODUCAO' WHERE id_ordem = :id"), {"id": id_ordem})
+            migration.upgrade()
+        with pytest.raises(IntegrityError):
+            with conexao.begin_nested():
+                conexao.execute(text("UPDATE ordens_producao SET status = 'EM_PRODUCAO' WHERE id_ordem = :id"), {"id": id_ordem})
+    normalizada = item(client, consulta)
+    assert normalizada["status_ordem"] == "EM_EXECUCAO"
+    assert normalizada["iniciado_em"] == inicio.json()["iniciado_em"]
+    assert normalizada["concluido_em"] is None
+    assert normalizada["tempo_real_execucao_minutos"] is None
+    assert normalizada["versao_tempo_real"] == 0
+    resposta = client.patch(f"{rota}/tempo-real", json=dados(105.5))
+    assert resposta.status_code == 200, resposta.text
+    assert Decimal(resposta.json()["tempo_real_execucao_minutos"]) == Decimal("105.5")
+    assert resposta.json()["status"] == "EM_EXECUCAO"
+    assert client.get(f"{rota}/interrupcoes").json() == historico
