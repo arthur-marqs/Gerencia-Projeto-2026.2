@@ -1,3 +1,7 @@
+# Ensaios de desempenho
+
+O [Driver08 — consulta da sequência aprovada](driver08/README.md) tem um protocolo próprio: 30 usuários, páginas de 50 ordens, massa de 10.000 ordens com 500 aprovadas, 60 s de aquecimento, pelo menos 300 s de medição e 1.000 consultas válidas, além de 100 consultas de ausência.
+
 # Q-07 — Ensaio de carga do SetupFlow
 
 A meta é p95 de até 2.000 ms para cada operação e rodada. O protocolo inicia com um smoke de 10 s e 1 VU. As rodadas sequenciais usam 5 e 10 VUs, cada uma com aquecimento de 30 s e medição de 3 min. Cada VU faz uma pausa de 1 s após seu ciclo. O k6 dispõe de até 45 s para concluir iterações já iniciadas.

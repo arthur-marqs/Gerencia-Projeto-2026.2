@@ -75,6 +75,9 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Validate Driver08 load script
+        run: node ../tests/performance/driver08/test_driver08_script.cjs
+
       - name: Run frontend lint
         run: npm run lint
 
