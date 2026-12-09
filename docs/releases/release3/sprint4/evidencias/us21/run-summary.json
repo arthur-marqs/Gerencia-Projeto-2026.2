@@ -1,0 +1,43 @@
+{
+  "startedAt": "2026-12-08T22:00:12.498Z",
+  "branch": "feature/US21---Registrar-interrupção-na-produção",
+  "commit": "e31895a8c363fcb60a176b8f44d109a70f7f4459",
+  "dirty": true,
+  "sourceSha256": "895495ff0965dfee7a5b138c35d1c6b6926df3449925668d037c0ad040830148",
+  "browser": "electron",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US21",
+  "node": "v26.13.0",
+  "platform": "win32 10.0.26300",
+  "finishedAt": "2026-12-08T22:02:42.963Z",
+  "browserVersion": "150.0.7871.250",
+  "cypressVersion": "16.3.0",
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 108345,
+  "tests": [
+    {
+      "title": "Registrar interrupções na produção / Registrar interrupção com data e hora e preservar o status",
+      "state": "passed"
+    },
+    {
+      "title": "Registrar interrupções na produção / Rejeitar uma interrupção após a ordem sair de execução",
+      "state": "passed"
+    },
+    {
+      "title": "Registrar interrupções na produção / Exigir o motivo para salvar uma interrupção",
+      "state": "passed"
+    },
+    {
+      "title": "Registrar interrupções na produção / Recuperar múltiplas interrupções depois da conclusão da ordem",
+      "state": "passed"
+    },
+    {
+      "title": "Registrar interrupções na produção / Impedir o Planejador de registrar interrupções",
+      "state": "passed"
+    }
+  ]
+}

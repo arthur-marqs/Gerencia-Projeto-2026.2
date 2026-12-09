@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US03, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20 e US32
+# Aceite BDD das US02, US03, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20, US21 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -322,6 +322,26 @@ A regressão da US19 pode ser executada com:
 
 Os resultados locais e as capturas estão documentados no [relatório de testes da US20](../../docs/releases/release3/sprint4/relatorio-testes-us20.md) e no [README das evidências](../../docs/releases/release3/sprint4/evidencias/us20/README.md).
 
+### Cenários da US21
+
+A feature [`registrar-interrupcao.feature`](e2e/registrar-interrupcao.feature) usa o seed `programacao` e a API real. No cenário de conflito, a ordem é concluída pela API enquanto o formulário permanece aberto no navegador. Assim, o teste verifica o HTTP 409, a mensagem da tela e a ausência de registros no histórico.
+
+| Tag | Cobertura |
+| --- | --- |
+| `@US21_01` | Registrar interrupção, exibir data e hora e manter a ordem em execução |
+| `@US21_02` | Rejeitar o registro após conclusão da ordem e preservar o histórico vazio |
+| `@US21_03` | Exigir o motivo na tela e impedir a gravação |
+| `@US21_04` | Recuperar múltiplas interrupções após finalizar a ordem e recarregar a página |
+| `@US21_05` | Restringir a ação ao Operador na API e na interface |
+
+O primeiro cenário participa do smoke e os cinco participam da regressão em Chrome e Electron. Para rodar somente a US21, execute na pasta `frontend` com o ambiente E2E configurado.
+
+```powershell
+npm run test:e2e -- --browser electron --tags "@US21" --suite us21
+```
+
+Os resultados estão no [relatório de testes da US21](../../docs/releases/release3/sprint4/relatorio-testes-us21.md) e as capturas no [registro de evidências](../../docs/releases/release3/sprint4/evidencias/us21/README.md).
+
 ### Cenários da US32
 
 O CT43 começa sem contas e chama o script inicial com entradas controladas;
@@ -337,7 +357,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 
 ## Tags e comandos
 
-`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e executa os cenários das US02, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20 e US32 filtrados pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
+`cypress.config.cjs` descobre as features de aceite em `cypress/e2e/*.feature` e filtra os cenários pelas tags, com API e banco reais. `cypress.config.ts` executa os cenários de autenticação.
 
 
 | Comando | Seleção |

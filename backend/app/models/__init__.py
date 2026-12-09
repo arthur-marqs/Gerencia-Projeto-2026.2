@@ -2,6 +2,7 @@
 from app.models.family import Family
 from app.models.controle_tentativas_login import ControleTentativasLogin
 from app.models.falha_login import FalhaLogin
+from app.models.interrupcao_producao import InterrupcaoProducao
 from app.models.maquina import Maquina
 from app.models.perfil import Perfil
 from app.models.produto import Produto
@@ -21,6 +22,7 @@ __all__ = [
     "Family",
     "ControleTentativasLogin",
     "FalhaLogin",
+    "InterrupcaoProducao",
     "Maquina",
     "OrdemProducao",
     "OrdemProducaoOperacao",
