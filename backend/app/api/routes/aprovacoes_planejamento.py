@@ -14,6 +14,7 @@ from app.models.planejamento import Planejamento
 from app.models.produto_maquina import produto_maquina
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
 from app.models.usuario import Usuario
+from app.services.leitura_sequencia_aprovada import consultar_pagina
 from app.schemas.aprovacao_planejamento import (
     AprovacaoPlanejamentoCreate,
     AprovacaoPlanejamentoResponse,
@@ -159,20 +160,7 @@ def consultar_sequencia_aprovada(
     db: Session = Depends(get_db),
     _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
 ):
-    if db.get(AprovacaoPlanejamento, aprovacao_id) is None:
-        raise HTTPException(404, "Planejamento aprovado não encontrado.")
-    filtro = ItemAprovacaoPlanejamento.aprovacao_id == aprovacao_id
-    total = db.scalar(select(func.count()).select_from(ItemAprovacaoPlanejamento).where(filtro))
-    itens = db.scalars(
-        select(ItemAprovacaoPlanejamento)
-        .options(joinedload(ItemAprovacaoPlanejamento.ordem), joinedload(ItemAprovacaoPlanejamento.maquina))
-        .where(filtro).order_by(ItemAprovacaoPlanejamento.posicao)
-        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
-    ).all()
-    return PaginaSequenciaAprovadaResponse(
-        id_aprovacao=aprovacao_id, pagina=pagina, tamanho_pagina=tamanho_pagina, total=total,
-        total_paginas=(total + tamanho_pagina - 1) // tamanho_pagina, itens=itens,
-    )
+    return consultar_pagina(db, aprovacao_id, pagina, tamanho_pagina)
 
 
 @router.post(
