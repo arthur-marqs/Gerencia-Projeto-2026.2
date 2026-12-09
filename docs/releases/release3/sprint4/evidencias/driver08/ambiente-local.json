@@ -1,0 +1,12 @@
+{
+  "tipo_execucao": "verificacao local, sem certificacao de homologacao",
+  "servidor_api_postgresql": "Windows-10-10.0.26300-SP0",
+  "vcpus_host": 24,
+  "limite_compartilhado_2vcpus_4gb": false,
+  "gerador_fora_do_servidor": false,
+  "gerador_na_mesma_rede": "loopback",
+  "sem_geracao_ou_replanejamento": true,
+  "comando_api_workers_pool": "uvicorn app.main:app --host 127.0.0.1 --port 8018 --no-access-log; 1 worker; pool padrao SQLAlchemy 5+10",
+  "postgresql": "18, cluster exclusivo, porta 55418, shared_buffers 128 MB, max_connections 100",
+  "observacoes": "API, PostgreSQL e k6 na mesma maquina Windows; sem limites de CPU/RAM. Nao valida o ambiente de aceite."
+}

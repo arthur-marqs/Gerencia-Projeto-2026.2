@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.862" timestamp="2026-12-09T14:12:47.022744-03:00" hostname="LT3D-002"><testcase classname="testes.integration.test_us21_registrar_interrupcao" name="test_registra_data_e_preserva_ordem_em_execucao" time="0.773"><failure message="AssertionError: assert datetime.datetime(2026, 12, 9, 14, 12, 47, 807252, tzinfo=datetime.timezone(datetime.timedelta(days=-1, seconds=75600))) &lt;= datetime.datetime(2026, 12, 9, 17, 12, 47, 801787, tzinfo=datetime.timezone.utc)&#10; +  where datetime.datetime(2026, 12, 9, 14, 12, 47, 807252, tzinfo=datetime.timezone(datetime.timedelta(days=-1, seconds=75600))) = &lt;built-in method fromisoformat of type object at 0x00007FFE420412B0&gt;('2026-12-09T14:12:47.807252-03:00')&#10; +    where &lt;built-in method fromisoformat of type object at 0x00007FFE420412B0&gt; = datetime.fromisoformat&#10; +  and   datetime.datetime(2026, 12, 9, 17, 12, 47, 801787, tzinfo=datetime.timezone.utc) = &lt;built-in method now of type object at 0x00007FFE420412B0&gt;(datetime.timezone.utc)&#10; +    where &lt;built-in method now of type object at 0x00007FFE420412B0&gt; = datetime.now&#10; +    and   datetime.timezone.utc = timezone.utc">ordem_aprovada = (&lt;starlette.testclient.TestClient object at 0x00000225027A2950&gt;, '/api/ordens-producao/50ae1d63-bb56-4700-a96a-8fbfe833e4f5', '50ae1d63-bb56-4700-a96a-8fbfe833e4f5')
+seeded_auth = namespace(state=namespace(app=&lt;fastapi.applications.FastAPI object at 0x0000022502805310&gt;, engine=Engine(postgresql+ps...'), operator_email='us01.operador@example.com'), client=&lt;starlette.testclient.TestClient object at 0x00000225027A2950&gt;)
+
+    def test_registra_data_e_preserva_ordem_em_execucao(ordem_aprovada, seeded_auth):
+        client, rota, ordem_id = ordem_aprovada
+        inicio = client.post(f"{rota}/iniciar")
+        assert inicio.status_code == 200, inicio.text
+    
+        antes = datetime.now(timezone.utc)
+        resposta = client.post(f"{rota}/interrupcoes", json={"motivo": "  Falta de material  "})
+    
+        assert resposta.status_code == 201, resposta.text
+        interrupcao = resposta.json()
+        assert interrupcao["ordem_id"] == ordem_id
+        assert interrupcao["motivo"] == "Falta de material"
+&gt;       assert antes &lt;= datetime.fromisoformat(interrupcao["registrado_em"]) &lt;= datetime.now(timezone.utc)
+E       AssertionError: assert datetime.datetime(2026, 12, 9, 14, 12, 47, 807252, tzinfo=datetime.timezone(datetime.timedelta(days=-1, seconds=75600))) &lt;= datetime.datetime(2026, 12, 9, 17, 12, 47, 801787, tzinfo=datetime.timezone.utc)
+E        +  where datetime.datetime(2026, 12, 9, 14, 12, 47, 807252, tzinfo=datetime.timezone(datetime.timedelta(days=-1, seconds=75600))) = &lt;built-in method fromisoformat of type object at 0x00007FFE420412B0&gt;('2026-12-09T14:12:47.807252-03:00')
+E        +    where &lt;built-in method fromisoformat of type object at 0x00007FFE420412B0&gt; = datetime.fromisoformat
+E        +  and   datetime.datetime(2026, 12, 9, 17, 12, 47, 801787, tzinfo=datetime.timezone.utc) = &lt;built-in method now of type object at 0x00007FFE420412B0&gt;(datetime.timezone.utc)
+E        +    where &lt;built-in method now of type object at 0x00007FFE420412B0&gt; = datetime.now
+E        +    and   datetime.timezone.utc = timezone.utc
+
+testes\integration\test_us21_registrar_interrupcao.py:30: AssertionError</failure></testcase></testsuite></testsuites>

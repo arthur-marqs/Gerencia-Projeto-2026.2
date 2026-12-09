@@ -443,6 +443,14 @@ Os seis testes de integração cobrem início por Operador, ausência de aprova�
 Os cenários de interface estão no [guia Cypress](../frontend/cypress/README.md). Os resultados locais estão no [relatório de testes da US19](../docs/releases/release3/sprint4/relatorio-testes-us19.md).
 
 
+## Driver08 — Desempenho da consulta aprovada
+
+A consulta paginada da US18 usa o serviço `app/services/leitura_sequencia_aprovada.py`, com no máximo 50 itens por página, os campos necessários à resposta e o índice composto existente por aprovação/posição. A leitura preserva a sequência publicada e o estado atual das ordens sem executar sequenciamento.
+
+O [roteiro do Driver08](../tests/performance/driver08/README.md) inclui preparação de 10.000 ordens e 500 aprovadas, k6 com 30 usuários autenticados, aquecimento, extensão da medição, validação do conteúdo, p95/p99, taxa de erros e evidências. O aceite exige execução no ambiente de homologação especificado; testes funcionais não comprovam as metas de latência.
+
+A [verificação local do Driver08](../docs/releases/release3/sprint4/relatorio-driver08.md) registra o resultado do k6, as evidências e a pendência de homologação.
+
 ## US-32 — Gerenciamento de usuários
 
 Para testar pela interface e organizar os prints dos critérios de aceite, siga o
