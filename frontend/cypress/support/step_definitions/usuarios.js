@@ -31,9 +31,17 @@ function abrirUsuarios() {
   cy.get('[data-cy="usuario-linha"]').should('exist')
 }
 
+function fecharDetalhes() {
+  cy.get('body').then($body => {
+    if ($body.find('dialog[open]').length) cy.get('dialog[open] button[aria-label="Fechar formulário"]').click()
+  })
+}
+
 function selecionar(chave) {
+  fecharDetalhes()
   alvo = estado.usuarios[chave]
   cy.get(`[data-usuario-id="${alvo.id}"]`).find('button').click()
+  cy.get('dialog[open]').should('be.visible')
   campo('nome').should('have.value', alvo.nome)
   campo('editar').should('be.enabled')
 }
@@ -45,6 +53,11 @@ function confirmar() {
 
 function sucesso(mensagem) {
   campo('sucesso').should('contain', mensagem)
+  if (mensagem.includes('cadastrado')) {
+    cy.get('[data-cy="usuario-linha"]').contains('nova.e2e@example.com').closest('tr').find('button').click()
+  } else {
+    cy.get(`[data-usuario-id="${alvo.id}"]`).find('button').click()
+  }
   campo('editar').should('be.enabled')
 }
 
@@ -106,6 +119,8 @@ When('consultar Ana e a conta inativa pela interface', () => {
   campo('detalhes').should('contain', 'Situação: Ativo')
   campo('perfil-PLANEJADOR').should('be.checked')
   campo('senha').should('not.exist')
+  cy.get('dialog[open] button[aria-label="Fechar formulário"]').should('be.enabled').click()
+  cy.get('dialog[open]').should('not.exist')
   selecionar('inativo')
   campo('detalhes').should('contain', 'Situação: Inativo')
   campo('perfil-OPERADOR').should('be.checked')
@@ -194,6 +209,7 @@ Then('a conta deve desaparecer e seus acessos devem ser recusados', () => {
 })
 
 When('tentar cadastrar com nome vazio, e-mail inválido, senha curta e sem perfil', () => {
+  campo('novo').click()
   campo('nome').type('   ')
   campo('email').type('email-invalido')
   campo('senha').type('curta', { log: false })
@@ -240,6 +256,8 @@ When('tentar um {string} com o e-mail normalizado de uma conta {string}', (opera
   const email = estado.usuarios[situacao === 'ativa' ? 'ana' : 'inativo'].email.toUpperCase()
   cy.task('e2e:inspect', null, { log: false }).then(dados => { anterior = dados })
   if (operacao === 'cadastro') {
+    fecharDetalhes()
+    campo('novo').click()
     campo('nome').type('Duplicada E2E')
     campo('senha').type(SENHA, { log: false })
     campo('perfil-OPERADOR').check()

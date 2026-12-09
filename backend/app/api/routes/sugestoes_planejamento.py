@@ -9,12 +9,15 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import get_db, require_profiles
 from app.models.item_planejamento import ItemPlanejamento
+from app.models.aprovacao_planejamento import ItemAprovacaoPlanejamento
+from app.services.vinculos_planejamento import assinatura_plano, ultima_sugestao, sugestao_vigente
 from app.models.ordem_producao import OrdemProducao
 from app.models.planejamento import Planejamento
 from app.models.produto import Produto
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
 from app.models.tempo_setup_familia import TempoSetupFamilia
 from app.models.usuario import Usuario
+from app.services.maquinas_planejamento import ordens_com_maquina_invalida
 from app.schemas.planejamento import (
     ComparacaoPlanejamentoResponse,
     ComparacaoSetupResponse,
@@ -26,6 +29,7 @@ from app.services.distribuicao_maquinas import (
     redistribuir_com_setups_cadastrados,
 )
 from app.services.sequenciamento import DadosSequenciamento
+from app.services.indicadores_planejamento import simular_alternativa, recomendar
 from app.services.sequenciamento_maquinas import (
     calcular_setup_por_maquina,
     sugerir_sequencia_por_maquina,
@@ -66,6 +70,22 @@ def gerar_sugestao(
         raise HTTPException(422, "Selecione pelo menos uma ordem para gerar a sugestão.")
     if len(dados.ordens_ids) != len(set(dados.ordens_ids)):
         raise HTTPException(422, "Cada ordem pode ser selecionada apenas uma vez.")
+
+    assinatura = None
+    geracao = None
+    if dados.planejamento_id is not None:
+        plano = db.get(Planejamento, dados.planejamento_id, with_for_update=True)
+        if plano is None:
+            raise HTTPException(404, "Planejamento não encontrado.")
+        if dados.ordens_ids != [i.ordem_id for i in plano.itens]:
+            raise HTTPException(409, "O planejamento mudou. Atualize a lista antes de gerar.")
+        # Mesmo ordenamento de locks usado na aprovação/edição.
+        list(db.scalars(select(OrdemProducao.id_ordem).where(OrdemProducao.id_ordem.in_(dados.ordens_ids)).order_by(OrdemProducao.id_ordem).with_for_update()))
+        if db.scalar(select(ItemAprovacaoPlanejamento.ordem_id).where(ItemAprovacaoPlanejamento.ordem_id.in_(dados.ordens_ids)).limit(1)) is not None:
+            raise HTTPException(409, "O planejamento possui ordens aprovadas.")
+        anterior = ultima_sugestao(db, plano.id_planejamento)
+        geracao = (anterior.geracao if anterior else 0) + 1
+        assinatura = assinatura_plano(db, plano.id_planejamento)
 
     ordens = {
         ordem.id_ordem: ordem
@@ -216,7 +236,12 @@ def gerar_sugestao(
     posicoes_originais = {
         ordem_id: posicao for posicao, ordem_id in enumerate(dados.ordens_ids, start=1)
     }
+    if dados.planejamento_id is not None and assinatura != assinatura_plano(db, dados.planejamento_id):
+        raise HTTPException(409, "Os cadastros mudaram durante a geração. Gere novamente.")
     sugestao = SugestaoPlanejamento(
+        planejamento_id=dados.planejamento_id,
+        geracao=geracao,
+        assinatura=assinatura,
         criado_por=usuario.id_usuario,
         tempo_setup_original_minutos=total_original,
         tempo_setup_total_minutos=sum(setups),
@@ -258,16 +283,25 @@ def consultar_sugestao_do_planejamento(
     db: Session = Depends(get_db),
     _usuario: Usuario = Depends(require_profiles("PLANEJADOR")),
 ):
-    ordens_ids = db.scalars(
-        select(ItemPlanejamento.ordem_id).where(ItemPlanejamento.planejamento_id == id_planejamento)
-    ).all()
-    if not ordens_ids and db.get(Planejamento, id_planejamento) is None:
+    plano = db.get(Planejamento, id_planejamento, options=[selectinload(Planejamento.itens)])
+    if plano is None:
         raise HTTPException(404, "Planejamento não encontrado.")
+    return _sugestao_do_plano(db, plano)
 
-    sugestao = _buscar_sugestao_para_ordens(db, list(ordens_ids))
-    if sugestao is None:
-        raise HTTPException(404, "Nenhuma sugestão foi gerada para as ordens deste planejamento.")
-    return sugestao
+
+def _sugestao_do_plano(db: Session, plano: Planejamento) -> SugestaoPlanejamento:
+    sugestao = ultima_sugestao(db, plano.id_planejamento)
+    if sugestao is not None:
+        if not sugestao_vigente(db, sugestao):
+            raise HTTPException(409, "Sugestão desatualizada. Gere uma nova alternativa para este planejamento.")
+        return sugestao
+    # Compatibilidade US13: planos sem atribuição manual ainda consultam sugestões avulsas.
+    # Não grava nem presume vínculo definitivo, e nunca escolhe sugestões de outros planos.
+    if not any(i.maquina_id is not None for i in plano.itens):
+        sugestao = _buscar_sugestao_para_ordens(db, [i.ordem_id for i in plano.itens])
+        if sugestao is not None:
+            return sugestao
+    raise HTTPException(404, "Gere uma sequência sugerida para este planejamento antes de comparar.")
 
 
 def _buscar_sugestao_para_ordens(
@@ -283,6 +317,7 @@ def _buscar_sugestao_para_ordens(
         select(SugestaoPlanejamento)
         .options(selectinload(SugestaoPlanejamento.itens))
         .where(
+            SugestaoPlanejamento.planejamento_id.is_(None),
             SugestaoPlanejamento.id_sugestao.in_(sugestoes_com_todas_as_ordens),
             ~SugestaoPlanejamento.itens.any(ItemSugestaoPlanejamento.ordem_id.not_in(ordens_ids)),
         )
@@ -293,12 +328,13 @@ def _buscar_sugestao_para_ordens(
 
 def _comparar_setups(
     db: Session, manual: list[UUID], sugestao: SugestaoPlanejamento,
+    maquinas_manuais: dict[UUID, UUID] | None = None,
 ) -> ComparacaoSetupResponse | None:
     original = [
         item.ordem_id
         for item in sorted(sugestao.itens, key=lambda item: item.posicao_original)
     ]
-    if manual == original:
+    if maquinas_manuais is None and manual == original:
         total_manual = sugestao.tempo_setup_original_minutos
         total_sugerido = sugestao.tempo_setup_total_minutos
         return ComparacaoSetupResponse(
@@ -320,11 +356,16 @@ def _comparar_setups(
         return None
 
     maquinas_por_ordem = {item.ordem_id: item.maquina_id for item in sugestao.itens}
-    sugerida = [item.ordem_id for item in sugestao.itens]
+    sugerida = [item.ordem_id for item in sorted(sugestao.itens, key=lambda i: i.posicao)]
+    if maquinas_manuais is not None:
+        if (set(maquinas_manuais) != set(manual) or any(m is None for m in maquinas_por_ordem.values())
+                or ordens_com_maquina_invalida(db, maquinas_manuais)
+                or ordens_com_maquina_invalida(db, {o: m for o, m in maquinas_por_ordem.items() if m is not None})):
+            return None
     tempos = _carregar_tempos_setup(db, list(set(familias_por_ordem.values())))
     try:
         total_manual = calcular_setup_por_maquina(
-            manual, familias_por_ordem, maquinas_por_ordem, tempos,
+            manual, familias_por_ordem, maquinas_manuais if maquinas_manuais is not None else maquinas_por_ordem, tempos,
         )
         total_sugerido = calcular_setup_por_maquina(
             sugerida, familias_por_ordem, maquinas_por_ordem, tempos,
@@ -337,6 +378,44 @@ def _comparar_setups(
         diferenca_minutos=total_sugerido - total_manual,
         referencia="atual",
     )
+
+
+def _indicadores_comparacao(db: Session, planejamento: Planejamento, sugestao: SugestaoPlanejamento, setup: ComparacaoSetupResponse | None) -> dict | None:
+    # Planos legados não têm atribuições manuais reais. Não inventar cargas.
+    if setup is None or setup.referencia != "atual" or not all(i.maquina_id is not None for i in planejamento.itens):
+        return None
+    manual = [i.ordem_id for i in sorted(planejamento.itens, key=lambda i: i.posicao)]
+    sugerida = [i.ordem_id for i in sorted(sugestao.itens, key=lambda i: i.posicao)]
+    maquinas_m = {i.ordem_id: i.maquina_id for i in planejamento.itens if i.maquina_id is not None}
+    maquinas_s = {i.ordem_id: i.maquina_id for i in sugestao.itens if i.maquina_id is not None}
+    if set(manual) != set(sugerida) or set(sugerida) != set(maquinas_s):
+        return None
+    dados = {}
+    familias = {}
+    for ordem, familia, prazo, prioridade, duracao in db.execute(
+        select(OrdemProducao.id_ordem, Produto.family_id, OrdemProducao.prazo,
+               OrdemProducao.prioridade, OrdemProducao.duracao_estimada_minutos)
+        .join(OrdemProducao.produto).where(OrdemProducao.id_ordem.in_(manual))
+    ):
+        if familia is None or prazo is None or prioridade not in ("Alta", "Média", "Baixa") or duracao is None:
+            return None
+        familias[ordem] = familia
+        dados[ordem] = DadosSequenciamento(prazo, prioridade, duracao)
+    if set(dados) != set(manual):
+        return None
+    tempos = _carregar_tempos_setup(db, list(set(familias.values())))
+    inicio = datetime.now(ZoneInfo("America/Recife"))
+    try:
+        m = simular_alternativa(manual, maquinas_m, familias, tempos, dados, inicio)
+        s = simular_alternativa(sugerida, maquinas_s, familias, tempos, dados, inicio)
+    except (KeyError, ValueError, OverflowError):
+        return None
+    # Não publicar indicadores incompatíveis com o setup devolvido pela comparação.
+    if m["setup_minutos"] != setup.manual_minutos or s["setup_minutos"] != setup.sugerido_minutos:
+        return None
+    if sugestao.planejamento_id is not None and not sugestao_vigente(db, sugestao):
+        raise HTTPException(409, "Sugestão desatualizada. Gere uma nova alternativa para este planejamento.")
+    return {"inicio_simulacao": inicio, "manual": m, "sugerida": s, "recomendacao": recomendar(m, s)}
 
 
 @router.get("/{id_planejamento}/comparacao", response_model=ComparacaoPlanejamentoResponse)
@@ -352,14 +431,16 @@ def comparar_planejamento(
         raise HTTPException(404, "Planejamento não encontrado.")
 
     manual = [item.ordem_id for item in planejamento.itens]
-    sugestao = _buscar_sugestao_para_ordens(db, manual)
-    if sugestao is None:
-        raise HTTPException(
-            404, "Gere uma sequência sugerida para este planejamento antes de comparar.",
-        )
+    sugestao = _sugestao_do_plano(db, planejamento)
 
+    setup = _comparar_setups(
+        db, manual, sugestao,
+        {i.ordem_id: i.maquina_id for i in planejamento.itens if i.maquina_id is not None}
+        if any(i.maquina_id is not None for i in planejamento.itens) else None,
+    )
     return {
         "planejamento": planejamento,
         "sugestao": sugestao,
-        "setup": _comparar_setups(db, manual, sugestao),
+        "setup": setup,
+        "indicadores": _indicadores_comparacao(db, planejamento, sugestao, setup),
     }

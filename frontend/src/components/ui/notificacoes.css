@@ -1,0 +1,18 @@
+/* Notificações flutuantes: não ocupam espaço no fluxo da página. */
+.setupflow-toasts {
+  --toastify-toast-width: 360px;
+  --toastify-font-family: inherit;
+  --toastify-toast-bd-radius: 12px;
+  --toastify-toast-shadow: 0 6px 24px rgb(15 23 42 / 14%);
+  --toastify-color-success: #16a34a;
+  --toastify-color-error: #dc2626;
+  --toastify-color-warning: #d97706;
+  --toastify-color-info: #2563eb;
+}
+.setupflow-toasts .Toastify__toast {
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}

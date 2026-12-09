@@ -10,6 +10,7 @@ Funcionalidade: Consultar matriz de setup entre famílias de produtos
     Dado que o Planejador acessou a matriz de setup
     Então a transição de "FAM-A" para "FAM-B" deve apresentar "30 min"
     E a transição de "FAM-B" para "FAM-A" deve apresentar "75 min"
+    E a transição de "FAM-A" para "FAM-A" deve apresentar "0 min"
 
   @matriz-vazia
   Cenário: Consultar matriz sem configurações de setup

@@ -11,7 +11,7 @@ Funcionalidade: Aprovar planejamento de produção
   @CT123 @smoke
   Cenário: CT-123 Disponibilizar o planejamento aprovado para execução
     Dado que existe um planejamento manual para "OP01, OP03"
-    Quando abrir a execução da produção
+    Quando abrir as aprovações legadas no planejamento
     E selecionar a sequência "manual" para aprovação
     Então a sequência exibida para aprovação deve ser "OP01, OP03"
     Quando aprovar o planejamento selecionado
@@ -24,7 +24,7 @@ Funcionalidade: Aprovar planejamento de produção
 
   @CT124 @excecao
   Cenário: CT-124 Informar que não há planejamento disponível
-    Quando abrir a execução da produção
+    Quando abrir as aprovações legadas no planejamento
     E aprovar o planejamento selecionado
     Então a tela deve informar que não existe planejamento disponível para aprovação
     E nenhuma aprovação deve ter sido registrada
@@ -34,7 +34,7 @@ Funcionalidade: Aprovar planejamento de produção
     Dado que os tempos são de 20 minutos de A para B e 30 minutos de B para A
     E que existe um planejamento manual para "OP01, OP02, OP03"
     E que já existe uma sugestão para esse planejamento
-    Quando abrir a execução da produção
+    Quando abrir as aprovações legadas no planejamento
     Então as alternativas manual e sugerida devem estar disponíveis sem seleção inicial
     Quando selecionar a sequência "manual" para aprovação
     Então a sequência exibida para aprovação deve ser "OP01, OP02, OP03"

@@ -1,3 +1,6 @@
+import { ToastContainer } from 'react-toastify'
+import 'react-toastify/dist/ReactToastify.css'
+import './components/ui/notificacoes.css'
 import { API_BASE_URL } from './lib/apiConfig'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import LoginPage from './features/auth/pages/LoginPage'
@@ -6,6 +9,7 @@ import { SESSION_EXPIRED_EVENT } from './lib/apiFetch'
 
 type UsuarioAutenticado = {
   nome: string
+  email: string
   perfis: string[]
 }
 
@@ -34,7 +38,7 @@ async function buscarUsuarioAutenticado(signal: AbortSignal): Promise<UsuarioAut
   return data.usuario
 }
 
-function App() {
+function AppContent() {
   const [sessao, setSessao] = useState<Sessao>({ estado: 'verificando' })
   const consultaAtual = useRef<AbortController | null>(null)
   const autenticado = sessao.estado === 'autenticada'
@@ -138,6 +142,7 @@ function App() {
     return (
       <AuthenticatedPage
         nome={sessao.usuario.nome}
+        email={sessao.usuario.email}
         perfis={sessao.usuario.perfis}
         onLogout={sair}
         onSessionChange={verificarSessao}
@@ -146,6 +151,15 @@ function App() {
   }
 
   return <LoginPage onLogin={tentarRestaurarSessao} />
+}
+
+function App() {
+  return <>
+    <ToastContainer className="setupflow-toasts" position="top-right" autoClose={4000}
+      hideProgressBar={false} closeButton closeOnClick={false} pauseOnHover pauseOnFocusLoss
+      theme="light" aria-label="Notificações do SetupFlow" />
+    <AppContent />
+  </>
 }
 
 export default App

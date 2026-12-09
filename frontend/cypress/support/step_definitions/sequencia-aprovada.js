@@ -44,6 +44,7 @@ Given('que o {string} está autenticado na programação', perfil => {
 When('acessar a programação da produção', () => cy.get('[data-cy="menu-execucao"]').click())
 
 function conferirPagina(inicio, fim, indicePlano = 0) {
+  cy.get('[data-cy="visualizacao-execucao"]').select('sequencia')
   cy.get('[data-cy="ordem-aprovada"]').should('have.length', fim - inicio + 1)
   cy.get('[data-cy="ordem-sequenciada"]').should(elementos => {
     expect([...elementos].map(item => item.textContent)).to.deep.equal(massa.aprovacoes[indicePlano].codigos.slice(inicio - 1, fim))
@@ -56,6 +57,7 @@ Then('a primeira página deve mostrar as posições de 1 até 50 na sequência a
 Then('a página deve mostrar as posições de 51 até 100 na sequência aprovada', () => conferirPagina(51, 100))
 Then('a página deve mostrar a posição 101 na sequência aprovada', () => conferirPagina(101, 101))
 Then('os status atuais das ordens devem ser exibidos', () => {
+  cy.get('[data-cy="visualizacao-execucao"]').select('sequencia')
   cy.get('[data-cy="status-ordem"]').then(elementos => {
     expect(elementos[0].textContent).to.equal('Em execução')
     expect(elementos[1].textContent).to.equal('Concluída')

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="39.191" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-09T19:16:28" tests="0" file="cypress\e2e\tempo-real.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Registrar tempo real de execução" timestamp="2026-12-09T19:16:28" tests="1" time="39.175" failures="0">
+    <testcase name="Registrar tempo real de execução Impedir registro em ordem pendente" time="39.117" classname="Impedir registro em ordem pendente">
+    </testcase>
+  </testsuite>
+</testsuites>

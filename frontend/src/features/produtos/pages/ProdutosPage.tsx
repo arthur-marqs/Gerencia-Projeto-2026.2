@@ -1,564 +1,154 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { API_BASE_URL } from '../../../lib/apiConfig'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
-import CompatibilidadeMaquinas from '../components/CompatibilidadeMaquinas'
 import { apiFetch } from '../../../lib/apiFetch'
+import FormDialog from '../../../components/ui/FormDialog'
+import HelpTip from '../../../components/ui/HelpTip'
+import { notificar } from '../../../lib/notificacoes'
+import CompatibilidadeMaquinas, { type Maquina } from '../components/CompatibilidadeMaquinas'
 
-type ErrosFormulario = {
-  codigo?: string
-  nome?: string
-  unidade?: string
+type Produto = { id_produto: string; codigo: string; nome: string; unidade: string; family_id: string | null; ativo: boolean; criado_em: string; maquinas_ids: string[] }
+type Family = { id: string; code: string; name: string; is_active: boolean }
+type Campos = { codigo: string; nome: string; unidade: string }
+type Modo = 'novo' | 'editar' | 'compatibilidade' | 'excluir' | 'status'
+const inicial: Campos = { codigo: '', nome: '', unidade: '' }
+const API = `${API_BASE_URL}/produtos`
+const campo = 'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:opacity-60'
+const primario = 'rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
+const secundario = 'rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+const acao = 'rounded-lg px-2 py-1 text-sm font-medium hover:bg-slate-100 disabled:opacity-50'
+
+async function json<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let mensagem = 'Não foi possível concluir a operação. Tente novamente.'
+    try {
+      const body = await response.json() as { detail?: unknown }
+      if (typeof body.detail === 'string') mensagem = body.detail
+      else if (response.status === 422) mensagem = 'Verifique os campos e as opções informadas.'
+    } catch { /* Usa a mensagem padrão. */ }
+    throw new Error(mensagem)
+  }
+  return response.status === 204 ? undefined as T : await response.json() as T
 }
-
-type Produto = {
-  id_produto: string
-  codigo: string
-  nome: string
-  unidade: string
-  family_id: string | null
-  ativo: boolean
-  criado_em: string
+async function carregarDados() {
+  const [p, f, m] = await Promise.all([API, `${API_BASE_URL}/families`, `${API_BASE_URL}/maquinas`].map(url => apiFetch(url, { credentials: 'include' })))
+  return Promise.all([json<Produto[]>(p), json<Family[]>(f), json<Maquina[]>(m)])
 }
+function mensagem(cause: unknown) { return cause instanceof Error ? cause.message : 'Não foi possível conectar ao servidor.' }
+function normalizar(v: string) { return v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR') }
 
-type Family = {
-  id: string
-  code: string
-  name: string
-  description: string | null
-  is_active: boolean
-  created_at: string
-  updated_at: string
-  version: number
-}
-
-function ProdutosPage() {
-  const [codigo, setCodigo] = useState('')
-  const [nome, setNome] = useState('')
-  const [unidade, setUnidade] = useState('')
-  const [erros, setErros] = useState<ErrosFormulario>({})
-  const [mensagemErro, setMensagemErro] = useState('')
-  const [mensagemSucesso, setMensagemSucesso] = useState('')
-
-  const [mensagemAssociacaoErro, setMensagemAssociacaoErro] = useState('')
-  const [mensagemAssociacaoSucesso, setMensagemAssociacaoSucesso] = useState('')
-  const [salvando, setSalvando] = useState(false)
-
+export default function ProdutosPage() {
   const [produtos, setProdutos] = useState<Produto[]>([])
-  const [produtoCompatibilidade, setProdutoCompatibilidade] = useState<Produto | null>(null)
   const [familias, setFamilias] = useState<Family[]>([])
-  const [carregandoProdutos, setCarregandoProdutos] = useState(true)
-  const [erroListagem, setErroListagem] = useState('')
-  const [produtoAtualizando, setProdutoAtualizando] = useState<string | null>(
-    null,
-  )
-
-  async function carregarProdutos() {
-    setCarregandoProdutos(true)
-    setErroListagem('')
-
-    try {
-      const response = await apiFetch(`${API_BASE_URL}/produtos`, {
-        credentials: 'include',
-      })
-
-      if (!response.ok) {
-        setErroListagem('Não foi possível carregar os produtos.')
-        return
-      }
-
-      const data: Produto[] = await response.json()
-      setProdutos(data)
-    } catch {
-      setErroListagem('Não foi possível conectar ao servidor.')
-    } finally {
-      setCarregandoProdutos(false)
-    }
-  }
-
-  useEffect(() => {
-    async function carregarDadosIniciais() {
-      try {
-        const [responseProdutos, responseFamilias] = await Promise.all([
-          apiFetch(`${API_BASE_URL}/produtos`, {
-            credentials: 'include',
-          }),
-          apiFetch(`${API_BASE_URL}/families`, {
-            credentials: 'include',
-          }),
-        ])
-
-        if (!responseProdutos.ok) {
-          setErroListagem('Não foi possível carregar os produtos.')
-          return
-        }
-
-        if (!responseFamilias.ok) {
-          setErroListagem('Não foi possível carregar as famílias.')
-          return
-        }
-
-        const produtosData: Produto[] = await responseProdutos.json()
-        const familiasData: Family[] = await responseFamilias.json()
-
-        setProdutos(produtosData)
-        setFamilias(familiasData)
-      } catch {
-        setErroListagem('Não foi possível conectar ao servidor.')
-      } finally {
-        setCarregandoProdutos(false)
-      }
-    }
-
-    void carregarDadosIniciais()
+  const [maquinas, setMaquinas] = useState<Maquina[]>([])
+  const [loading, setLoading] = useState(true)
+  const [erroLista, setErroLista] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [modo, setModo] = useState<Modo | null>(null)
+  const [alvo, setAlvo] = useState<Produto | null>(null)
+  const [campos, setCampos] = useState<Campos>(inicial)
+  const [familyId, setFamilyId] = useState('')
+  const [ids, setIds] = useState<string[]>([])
+  const [erros, setErros] = useState<Partial<Campos>>({})
+  const [erroForm, setErroForm] = useState('')
+  const [busca, setBusca] = useState('')
+  const [filtro, setFiltro] = useState('all')
+  const [filtroFamilia, setFiltroFamilia] = useState('all')
+  const load = useCallback(async () => {
+    setLoading(true); setErroLista('')
+    try { const [p, f, m] = await carregarDados(); setProdutos(p); setFamilias(f); setMaquinas(m) }
+    catch (cause) { setErroLista(mensagem(cause)) }
+    finally { setLoading(false) }
   }, [])
-
-  function validarFormulario() {
-    const novosErros: ErrosFormulario = {}
-
-    if (!codigo.trim()) {
-      novosErros.codigo = 'Informe o código do produto.'
-    }
-
-    if (!nome.trim()) {
-      novosErros.nome = 'Informe o nome do produto.'
-    }
-
-    if (!unidade.trim()) {
-      novosErros.unidade = 'Informe a unidade do produto.'
-    }
-
-    setErros(novosErros)
-
-    return Object.keys(novosErros).length === 0
+  useEffect(() => {
+    let ativo = true
+    void carregarDados().then(([p,f,m]) => { if (ativo) { setProdutos(p); setFamilias(f); setMaquinas(m) } }).catch(cause => { if (ativo) setErroLista(mensagem(cause)) }).finally(() => { if (ativo) setLoading(false) })
+    return () => { ativo = false }
+  }, [])
+  function abrir(tipo: Modo, produto: Produto | null = null) {
+    setAlvo(produto); setModo(tipo); setCampos(produto ? { codigo: produto.codigo, nome: produto.nome, unidade: produto.unidade } : inicial)
+    setFamilyId(produto?.family_id ?? ''); setIds(produto?.maquinas_ids ?? []); setErros({}); setErroForm('')
   }
-
-  async function cadastrarProduto(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    setMensagemErro('')
-    setMensagemSucesso('')
-
-    if (!validarFormulario()) {
-      return
-    }
-
-    setSalvando(true)
-
+  const ativos = new Set(maquinas.filter(m => m.ativo).map(m => m.id_maquina))
+  const qtdAtivas = (p: Produto) => p.maquinas_ids.filter(id => ativos.has(id)).length
+  const temInativas = ids.some(id => !ativos.has(id))
+  function opcoesFamilias(atual: string) {
+    return <><option value="">Sem família</option>{familias.filter(f => f.is_active || f.id === atual).map(f => <option key={f.id} value={f.id} disabled={!f.is_active}>{f.code} - {f.name}{f.is_active ? '' : ' (inativa)'}</option>)}</>
+  }
+  async function salvar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setErroForm('')
+    const invalidos: Partial<Campos> = {}
+    if (!campos.codigo.trim()) invalidos.codigo = 'Informe o código do produto.'
+    if (!campos.nome.trim()) invalidos.nome = 'Informe o nome do produto.'
+    if (!campos.unidade.trim()) invalidos.unidade = 'Informe a unidade do produto.'
+    setErros(invalidos)
+    if (Object.keys(invalidos).length) return
+    const mudouIds = !alvo || [...ids].sort().join(',') !== [...alvo.maquinas_ids].sort().join(',')
+    if (mudouIds && temInativas) { setErroForm('Remova as máquinas inativas antes de salvar.'); return }
+    setSaving(true)
     try {
-      const response = await apiFetch(`${API_BASE_URL}/produtos`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          codigo,
-          nome,
-          unidade,
-        }),
-      })
-
-      if (response.status === 409) {
-        const data = await response.json()
-        setMensagemErro(data.detail)
-        return
-      }
-
-      if (!response.ok) {
-        setMensagemErro('Não foi possível cadastrar o produto.')
-        return
-      }
-
-      setCodigo('')
-      setNome('')
-      setUnidade('')
-      setErros({})
-      setMensagemSucesso('Produto cadastrado com sucesso.')
-
-      await carregarProdutos()
-    } catch {
-      setMensagemErro('Não foi possível conectar ao servidor.')
-    } finally {
-      setSalvando(false)
-    }
+      const payload = { codigo: campos.codigo.trim(), nome: campos.nome.trim(), unidade: campos.unidade.trim(), family_id: familyId || null, maquinas_ids: ids }
+      await json<Produto>(await apiFetch(alvo ? `${API}/${alvo.id_produto}` : API, { method: alvo ? 'PUT' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }))
+      setModo(null); setBusca(''); setFiltro('all'); setFiltroFamilia('all')
+      notificar('success', alvo ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.', 'produto-sucesso')
+      await load()
+    } catch (cause) { setErroForm(mensagem(cause)) }
+    finally { setSaving(false) }
   }
-
-  async function associarFamilia(
-    produtoId: string,
-    familyId: string,
-  ) {
-    setMensagemAssociacaoErro('')
-    setMensagemAssociacaoSucesso('')
-    setProdutoAtualizando(produtoId)
-
+  async function associar(p: Produto, id: string) {
+    setSaving(true)
     try {
-      const response = await apiFetch(
-        `${API_BASE_URL}/produtos/${produtoId}/familia`,
-        {
-          method: 'PATCH',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            family_id: familyId || null,
-          }),
-        },
-      )
-
-      if (!response.ok) {
-        const data = await response.json()
-
-        setMensagemAssociacaoErro(
-          typeof data.detail === 'string'
-            ? data.detail
-            : 'Não foi possível associar a família.',
-        )
-
-        return
-      }
-
-      const produtoAtualizado: Produto = await response.json()
-
-      setProdutos((produtosAtuais) =>
-        produtosAtuais.map((produto) =>
-          produto.id_produto === produtoId
-            ? produtoAtualizado
-            : produto,
-        ),
-      )
-
-      setMensagemAssociacaoSucesso(
-        familyId
-          ? 'Família associada ao produto com sucesso.'
-          : 'Associação de família removida com sucesso.',
-      )
-    } catch {
-      setMensagemAssociacaoErro('Não foi possível conectar ao servidor.')
-    } finally {
-      setProdutoAtualizando(null)
-    }
+      const atualizado = await json<Produto>(await apiFetch(`${API}/${p.id_produto}/familia`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ family_id: id || null }) }))
+      setProdutos(lista => lista.map(item => item.id_produto === p.id_produto ? atualizado : item))
+      notificar('success', id ? 'Família associada ao produto com sucesso.' : 'Associação de família removida com sucesso.', 'produto-associacao-sucesso')
+    } catch (cause) { notificar('error', mensagem(cause), 'produto-associacao-erro') }
+    finally { setSaving(false) }
   }
-
-  return (
-    <main className="px-4 py-5 pt-[100px] sm:px-6 lg:px-7 xl:px-8">
-      <div className="mx-auto max-w-[1500px]">
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-950">
-            Produtos
-          </h1>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Cadastre produtos e associe cada um a uma família.
-          </p>
-        </div>
-
-        <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="mb-6">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Novo produto
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Preencha os dados obrigatórios.
-              </p>
-            </div>
-
-            <form
-              className="space-y-5"
-              onSubmit={cadastrarProduto}
-              noValidate
-            >
-              <div>
-                <label
-                  htmlFor="codigo"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Código
-                </label>
-
-                <input
-                  id="codigo"
-                  data-cy="produto-codigo"
-                  type="text"
-                  value={codigo}
-                  onChange={(event) => setCodigo(event.target.value)}
-                  placeholder="Ex.: PRD-001"
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {erros.codigo && (
-                  <p className="mt-1.5 text-sm text-red-600">
-                    {erros.codigo}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="nome"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Nome
-                </label>
-
-                <input
-                  id="nome"
-                  data-cy="produto-nome"
-                  type="text"
-                  value={nome}
-                  onChange={(event) => setNome(event.target.value)}
-                  placeholder="Ex.: Tampa plástica"
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {erros.nome && (
-                  <p className="mt-1.5 text-sm text-red-600">
-                    {erros.nome}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="unidade"
-                  className="mb-2 block text-sm font-medium text-slate-700"
-                >
-                  Unidade
-                </label>
-
-                <input
-                  id="unidade"
-                  data-cy="produto-unidade"
-                  type="text"
-                  value={unidade}
-                  onChange={(event) => setUnidade(event.target.value)}
-                  placeholder="Ex.: un"
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                />
-
-                {erros.unidade && (
-                  <p className="mt-1.5 text-sm text-red-600">
-                    {erros.unidade}
-                  </p>
-                )}
-              </div>
-
-              {mensagemErro && (
-                <div
-                  data-cy="produto-erro"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
-                  {mensagemErro}
-                </div>
-              )}
-
-              {mensagemSucesso && (
-                <div
-                  data-cy="produto-sucesso"
-                  className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-                >
-                  {mensagemSucesso}
-                </div>
-              )}
-
-              <button
-                data-cy="produto-salvar"
-                type="submit"
-                disabled={salvando}
-                className="w-full cursor-pointer rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {salvando ? 'Salvando...' : 'Cadastrar produto'}
-              </button>
-            </form>
-          </section>
-
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 px-6 py-5">
-              <h2 className="text-lg font-semibold text-slate-900">
-                Produtos cadastrados
-              </h2>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Associe os produtos às famílias disponíveis.
-              </p>
-            </div>
-
-            {mensagemAssociacaoErro && (
-              <div className="px-6 pt-4">
-                <div
-                  data-cy="produto-associacao-erro"
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                >
-                  {mensagemAssociacaoErro}
-                </div>
-              </div>
-            )}
-
-            {mensagemAssociacaoSucesso && (
-              <div className="px-6 pt-4">
-                <div
-                  data-cy="produto-associacao-sucesso"
-                  className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700"
-                >
-                  {mensagemAssociacaoSucesso}
-                </div>
-              </div>
-            )}
-
-            {carregandoProdutos ? (
-              <div className="p-8 text-center text-sm text-slate-500">
-                Carregando produtos...
-              </div>
-            ) : erroListagem ? (
-              <div className="p-6">
-                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                  {erroListagem}
-                </div>
-              </div>
-            ) : produtos.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                  Nenhum produto cadastrado.
-                </p>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Cadastre o primeiro produto usando o formulário ao lado.
-                </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table
-                  data-cy="produtos-tabela"
-                  className="w-full text-left text-sm"
-                >
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-6 py-4 font-semibold">
-                        Código
-                      </th>
-
-                      <th className="px-6 py-4 font-semibold">
-                        Nome
-                      </th>
-
-                      <th className="px-6 py-4 font-semibold">
-                        Unidade
-                      </th>
-
-                      <th className="px-6 py-4 font-semibold">
-                        Família
-                      </th>
-
-                      <th className="px-6 py-4 font-semibold">
-                        Status
-                      </th>
-                      <th className="px-6 py-4 font-semibold">
-                        Compatibilidade
-                      </th>
-                    </tr>
-                  </thead>
-
-                  <tbody className="divide-y divide-slate-100">
-                    {produtos.map((produto) => (
-                      <tr
-                        key={produto.id_produto}
-                        data-cy="produto-item"
-                        className="text-slate-700"
-                      >
-                        <td className="px-6 py-4 font-semibold text-slate-900">
-                          {produto.codigo}
-                        </td>
-
-                        <td className="px-6 py-4">
-                          {produto.nome}
-                        </td>
-
-                        <td className="px-6 py-4">
-                          {produto.unidade}
-                        </td>
-
-                        <td className="min-w-[220px] px-6 py-4">
-                          <select
-                            data-cy={`produto-familia-${produto.id_produto}`}
-                            value={produto.family_id ?? ''}
-                            disabled={
-                              produtoAtualizando === produto.id_produto
-                            }
-                            onChange={(event) =>
-                              void associarFamilia(
-                                produto.id_produto,
-                                event.target.value,
-                              )
-                            }
-                            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-
-                            <option value="">
-                              Sem família
-                            </option>
-
-                            {familias.filter((familia) => familia.is_active).length === 0 ? (
-                              <option disabled>
-                                Nenhuma família disponível
-                              </option>
-                            ) : (
-                              familias
-                                .filter((familia) => familia.is_active)
-                                .map((familia) => (
-                                  <option
-                                    key={familia.id}
-                                    value={familia.id}
-                                  >
-                                    {familia.code} - {familia.name}
-                                  </option>
-                                ))
-                            )}
-                          </select>
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span
-                            className={
-                              produto.ativo
-                                ? 'inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700'
-                                : 'inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600'
-                            }
-                          >
-                            {produto.ativo ? 'Ativo' : 'Inativo'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4">
-                          <button
-                            type="button"
-                            data-cy={`produto-compatibilidade-${produto.id_produto}`}
-                            onClick={() => setProdutoCompatibilidade(produto)}
-                            className="cursor-pointer whitespace-nowrap rounded-lg border border-blue-200 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
-                          >
-                            Máquinas compatíveis
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </div>
-        {produtoCompatibilidade && (
-          <CompatibilidadeMaquinas
-            key={produtoCompatibilidade.id_produto}
-            produtoId={produtoCompatibilidade.id_produto}
-            produtoNome={produtoCompatibilidade.nome}
-            produtoCodigo={produtoCompatibilidade.codigo}
-            onClose={() => setProdutoCompatibilidade(null)}
-          />
-        )}
-      </div>
-    </main>
-  )
+  async function confirmarAcao() {
+    if (!alvo || !modo) return
+    setErroForm(''); setSaving(true)
+    try {
+      const base = `${API}/${alvo.id_produto}`
+      if (modo === 'compatibilidade') {
+        await json(await apiFetch(`${base}/maquinas`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ maquinas_ids: ids }) }))
+        notificar('success', 'Compatibilidades salvas com sucesso.', 'compatibilidade-sucesso')
+      } else if (modo === 'excluir') {
+        await json(await apiFetch(base, { method: 'DELETE', credentials: 'include' }))
+        notificar('success', 'Produto excluído com sucesso.', 'produto-sucesso')
+      } else if (modo === 'status') {
+        await json(await apiFetch(`${base}/status`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ativo: !alvo.ativo }) }))
+        notificar('success', alvo.ativo ? 'Produto inativado com sucesso.' : 'Produto reativado com sucesso.', 'produto-sucesso')
+      }
+      setModo(null); await load()
+    } catch (cause) { setErroForm(mensagem(cause)) }
+    finally { setSaving(false) }
+  }
+  const visiveis = produtos.filter(p => [p.codigo,p.nome,p.unidade].some(v => normalizar(v).includes(normalizar(busca.trim()))) &&
+    (filtroFamilia === 'all' || (filtroFamilia === 'none' ? !p.family_id : p.family_id === filtroFamilia)) &&
+    (filtro === 'all' || (filtro === 'active' && p.ativo) || (filtro === 'inactive' && !p.ativo) || (filtro === 'no-machines' && qtdAtivas(p) === 0)))
+  const indicadores = [
+    { n: 'Total de produtos', v: produtos.length, h: 'Todos os produtos cadastrados, incluindo os inativos.', cor: 'text-slate-900' },
+    { n: 'Ativos', v: produtos.filter(p => p.ativo).length, h: 'Produtos disponíveis para novas ordens de produção.', cor: 'text-emerald-700' },
+    { n: 'Sem família', v: produtos.filter(p => !p.family_id).length, h: 'Produtos sem vínculo com uma família. Configure a família para utilizar os tempos de setup.', cor: 'text-amber-700' },
+    { n: 'Sem máquina ativa', v: produtos.filter(p => qtdAtivas(p) === 0).length, h: 'Produtos sem nenhuma máquina compatível ativa, incluindo os produtos inativos.', cor: 'text-amber-700' },
+  ]
+  return <main className="px-4 py-5 pt-[100px] sm:px-6 lg:px-7 xl:px-8"><div className="mx-auto max-w-[1500px] space-y-6">
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-950">Produtos</h1><p className="mt-1 text-sm text-slate-500">Gerencie os produtos da fábrica, suas famílias e as máquinas que podem fabricá-los.</p></div><button type="button" data-cy="produto-novo" className={primario} disabled={loading || saving || !!erroLista} onClick={() => abrir('novo')}>+ Novo produto</button></header>
+    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4" aria-label="Indicadores de produtos">{indicadores.map(i => <div key={i.n} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-center gap-1 text-sm text-slate-500">{i.n}<HelpTip titulo={i.n} texto={i.h}/></div><p className={`mt-2 sf-metrica font-bold ${i.cor}`}>{loading || erroLista ? '—' : i.v}</p></div>)}</section>
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Produtos cadastrados</h2><p className="mt-1 text-sm text-slate-500">Confira os vínculos e o status de cada produto.</p></div><button className={secundario} type="button" disabled={loading || saving} onClick={() => void load()}>Atualizar lista</button></div>
+      <div className="my-4 flex flex-wrap gap-3"><input aria-label="Buscar produto" placeholder="Buscar por código, nome ou unidade..." className={`${campo} min-w-0 flex-1`} value={busca} onChange={e => setBusca(e.target.value)}/><select aria-label="Filtrar por status ou compatibilidade" className={`${campo} sm:w-auto`} value={filtro} onChange={e => setFiltro(e.target.value)}><option value="all">Todos os produtos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="no-machines">Sem máquina ativa</option></select><select aria-label="Filtrar por família" className={`${campo} sm:w-auto`} value={filtroFamilia} onChange={e => setFiltroFamilia(e.target.value)}><option value="all">Todas as famílias</option><option value="none">Sem família</option>{familias.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
+      {loading ? <p className="py-10 text-center text-sm text-slate-500">Carregando produtos...</p> : erroLista ? <p role="alert" className="py-8 text-center text-sm text-red-700">{erroLista} Atualize a lista para tentar novamente.</p> : !visiveis.length ? <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500">{produtos.length ? 'Nenhum produto encontrado com os filtros atuais.' : 'Nenhum produto cadastrado. Clique em Novo produto para começar.'}</p> : <div className="overflow-x-auto"><table data-cy="produtos-tabela" className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">{['Código','Nome','Unidade','Família','Status','Compatibilidade','Ações'].map(t => <th key={t} scope="col" className="p-3">{t}</th>)}</tr></thead><tbody>{visiveis.map(p => <tr key={p.id_produto} data-cy="produto-item" className="border-b border-slate-100 last:border-0 hover:bg-slate-50"><td className="p-3 font-semibold text-slate-900">{p.codigo}</td><td className="p-3">{p.nome}</td><td className="p-3">{p.unidade}</td><td className="min-w-[190px] p-3"><select aria-label={`Família de ${p.codigo}`} data-cy={`produto-familia-${p.id_produto}`} className={`${campo} !py-2 ${!p.family_id ? 'border-amber-300' : ''}`} value={p.family_id ?? ''} disabled={saving} onChange={e => void associar(p,e.target.value)}>{opcoesFamilias(p.family_id ?? '')}</select></td><td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.ativo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{p.ativo ? 'Ativo' : 'Inativo'}</span></td><td className="p-3"><button type="button" data-cy={`produto-compatibilidade-${p.id_produto}`} className="rounded-lg border border-blue-200 px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={saving} onClick={() => abrir('compatibilidade',p)}>Máquinas compatíveis</button><p className={`mt-1 text-xs ${qtdAtivas(p) ? 'text-slate-500' : 'text-amber-700'}`}>{qtdAtivas(p)} ativa(s) de {p.maquinas_ids.length} vinculada(s)</p></td><td className="p-3"><div className="flex flex-wrap gap-1"><button type="button" className={`${acao} text-blue-700`} disabled={saving} onClick={() => abrir('editar',p)}>Editar</button><button type="button" className={`${acao} text-slate-600`} disabled={saving} onClick={() => abrir('status',p)}>{p.ativo ? 'Inativar' : 'Reativar'}</button><button type="button" className={`${acao} text-red-700`} disabled={saving} onClick={() => abrir('excluir',p)}>Excluir</button></div></td></tr>)}</tbody></table></div>}
+      {!loading && !erroLista && <p className="mt-4 text-xs text-slate-500">Exibindo {visiveis.length} de {produtos.length} produtos.</p>}
+    </section>
+    {(modo === 'novo' || modo === 'editar') && <FormDialog titulo={modo === 'novo' ? 'Cadastrar produto' : 'Editar produto'} descricao="Os campos com * são obrigatórios. Família e máquinas podem ser configuradas depois." bloqueado={saving} onClose={() => setModo(null)}><form noValidate onSubmit={salvar} className="space-y-4">
+      {([{ k: 'codigo', n: 'Código', ph: 'Ex.: PRD-001', max: 50 }, { k: 'nome', n: 'Nome', ph: 'Ex.: Tampa plástica', max: 150 }, { k: 'unidade', n: 'Unidade', ph: 'Ex.: un', max: 20 }] as const).map(i => <div key={i.k}><label htmlFor={i.k} className="mb-1 block text-sm font-medium">{i.n} *</label><input id={i.k} data-cy={`produto-${i.k}`} className={campo} required maxLength={i.max} value={campos[i.k]} aria-invalid={!!erros[i.k]} aria-describedby={erros[i.k] ? `${i.k}-erro` : undefined} disabled={saving} placeholder={i.ph} onChange={e => setCampos(c => ({...c,[i.k]:e.target.value}))}/>{erros[i.k] && <p id={`${i.k}-erro`} className="mt-1 text-sm text-red-700">{erros[i.k]}</p>}</div>)}
+      <div><div className="mb-1 flex items-center gap-1"><label htmlFor="produto-form-familia" className="text-sm font-medium">Família</label><HelpTip titulo="Família" texto="Agrupa produtos para configurar as trocas de setup."/></div><select id="produto-form-familia" className={campo} value={familyId} disabled={saving} onChange={e => setFamilyId(e.target.value)}>{opcoesFamilias(familyId)}</select></div>
+      <div><div className="mb-1 flex items-center gap-1 text-sm font-medium">Máquinas compatíveis<HelpTip titulo="Compatibilidade" texto="Define quais máquinas podem fabricar este produto. Somente máquinas ativas podem receber novos vínculos."/></div><CompatibilidadeMaquinas maquinas={maquinas} selecionadas={ids} onChange={setIds} bloqueado={saving}/></div>
+      {modo === 'editar' && <p className="text-xs text-slate-500">Código, nome e unidade de produtos com ordens vinculadas são protegidos. Alterações de compatibilidade e família podem afetar novos planejamentos.</p>}
+      {erroForm && <p data-cy="produto-erro" role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{erroForm}</p>}
+      <div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secundario} disabled={saving} onClick={() => setModo(null)}>Cancelar</button><button data-cy="produto-salvar" className={primario} type="submit" disabled={saving}>{saving ? 'Salvando...' : modo === 'novo' ? 'Cadastrar produto' : 'Salvar alterações'}</button></div>
+    </form></FormDialog>}
+    {modo === 'compatibilidade' && alvo && <FormDialog titulo="Máquinas compatíveis" descricao={`${alvo.codigo} — ${alvo.nome}`} bloqueado={saving} onClose={() => setModo(null)}><div data-cy="compatibilidade-modal" className="space-y-4"><CompatibilidadeMaquinas maquinas={maquinas} selecionadas={ids} onChange={setIds} bloqueado={saving}/>{erroForm && <p role="alert" data-cy="compatibilidade-erro" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{erroForm}</p>}<div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" className={secundario} disabled={saving} onClick={() => setModo(null)}>Cancelar</button><button type="button" data-cy="compatibilidade-salvar" className={primario} disabled={saving || temInativas} onClick={() => void confirmarAcao()}>{saving ? 'Salvando...' : 'Salvar compatibilidade'}</button></div></div></FormDialog>}
+    {(modo === 'excluir' || modo === 'status') && alvo && <FormDialog titulo={modo === 'excluir' ? 'Excluir produto' : alvo.ativo ? 'Inativar produto' : 'Reativar produto'} descricao={modo === 'excluir' ? 'Esta ação não pode ser desfeita.' : 'O histórico será preservado.'} bloqueado={saving} onClose={() => setModo(null)}><p className="text-sm">Confirma a ação para <strong>{alvo.codigo} — {alvo.nome}</strong>?</p><p className="mt-2 text-sm text-slate-500">{modo === 'excluir' ? 'Produtos vinculados a ordens não podem ser excluídos.' : alvo.ativo ? 'O produto deixará de estar disponível para novas ordens. Ordens existentes não serão canceladas.' : 'O produto voltará a estar disponível para novas ordens.'}</p>{erroForm && <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{erroForm}</p>}<div className="mt-5 flex justify-end gap-2"><button type="button" className={secundario} disabled={saving} onClick={() => setModo(null)}>Cancelar</button><button type="button" className={modo === 'excluir' ? 'rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50' : primario} disabled={saving} onClick={() => void confirmarAcao()}>{saving ? 'Processando...' : modo === 'excluir' ? 'Confirmar exclusão' : alvo.ativo ? 'Confirmar inativação' : 'Confirmar reativação'}</button></div></FormDialog>}
+  </div></main>
 }
-
-export default ProdutosPage

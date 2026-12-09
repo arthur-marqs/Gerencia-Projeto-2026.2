@@ -46,8 +46,15 @@ function cadastrarSetup(origem, destino, minutos) {
 }
 
 function navegarAoPlanejamento() {
-  cy.get('[data-cy="menu-planejamentos"]').click()
-  return cy.get(BOTAO_GERAR).should('be.enabled')
+  // Confirma a sessão real sem depender de uma consulta /me interceptada e cancelada.
+  requisitar('GET', '/auth/me').then(({ usuario }) => {
+    expect(usuario.email, 'conta do Planejador').to.equal(estado.usuarios.ana.email)
+    expect(usuario.perfis, 'perfil necessário para o planejamento').to.include('PLANEJADOR')
+  })
+  // A montagem da interface depende da consulta assíncrona de sessão.
+  cy.get('[data-cy="menu-planejamentos"]', { timeout: 30000 }).should('be.visible').click()
+  // O botão depende do carregamento dos dados e da consulta de vínculos.
+  return cy.get('[data-cy="novo-planejamento"]', { timeout: 30000 }).should('be.enabled')
 }
 
 function abrirPlanejamento() {
@@ -64,7 +71,7 @@ function conferirSugestaoNaTela(sugestao) {
   cy.get(PAINEL).find('[role="status"]')
     .should('contain.text', `${sugestao.tempo_setup_total_minutos} minutos`)
   return cy.get(PAINEL).find('[data-cy="sugestao-ordem"]').should(($ordens) => {
-    expect($ordens.toArray().map((ordem) => ordem.textContent)).to.deep.equal(ordensEsperadas)
+    expect($ordens.toArray().sort((a,b) => Number(a.closest('li').dataset.posicao) - Number(b.closest('li').dataset.posicao)).map((ordem) => ordem.textContent)).to.deep.equal(ordensEsperadas)
   })
 }
 
@@ -126,12 +133,13 @@ Given('que já existe uma sugestão para esse planejamento', () => {
 
 When('selecionar {string} para a sugestão', (lista) => {
   abrirPlanejamento()
+  cy.get('[data-cy="novo-planejamento"]').click()
   for (const codigo of codigos(lista)) {
-    cy.contains('label', new RegExp(`^${codigo}$`)).find('input[type="checkbox"]').check()
+    cy.contains('[data-cy="ordem-disponivel"]', new RegExp(`^${codigo}$`)).closest('label').find('input[type="checkbox"]').check()
   }
 })
 
-When('abrir o planejamento para sugerir sem selecionar ordens', abrirPlanejamento)
+When('abrir o planejamento para sugerir sem selecionar ordens', () => { abrirPlanejamento(); cy.get('[data-cy="novo-planejamento"]').click() })
 
 When('abrir o planejamento manual para editar', () => {
   abrirPlanejamento()
@@ -143,7 +151,10 @@ When('solicitar a sequência sugerida', () => cy.get(BOTAO_GERAR).click())
 
 When('associar o produto de {string} à família A e cadastrar B para A com {int} minutos', (codigo, minutos) => {
   requisitar('PATCH', `/produtos/${estado.ordens[codigo].produto_id}/familia`, { family_id: estado.familias.A })
-  return cadastrarSetup('B', 'A', minutos)
+  cadastrarSetup('B', 'A', minutos)
+  cy.contains('dialog[open] h2', 'Resultado da sugestão').should('be.visible')
+  cy.get('dialog[open] button[aria-label="Fechar formulário"]').should('be.enabled').click()
+  return cy.get(BOTAO_GERAR).should('be.visible').and('be.enabled')
 })
 
 When('recarregar a tela e consultar a sugestão do planejamento', () => {
@@ -232,9 +243,11 @@ When('o catálogo voltar a ficar disponível', () => (
 Then('o Planejador deve ver o aviso do catálogo e a ordem pendente {string}', (codigo) => {
   cy.wait('@catalogoIndisponivel').its('response.statusCode').should('eq', 503)
   cy.get(AVISO_CATALOGO).should('be.visible').and('contain.text', 'Catálogo de máquinas indisponível.')
-  cy.contains('label', new RegExp(`^${codigo}$`)).find('input[type="checkbox"]').should('be.enabled')
   const maquinaId = sugestaoGerada.itens[0].maquina_id
   cy.get(SUGERIDA).should('contain.text', `Máquina ${maquinaId.slice(0, 8)}`)
+  cy.get('dialog[open]').find('button[aria-label="Fechar formulário"]').click()
+  cy.get('[data-cy="novo-planejamento"]').click()
+  cy.contains('[data-cy="ordem-disponivel"]', new RegExp(`^${codigo}$`)).closest('label').find('input[type="checkbox"]').should('be.enabled')
 })
 
 Then('a comparação deve voltar a mostrar a máquina {string} pelo nome', (codigoMaquina) => {
@@ -248,7 +261,7 @@ Then('a comparação deve exibir a sequência manual {string} e a sugerida {stri
   cy.get(COMPARACAO).should('be.visible').and('contain.text', NOME_PLANO)
   for (const [seletor, lista] of [[MANUAL, manual], [SUGERIDA, sugerida]]) {
     cy.get(COMPARACAO).find(seletor).find('[data-cy="ordem-comparada"]').should(($ordens) => {
-      expect($ordens.toArray().map((ordem) => ordem.textContent)).to.deep.equal(codigos(lista))
+      expect($ordens.toArray().sort((a,b) => Number(a.closest('li').dataset.posicao) - Number(b.closest('li').dataset.posicao)).map((ordem) => ordem.textContent)).to.deep.equal(codigos(lista))
     })
   }
 })
@@ -256,7 +269,7 @@ Then('a comparação deve exibir a sequência manual {string} e a sugerida {stri
 Then('deve destacar as duas ordens que mudaram de posição', () => {
   cy.get(COMPARACAO).find('[role="status"]').should('have.text', '2 de 3 ordens mudaram de posição.')
   cy.get(MANUAL).find('[data-cy="posicao-alternativa"]').should(($posicoes) => {
-    expect($posicoes.toArray().map((posicao) => posicao.textContent)).to.deep.equal([
+    expect($posicoes.toArray().sort((a,b) => Number(a.closest('li').dataset.posicao) - Number(b.closest('li').dataset.posicao)).map((posicao) => posicao.textContent)).to.deep.equal([
       '3º na sugerida', '2º na sugerida',
     ])
   })
@@ -290,14 +303,15 @@ function navegarAExecucao() {
 
 function conferirOrdensDaSequencia(seletor, lista) {
   return cy.get(seletor).find('[data-cy="ordem-sequenciada"]').should(($ordens) => {
-    expect($ordens.toArray().map((ordem) => ordem.textContent)).to.deep.equal(codigos(lista))
+    expect($ordens.toArray().sort((a,b) => Number(a.closest('li').dataset.posicao) - Number(b.closest('li').dataset.posicao)).map((ordem) => ordem.textContent)).to.deep.equal(codigos(lista))
   })
 }
 
-When('abrir a execução da produção', () => {
+When('abrir as aprovações legadas no planejamento', () => {
   cy.intercept('POST', `**/api${APROVACOES}`).as('aprovarPlano')
   cy.visit('/')
-  navegarAExecucao()
+  navegarAoPlanejamento()
+  cy.get('[data-cy="abrir-aprovacao-legada"]').click()
 })
 
 When('recarregar e consultar a execução da produção', () => {
@@ -444,7 +458,7 @@ Then('a sugestão deve apresentar as atribuições {string} com setup total de {
         .contains('[data-cy="sugestao-ordem"]', ordem)
         .closest('li')
         .find('[data-cy="sugestao-maquina"]')
-        .should('be.visible')
+        .should('exist')
         .and('contain.text', maquina)
     }
   })

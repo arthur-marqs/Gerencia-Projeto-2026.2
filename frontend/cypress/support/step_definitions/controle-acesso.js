@@ -5,7 +5,7 @@ const SENHA = 'SenhaE2E!2026'
 const NAVEGACAO = 'nav[aria-label="Navegação principal"]'
 const MENUS_PLANEJADOR = [
   'Dashboard', 'Produtos', 'Famílias de produtos', 'Ordens de produção',
-  'Tempos de setup', 'Matriz de setup', 'Planejamento manual', 'Máquinas',
+  'Tempos de setup', 'Matriz de setup', 'Planejamento da produção', 'Máquinas',
   'Execução da produção',
 ]
 const MENUS_OPERADOR = ['Dashboard', 'Execução da produção']
@@ -30,16 +30,16 @@ function conferirSessao() {
 
 function entrar() {
   cy.clearCookies()
-  cy.intercept('GET', `${API}/auth/me`).as('sc85Sessao')
   cy.intercept('POST', `${API}/auth/login`).as('sc85Login')
   cy.visit('/')
-  cy.wait('@sc85Sessao').its('response.statusCode').should('equal', 401)
+  cy.get('[data-cy="login-entrar"]', { timeout: 30000 }).should('be.visible')
+  // A montagem do React pode cancelar consultas /me; valide a sessão real.
+  requisitar('GET', '/auth/me').its('status').should('equal', 401)
   cy.get('[data-cy="login-email"]').type(conta.email)
   cy.get('[data-cy="login-senha"]').type(SENHA, { log: false })
   cy.get('[data-cy="login-entrar"]').click()
   cy.wait('@sc85Login', { responseTimeout: 30000, log: false }).its('response.statusCode').should('equal', 200)
-  cy.wait('@sc85Sessao').its('response.statusCode').should('equal', 200)
-  cy.contains('h1', `Bem-vindo, ${conta.nome}.`, { timeout: 10000 }).should('be.visible')
+  cy.contains('h1', `Bem-vindo, ${conta.nome}.`, { timeout: 30000 }).should('be.visible')
   conferirSessao()
 }
 
@@ -82,10 +82,13 @@ When('realizar o login no SetupFlow', entrar)
 
 Then('deve visualizar os menus permitidos ao planejador', () => conferirMenus(MENUS_PLANEJADOR))
 Then('deve conseguir acessar as páginas de planejamento', () => {
-  abrirPagina('Planejamento manual')
-  cy.get('[data-cy="gerar-sugestao"]').should('be.visible')
+  abrirPagina('Planejamento da produção')
+  cy.get('[data-cy="novo-planejamento"]').should('be.visible')
   abrirPagina('Execução da produção')
-  cy.get('[data-cy="aprovar-planejamento"]').should('be.visible')
+  cy.get('[data-cy="aprovar-planejamento"]').should('not.exist')
+  cy.contains('h2', 'Planejamentos aprovados').should('be.visible')
+  abrirPagina('Planejamento da produção')
+  cy.get('[data-cy="abrir-aprovacao-legada"]').should('be.visible')
 })
 Then('não deve visualizar o menu Usuários', () => cy.get('[data-cy="menu-usuarios"]').should('not.exist'))
 
