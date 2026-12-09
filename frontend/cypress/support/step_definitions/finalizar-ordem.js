@@ -101,7 +101,7 @@ When('o servidor rejeitar a finaliza\u00e7\u00e3o da primeira ordem em execu\u00
     req.reply({
       statusCode: 409,
       body: {
-        detail: 'A ordem nao esta em execucao e nao pode ser finalizada.',
+        detail: 'A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente.',
       },
     })
   }).as('us20FinalizacaoRejeitada')
@@ -139,7 +139,7 @@ When('o servidor rejeitar a finaliza\u00e7\u00e3o da primeira ordem em execu\u00
 Then('a interface deve informar que a ordem n\u00e3o pode ser finalizada', () => {
   cy.get('[role="alert"]')
     .should('be.visible')
-    .and('contain.text', 'A ordem nao esta em execucao e nao pode ser finalizada.')
+    .and('contain.text', 'A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente.')
 
   const codigo = massa.aprovacoes[0].codigos[0]
 

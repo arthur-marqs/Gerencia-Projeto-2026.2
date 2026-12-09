@@ -1,0 +1,35 @@
+{
+  "startedAt": "2026-12-09T19:52:25.157Z",
+  "branch": "feature/SC-60-driver03-concorrencia",
+  "commit": "d23766bdf02f0b01692f19c0b7ef15c56144f72e",
+  "dirty": true,
+  "sourceSha256": "e331af56742cfa5b099805d17df51dfada3f6d11b7fd590ef3065bb0c729881e",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US19_04 or @US19_05 or @US20_05",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-09T19:54:37.122Z",
+  "browserVersion": "158.0.8127.108",
+  "cypressVersion": "16.3.0",
+  "total": 3,
+  "passed": 3,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 98334,
+  "tests": [
+    {
+      "title": "Finalizar a execução de uma ordem aprovada / Exibir erro quando o servidor rejeitar a finalização",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Exibir erro quando a ordem deixa de estar disponível antes do início",
+      "state": "passed"
+    },
+    {
+      "title": "Iniciar a execução de uma ordem aprovada / Exibir erro quando a ordem já foi iniciada antes da confirmação",
+      "state": "passed"
+    }
+  ]
+}

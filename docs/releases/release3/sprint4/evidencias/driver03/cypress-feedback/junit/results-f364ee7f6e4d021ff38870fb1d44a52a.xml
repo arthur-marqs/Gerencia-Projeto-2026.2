@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="54.738" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-09T19:52:43" tests="0" file="cypress\e2e\finalizar-ordem.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Finalizar a execução de uma ordem aprovada" timestamp="2026-12-09T19:52:43" tests="1" time="54.705" failures="0">
+    <testcase name="Finalizar a execução de uma ordem aprovada Exibir erro quando o servidor rejeitar a finalização" time="54.618" classname="Exibir erro quando o servidor rejeitar a finalização">
+    </testcase>
+  </testsuite>
+</testsuites>

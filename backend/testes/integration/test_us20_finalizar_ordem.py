@@ -108,7 +108,7 @@ def test_nao_finaliza_ordem_fora_de_execucao_e_preserva_dados(
 
     assert resposta.status_code == 409
     assert resposta.json()["detail"] == (
-        "A ordem nao esta em execucao e nao pode ser finalizada."
+        "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
     )
 
     atual = _consultar_ordem(state, ordem_id)
@@ -182,7 +182,7 @@ def test_duas_requisicoes_simultaneas_finalizam_ordem_uma_unica_vez(
     assert dados["concluido_em"] is not None
 
     assert conflito.json()["detail"] == (
-        "A ordem nao esta em execucao e nao pode ser finalizada."
+        "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
     )
 
     ordem = _consultar_ordem(state, ordem_id)

@@ -448,7 +448,7 @@ def iniciar_ordem_producao(
         ):
             raise HTTPException(
                 status_code=409,
-                detail="A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.",
+                detail="A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente.",
             )
 
         raise HTTPException(
@@ -508,7 +508,7 @@ def finalizar_ordem_producao(
 
         raise HTTPException(
             status_code=409,
-            detail="A ordem nao esta em execucao e nao pode ser finalizada.",
+            detail="A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente.",
         )
 
     except SQLAlchemyError as erro:
