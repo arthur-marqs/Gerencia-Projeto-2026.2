@@ -158,7 +158,7 @@ def test_impede_reinicio_e_preserva_dados_de_execucao(
 
     assert resposta.status_code == 409
     assert resposta.json()['detail'] == (
-        'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.'
+        'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente.'
     )
 
     with state.engine.connect() as db:
@@ -219,7 +219,7 @@ def test_duas_requisicoes_simultaneas_iniciam_ordem_uma_unica_vez(
     assert dados["status"] == "EM_EXECUCAO"
     assert dados["iniciado_em"] is not None
     assert conflito.json()["detail"] == (
-        "A ordem j\u00e1 foi iniciada ou conclu\u00edda e n\u00e3o pode ser iniciada novamente."
+        "A ordem j\u00e1 foi iniciada ou conclu\u00edda e n\u00e3o pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
     )
 
     instante_original = datetime.fromisoformat(

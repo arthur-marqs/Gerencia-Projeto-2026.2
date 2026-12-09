@@ -1,0 +1,1494 @@
+[
+  {
+    "operacao": "iniciar",
+    "rodada": 1,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:03.075478-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "e8dff98c-fc0e-486e-84d1-8c576fbc3840",
+          "codigo": "DRIVER03-001",
+          "produto_id": "c026c9fa-903a-408b-a081-444199720fa8",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:03.075478-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:02.468132-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 1,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:04.464456-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "c54c2fe8-7246-48f6-bb9c-2a427b482a06": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:04.490524-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:04.464456-03:00",
+        "concluido_em": "2026-12-09 17:51:04.549611-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "c54c2fe8-7246-48f6-bb9c-2a427b482a06": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:04.490524-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "3cd5bd82-46c0-4787-84c0-5092ccf795fb",
+          "codigo": "DRIVER03-001",
+          "produto_id": "9d7f86a7-ca5d-4fa6-919d-54544f1f5632",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:04.464456-03:00",
+          "concluido_em": "2026-12-09T17:51:04.549611-03:00",
+          "criado_em": "2026-12-09T17:51:04.067048-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 1,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:05.950429-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "2777d6df-908d-46b4-9f0f-3ab9b6530a18": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:05.973105-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:05.950429-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "2777d6df-908d-46b4-9f0f-3ab9b6530a18": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:05.973105-03:00"
+        },
+        "b5f348db-9082-4d29-b105-05b2d404b6c4": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:06.018489-03:00"
+        },
+        "152edb2f-5472-40bd-836e-ce8b79f22a98": {
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09 17:51:06.019426-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "b5f348db-9082-4d29-b105-05b2d404b6c4",
+          "ordem_id": "5f6b38b6-3dde-4769-9591-fbb0586a83a2",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:06.018489-03:00"
+        }
+      },
+      {
+        "operador": "B",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "152edb2f-5472-40bd-836e-ce8b79f22a98",
+          "ordem_id": "5f6b38b6-3dde-4769-9591-fbb0586a83a2",
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09T17:51:06.019426-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 1,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:07.031607-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {
+        "24973773-9af8-460e-8478-a49920950c5a": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:07.053195-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:07.031607-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "120.375",
+        "versao_tempo_real": 1
+      },
+      {
+        "24973773-9af8-460e-8478-a49920950c5a": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:07.053195-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 409,
+        "corpo": {
+          "detail": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operador": "B",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "1605c67e-354f-49ad-a126-3770886a5cb4",
+          "codigo": "DRIVER03-001",
+          "produto_id": "94dfd7c9-d499-47a1-b4cb-6eb7c64fd080",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "120.375",
+          "versao_tempo_real": 1,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:07.031607-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:06.656161-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "iniciar",
+    "rodada": 2,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:08.136512-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "533de673-aaa3-480e-8389-dfad50ac76e3",
+          "codigo": "DRIVER03-001",
+          "produto_id": "a9aee181-1cfa-4f0f-a8f4-46d9366abe70",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:08.136512-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:07.733041-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 2,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:09.180001-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "09d766ed-c1b6-46b2-bc4b-ac5d63174842": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:09.201477-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:09.180001-03:00",
+        "concluido_em": "2026-12-09 17:51:09.245391-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "09d766ed-c1b6-46b2-bc4b-ac5d63174842": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:09.201477-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operador": "B",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "4a0d6773-5235-4642-84e4-cedb8542aaf0",
+          "codigo": "DRIVER03-001",
+          "produto_id": "c820b6ff-6240-4e55-8ad6-f890a43511a7",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:09.180001-03:00",
+          "concluido_em": "2026-12-09T17:51:09.245391-03:00",
+          "criado_em": "2026-12-09T17:51:08.789551-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 2,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:10.270003-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "ff735074-cbbf-4a66-9757-f67051ccbf96": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:10.292493-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:10.270003-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "ff735074-cbbf-4a66-9757-f67051ccbf96": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:10.292493-03:00"
+        },
+        "4ae9dcdd-5690-4f7f-948e-317b2dfa3c68": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:10.338277-03:00"
+        },
+        "6b0637b2-585c-4c64-8d74-7dfbc4fa8675": {
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09 17:51:10.339110-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "4ae9dcdd-5690-4f7f-948e-317b2dfa3c68",
+          "ordem_id": "543d2180-055c-463c-937d-82f0f7f703d5",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:10.338277-03:00"
+        }
+      },
+      {
+        "operador": "B",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "6b0637b2-585c-4c64-8d74-7dfbc4fa8675",
+          "ordem_id": "543d2180-055c-463c-937d-82f0f7f703d5",
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09T17:51:10.339110-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 2,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:11.366184-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "47e8d05b-ca90-4863-ad63-ff4d6f988ba7": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:11.387515-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:11.366184-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "100.125",
+        "versao_tempo_real": 2
+      },
+      {
+        "47e8d05b-ca90-4863-ad63-ff4d6f988ba7": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:11.387515-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "48963833-9759-45b4-bf6f-94ca8090bd01",
+          "codigo": "DRIVER03-001",
+          "produto_id": "841af2fa-1352-4d0e-813a-05746ce008ba",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "100.125",
+          "versao_tempo_real": 2,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:11.366184-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:10.995884-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "iniciar",
+    "rodada": 3,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:12.452289-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "3f291d96-bfa7-46b1-b20f-171cf27e261b",
+          "codigo": "DRIVER03-001",
+          "produto_id": "cb12b919-b23c-4b37-8cc8-a10c6578d8dd",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:12.452289-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:12.063775-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 3,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:13.483443-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "70da2e31-fbcc-455c-b286-bd9b9ef79d8b": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:13.505224-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:13.483443-03:00",
+        "concluido_em": "2026-12-09 17:51:13.548893-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "70da2e31-fbcc-455c-b286-bd9b9ef79d8b": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:13.505224-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "8a56dc3c-d2d6-4d94-a0fb-720f5e98acab",
+          "codigo": "DRIVER03-001",
+          "produto_id": "48898c15-9ba4-47b6-97ac-8d7bf65ef468",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:13.483443-03:00",
+          "concluido_em": "2026-12-09T17:51:13.548893-03:00",
+          "criado_em": "2026-12-09T17:51:13.099262-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 3,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:14.589164-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "1b9546af-1967-4069-81fb-abe7d702b319": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:14.609627-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:14.589164-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "1b9546af-1967-4069-81fb-abe7d702b319": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:14.609627-03:00"
+        },
+        "ba250f2a-1414-4fc9-adc2-733bf0831b5b": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:14.653481-03:00"
+        },
+        "ed8d509f-ec84-4acf-96c4-be918afd5b90": {
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09 17:51:14.652744-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "ba250f2a-1414-4fc9-adc2-733bf0831b5b",
+          "ordem_id": "a569a395-7f7d-4f89-b694-4ff740b388bd",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:14.653481-03:00"
+        }
+      },
+      {
+        "operador": "B",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "ed8d509f-ec84-4acf-96c4-be918afd5b90",
+          "ordem_id": "a569a395-7f7d-4f89-b694-4ff740b388bd",
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09T17:51:14.652744-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 3,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:15.726847-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {
+        "54bb2b87-8079-4eaf-acd5-469de0556d03": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:15.748474-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:15.726847-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "100.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "54bb2b87-8079-4eaf-acd5-469de0556d03": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:15.748474-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "cead9049-ba39-4a9a-92b8-43e8a933968b",
+          "codigo": "DRIVER03-001",
+          "produto_id": "9ce103a8-d725-4766-ac76-4219be98ea82",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "100.125",
+          "versao_tempo_real": 1,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:15.726847-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:15.340727-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "iniciar",
+    "rodada": 4,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:16.820792-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "f612d577-30f0-47c3-89a0-fdea47ff9a1a",
+          "codigo": "DRIVER03-001",
+          "produto_id": "29e57ae8-7beb-4ec5-b05e-9e9c4d9dfd91",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:16.820792-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:16.427714-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 4,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:17.838740-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "a6348e3f-7e8e-4569-97f2-43f108d783aa": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:17.858800-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:17.838740-03:00",
+        "concluido_em": "2026-12-09 17:51:17.905397-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "a6348e3f-7e8e-4569-97f2-43f108d783aa": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:17.858800-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "866c954d-6fbc-40b4-a0a9-137988fa0300",
+          "codigo": "DRIVER03-001",
+          "produto_id": "31ab5f90-7db0-453f-af44-f226e993947c",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:17.838740-03:00",
+          "concluido_em": "2026-12-09T17:51:17.905397-03:00",
+          "criado_em": "2026-12-09T17:51:17.462434-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 4,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:18.922353-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "821c212d-45a7-4684-ad85-e5c262baf56b": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:18.945788-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:18.922353-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "821c212d-45a7-4684-ad85-e5c262baf56b": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:18.945788-03:00"
+        },
+        "6f173f34-35be-4725-afca-6231daa8240b": {
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09 17:51:18.989210-03:00"
+        },
+        "b50d5c8e-7b64-4558-b28f-f4cb31241cef": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:18.990065-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "b50d5c8e-7b64-4558-b28f-f4cb31241cef",
+          "ordem_id": "1a8cb336-b988-4c49-91a2-5a1463d1ed1a",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:18.990065-03:00"
+        }
+      },
+      {
+        "operador": "B",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "6f173f34-35be-4725-afca-6231daa8240b",
+          "ordem_id": "1a8cb336-b988-4c49-91a2-5a1463d1ed1a",
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09T17:51:18.989210-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 4,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:20.055160-03:00",
+        "concluido_em": "2026-12-09 17:51:20.109114-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "3f80a0d3-6a10-4273-bca4-35dfe97027f3": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:20.076398-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:20.055160-03:00",
+        "concluido_em": "2026-12-09 17:51:20.109114-03:00",
+        "tempo_real_execucao_minutos": "100.125",
+        "versao_tempo_real": 2
+      },
+      {
+        "3f80a0d3-6a10-4273-bca4-35dfe97027f3": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:20.076398-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "b80c4f6f-b536-48e4-806e-1a0a6a7b30b4",
+          "codigo": "DRIVER03-001",
+          "produto_id": "98c109e9-9c79-40d3-a72d-b4668e2867f8",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "100.125",
+          "versao_tempo_real": 2,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:20.055160-03:00",
+          "concluido_em": "2026-12-09T17:51:20.109114-03:00",
+          "criado_em": "2026-12-09T17:51:19.626961-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      },
+      {
+        "operador": "B",
+        "http": 409,
+        "corpo": {
+          "detail": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente."
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "iniciar",
+    "rodada": 5,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:21.188333-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operador": "B",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "d717b21a-2d6a-459a-949e-ff59770cb308",
+          "codigo": "DRIVER03-001",
+          "produto_id": "cbeaffd6-7161-4ca4-9c65-d978dac1cee7",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:21.188333-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:20.785575-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 5,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:22.907743-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "9ab6771f-56df-4c5f-96fd-b55cbf010ba5": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:22.939780-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:22.907743-03:00",
+        "concluido_em": "2026-12-09 17:51:23.013124-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "9ab6771f-56df-4c5f-96fd-b55cbf010ba5": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:22.939780-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem nao esta em execucao e nao pode ser finalizada. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operador": "B",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "5c4082b2-1b41-4853-bfac-55c97e281756",
+          "codigo": "DRIVER03-001",
+          "produto_id": "5f34c07d-38ed-4e9f-ba99-a1b29fc8e30a",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:22.907743-03:00",
+          "concluido_em": "2026-12-09T17:51:23.013124-03:00",
+          "criado_em": "2026-12-09T17:51:22.087451-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 5,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:24.167304-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "ab6f1712-941b-4697-a570-7d4cf435c5e6": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:24.188656-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:24.167304-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "ab6f1712-941b-4697-a570-7d4cf435c5e6": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:24.188656-03:00"
+        },
+        "63abe2f5-fc69-4724-9642-00d5d79120d3": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:24.233538-03:00"
+        },
+        "9eaae899-a390-4b4f-a63a-0eac08106ee0": {
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09 17:51:24.232538-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "63abe2f5-fc69-4724-9642-00d5d79120d3",
+          "ordem_id": "4a5f96c7-9e09-40ca-a2ca-239b7950c1b5",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:24.233538-03:00"
+        }
+      },
+      {
+        "operador": "B",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "9eaae899-a390-4b4f-a63a-0eac08106ee0",
+          "ordem_id": "4a5f96c7-9e09-40ca-a2ca-239b7950c1b5",
+          "motivo": "Interrupção B",
+          "registrado_em": "2026-12-09T17:51:24.232538-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 5,
+    "concorrente": true,
+    "antes": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:25.365420-03:00",
+        "concluido_em": "2026-12-09 17:51:25.446286-03:00",
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {
+        "c7cad7f5-705b-49f1-9501-5e8fe7edd1a5": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:25.411589-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:25.365420-03:00",
+        "concluido_em": "2026-12-09 17:51:25.446286-03:00",
+        "tempo_real_execucao_minutos": "120.375",
+        "versao_tempo_real": 1
+      },
+      {
+        "c7cad7f5-705b-49f1-9501-5e8fe7edd1a5": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:25.411589-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 409,
+        "corpo": {
+          "detail": "O tempo real foi alterado. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operador": "B",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "3613aa11-5d11-47c7-9490-5bac7488d5fc",
+          "codigo": "DRIVER03-001",
+          "produto_id": "308054e6-057d-4975-ae3d-3e315d885095",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "120.375",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:25.365420-03:00",
+          "concluido_em": "2026-12-09T17:51:25.446286-03:00",
+          "criado_em": "2026-12-09T17:51:24.885986-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "iniciar",
+    "rodada": 0,
+    "concorrente": false,
+    "antes": [
+      {
+        "status": "PENDENTE",
+        "iniciado_em": null,
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:27.181287-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": null,
+        "versao_tempo_real": 0
+      },
+      {}
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "c7d8eb17-534c-4c5f-bf4a-88170901cccc",
+          "codigo": "DRIVER03-001",
+          "produto_id": "2bda2bc2-e52c-42ff-8e68-02c1d5d827c8",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": null,
+          "versao_tempo_real": 0,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:27.181287-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:26.668564-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "finalizar",
+    "rodada": 0,
+    "concorrente": false,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:28.294708-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "4ae5c58b-f67f-4336-be9a-93e4b769bb03": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:28.316119-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:28.294708-03:00",
+        "concluido_em": "2026-12-09 17:51:28.349547-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "4ae5c58b-f67f-4336-be9a-93e4b769bb03": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:28.316119-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "da1e6790-7b47-4fa4-9d9b-456578377bf2",
+          "codigo": "DRIVER03-001",
+          "produto_id": "c3ccc404-a495-48b5-a603-9ee88dafb76b",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:28.294708-03:00",
+          "concluido_em": "2026-12-09T17:51:28.349547-03:00",
+          "criado_em": "2026-12-09T17:51:27.913032-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "interrupcoes",
+    "rodada": 0,
+    "concorrente": false,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:29.394780-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "cd2b65df-ef9e-4c6a-87b2-8b6ba3628899": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:29.416806-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:29.394780-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "cd2b65df-ef9e-4c6a-87b2-8b6ba3628899": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:29.416806-03:00"
+        },
+        "ceed9afa-7d86-41c3-a724-c070499cd1d5": {
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09 17:51:29.452850-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 201,
+        "corpo": {
+          "id_interrupcao": "ceed9afa-7d86-41c3-a724-c070499cd1d5",
+          "ordem_id": "77a98ff1-c39d-427f-be2a-53de05d224d6",
+          "motivo": "Interrupção A",
+          "registrado_em": "2026-12-09T17:51:29.452850-03:00"
+        }
+      }
+    ]
+  },
+  {
+    "operacao": "tempo-real",
+    "rodada": 0,
+    "concorrente": false,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:30.485616-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "b19f042b-8157-415d-9cf6-7460c7a3fde3": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:30.507284-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:30.485616-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "100.125",
+        "versao_tempo_real": 2
+      },
+      {
+        "b19f042b-8157-415d-9cf6-7460c7a3fde3": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:30.507284-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operador": "A",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "3825df60-a6fb-42dc-afd1-dbcbe12c5152",
+          "codigo": "DRIVER03-001",
+          "produto_id": "be1c181d-0f09-4c61-b3d7-ec1b99334d06",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "100.125",
+          "versao_tempo_real": 2,
+          "status": "EM_EXECUCAO",
+          "iniciado_em": "2026-12-09T17:51:30.485616-03:00",
+          "concluido_em": null,
+          "criado_em": "2026-12-09T17:51:30.103099-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  },
+  {
+    "primeira_operacao": "finalizar",
+    "segunda_operacao": "interrupcoes",
+    "bloqueio_confirmado": true,
+    "antes": [
+      {
+        "status": "EM_EXECUCAO",
+        "iniciado_em": "2026-12-09 17:51:33.446271-03:00",
+        "concluido_em": null,
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "636d2873-c5c0-4162-be4b-0aa11412632c": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:33.492700-03:00"
+        }
+      }
+    ],
+    "depois": [
+      {
+        "status": "CONCLUIDA",
+        "iniciado_em": "2026-12-09 17:51:33.446271-03:00",
+        "concluido_em": "2026-12-09 17:51:33.563398-03:00",
+        "tempo_real_execucao_minutos": "90.125",
+        "versao_tempo_real": 1
+      },
+      {
+        "636d2873-c5c0-4162-be4b-0aa11412632c": {
+          "motivo": "Interrupção anterior",
+          "registrado_em": "2026-12-09 17:51:33.492700-03:00"
+        }
+      }
+    ],
+    "respostas": [
+      {
+        "operacao": "interrupcoes",
+        "http": 409,
+        "corpo": {
+          "detail": "A ordem de produção não está em execução. Atualize a consulta antes de tentar novamente."
+        }
+      },
+      {
+        "operacao": "finalizar",
+        "http": 200,
+        "corpo": {
+          "id_ordem": "a6084a4b-d43f-48a4-b5e7-0c862a79a6f1",
+          "codigo": "DRIVER03-001",
+          "produto_id": "61cd5d2d-9b74-4870-85c6-65957aa8c2d6",
+          "quantidade": "10.000",
+          "duracao_estimada_minutos": null,
+          "tempo_real_execucao_minutos": "90.125",
+          "versao_tempo_real": 1,
+          "status": "CONCLUIDA",
+          "iniciado_em": "2026-12-09T17:51:33.446271-03:00",
+          "concluido_em": "2026-12-09T17:51:33.563398-03:00",
+          "criado_em": "2026-12-09T17:51:32.903961-03:00",
+          "prazo": null,
+          "prioridade": null
+        }
+      }
+    ]
+  }
+]

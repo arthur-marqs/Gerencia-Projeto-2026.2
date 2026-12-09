@@ -1,6 +1,7 @@
-from datetime import datetime, timezone
+from datetime import datetime
 
 import pytest
+from sqlalchemy import text
 
 from testes.integration.test_us13_sequencia_sugerida import _login
 from testes.integration.test_us18_sequencia_aprovada import publicar
@@ -20,14 +21,17 @@ def test_registra_data_e_preserva_ordem_em_execucao(ordem_aprovada, seeded_auth)
     inicio = client.post(f"{rota}/iniciar")
     assert inicio.status_code == 200, inicio.text
 
-    antes = datetime.now(timezone.utc)
-    resposta = client.post(f"{rota}/interrupcoes", json={"motivo": "  Falta de material  "})
+    # Usa o mesmo relógio que gera registrado_em, sem comparar relógios de processos distintos.
+    with seeded_auth.state.engine.connect() as db:
+        antes = db.execute(text("SELECT clock_timestamp()")).scalar_one()
+        resposta = client.post(f"{rota}/interrupcoes", json={"motivo": "  Falta de material  "})
+        depois = db.execute(text("SELECT clock_timestamp()")).scalar_one()
 
     assert resposta.status_code == 201, resposta.text
     interrupcao = resposta.json()
     assert interrupcao["ordem_id"] == ordem_id
     assert interrupcao["motivo"] == "Falta de material"
-    assert antes <= datetime.fromisoformat(interrupcao["registrado_em"]) <= datetime.now(timezone.utc)
+    assert antes <= datetime.fromisoformat(interrupcao["registrado_em"]) <= depois
     assert client.get(f"{rota}/interrupcoes").json() == [interrupcao]
 
     state = seeded_auth.state
@@ -45,7 +49,7 @@ def test_bloqueia_registro_em_ordem_fora_de_execucao(ordem_aprovada, concluir):
     resposta = client.post(f"{rota}/interrupcoes", json={"motivo": "Falta de material"})
 
     assert resposta.status_code == 409
-    assert resposta.json()["detail"] == "A ordem de produção não está em execução."
+    assert resposta.json()["detail"] == "A ordem de produção não está em execução. Atualize a consulta antes de tentar novamente."
     assert client.get(f"{rota}/interrupcoes").json() == []
 
 

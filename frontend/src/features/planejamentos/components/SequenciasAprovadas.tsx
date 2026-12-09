@@ -135,7 +135,7 @@ function TempoRealOrdem({ ordem, onSalvando, onConcluir, onConflito, onCancelar 
 
 type Interrupcao = { id_interrupcao: string; motivo: string; registrado_em: string }
 
-function InterrupcoesOrdem({ ordem, onSalvando }: { ordem: Ordem; onSalvando: (valor: boolean) => void }) {
+function InterrupcoesOrdem({ ordem, onSalvando, onConflito }: { ordem: Ordem; onSalvando: (valor: boolean) => void; onConflito: (mensagem: string) => void }) {
   const [motivo, setMotivo] = useState('')
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState('')
@@ -163,6 +163,10 @@ function InterrupcoesOrdem({ ordem, onSalvando }: { ordem: Ordem; onSalvando: (v
       })
       if (!resposta.ok) {
         const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
+        if (resposta.status === 409) {
+          onConflito(typeof dados?.detail === 'string' ? dados.detail : 'A ordem foi alterada. Consulte a sequência atualizada.')
+          return
+        }
         throw new Error(typeof dados?.detail === 'string' ? dados.detail : 'Não foi possível registrar a interrupção.')
       }
       setMotivo('')
@@ -354,7 +358,7 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
         </article>
       </>}
       {modal && <FormDialog titulo={modal.tipo === 'detalhes' ? 'Detalhes da ordem' : modal.tipo === 'interrupcoes' ? 'Interrupções da ordem' : modal.tipo === 'tempo-real' ? (modal.ordem.tempo_real_execucao_minutos == null ? 'Registrar tempo real' : 'Editar tempo real') : 'Confirmar finalização'} descricao={modal.ordem.codigo_ordem} bloqueado={bloqueado} onClose={() => setModal(null)}>
-        {modal.tipo === 'tempo-real' ? <TempoRealOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} onCancelar={() => setModal(null)} onConcluir={() => { setModal(null); setRevisao(v => v + 1); notificar('success', 'Tempo real de execução salvo com sucesso.', 'tempo-real-sucesso') }} onConflito={mensagem => { setModal(null); setPaginaOrdens(1); setRevisao(v => v + 1); notificar('warning', mensagem, 'tempo-real-conflito') }} /> : modal.tipo === 'interrupcoes' ? <InterrupcoesOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} /> : modal.tipo === 'finalizar' ? <div className="space-y-4"><p className="text-sm text-slate-700">Confirma a conclusão da ordem {modal.ordem.codigo_ordem}? O sistema registrará o horário de término.</p><div className="flex justify-end gap-2"><button type="button" className={botao} onClick={() => setModal(null)}>Cancelar</button><button type="button" data-cy="confirmar-finalizacao" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => void executar(modal.ordem, 'finalizar')}>Confirmar finalização</button></div></div> :
+        {modal.tipo === 'tempo-real' ? <TempoRealOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} onCancelar={() => setModal(null)} onConcluir={() => { setModal(null); setRevisao(v => v + 1); notificar('success', 'Tempo real de execução salvo com sucesso.', 'tempo-real-sucesso') }} onConflito={mensagem => { setModal(null); setPaginaOrdens(1); setRevisao(v => v + 1); notificar('warning', mensagem, 'tempo-real-conflito') }} /> : modal.tipo === 'interrupcoes' ? <InterrupcoesOrdem ordem={modal.ordem} onSalvando={setSalvandoModal} onConflito={mensagem => { setModal(null); setPaginaOrdens(1); setRevisao(v => v + 1); notificar('warning', mensagem, 'interrupcao-conflito') }} /> : modal.tipo === 'finalizar' ? <div className="space-y-4"><p className="text-sm text-slate-700">Confirma a conclusão da ordem {modal.ordem.codigo_ordem}? O sistema registrará o horário de término.</p><div className="flex justify-end gap-2"><button type="button" className={botao} onClick={() => setModal(null)}>Cancelar</button><button type="button" data-cy="confirmar-finalizacao" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white" onClick={() => void executar(modal.ordem, 'finalizar')}>Confirmar finalização</button></div></div> :
           <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">{modal.ordem.codigo_produto} — {modal.ordem.nome_produto}</p><span className={`rounded-md px-2 py-1 text-xs font-medium ${statusCor[modal.ordem.status_ordem] ?? 'bg-slate-100 text-slate-700'}`}>{STATUS[modal.ordem.status_ordem] ?? modal.ordem.status_ordem}</span></div><dl className="grid grid-cols-2 gap-3 text-sm">{[
             ['Máquina', nomeMaquina(modal.ordem)], ['Quantidade', `${Number(modal.ordem.quantidade).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${modal.ordem.unidade}`], ['Prazo', prazoFormatado(modal.ordem.prazo)], ['Prioridade', modal.ordem.prioridade ?? 'Não definida'], ['Duração estimada', modal.ordem.duracao_estimada_minutos == null ? 'Não definida' : `${modal.ordem.duracao_estimada_minutos} min`], ['Tempo real de execução', tempoFormatado(modal.ordem.tempo_real_execucao_minutos)], ['Posição aprovada', `${modal.ordem.posicao}º`], ['Início registrado', dataHora(modal.ordem.iniciado_em)], ['Conclusão registrada', dataHora(modal.ordem.concluido_em)],
           ].map(([titulo, valor]) => <div key={titulo} className="rounded-lg border border-slate-200 bg-slate-50 p-3"><dt className="text-xs text-slate-500">{titulo}</dt><dd className="mt-1 break-words font-medium text-slate-800">{valor}</dd></div>)}</dl></div>}

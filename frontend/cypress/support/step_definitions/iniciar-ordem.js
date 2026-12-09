@@ -110,14 +110,14 @@ Then('a interface deve informar que a ordem não está disponível para execuç�
 When('o servidor rejeitar o início da terceira ordem porque ela já foi iniciada', () => {
   simularFalhaAoIniciarOrdem(
     'us19JaIniciada',
-    'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.',
+    'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente.',
   )
 })
 
 Then('a interface deve informar que a ordem já foi iniciada ou concluída', () => {
   cy.get('[role="alert"]')
     .should('be.visible')
-    .and('contain.text', 'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente.')
+    .and('contain.text', 'A ordem já foi iniciada ou concluída e não pode ser iniciada novamente. Atualize a consulta antes de tentar novamente.')
 })
 
 After({ tags: '@US19' }, ({ pickle }) => {
