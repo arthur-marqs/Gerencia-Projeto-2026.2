@@ -1,0 +1,7 @@
+{
+  "backend/app/api/routes/aprovacoes_planejamento.py": "911533d616fc33ef036c62631f224a8d3c393229648e0be73aa4b8e3bf54a245",
+  "backend/app/services/leitura_sequencia_aprovada.py": "06128927048587178112e30db8f521ff848176a1dca728ba1f0c45b45f0ff699",
+  "backend/app/schemas/aprovacao_planejamento.py": "51f07e342bab4bdaaba254352303b6626202d33950f11a4ea8c10c8c83d90454",
+  "backend/app/models/aprovacao_planejamento.py": "1544c804cf1a6d1287c04f559d6035223841678eff2d14b16d41b2e4523eb6fa",
+  "tests/performance/driver08/driver08.js": "0a2aa779021e0396b3c3e893c756909774eb7f4007153ec471afcbf553645b44"
+}

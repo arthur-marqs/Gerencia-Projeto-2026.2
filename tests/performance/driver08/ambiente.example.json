@@ -1,0 +1,18 @@
+{
+  "tipo_execucao": "homologacao",
+  "responsavel_execucao": "Preencher: QA",
+  "responsavel_roteiro": "Leonardo",
+  "servidor_api_postgresql": "Preencher: identificador e sistema operacional",
+  "vcpus_compartilhadas_api_postgresql": 2,
+  "ram_gb_compartilhada_api_postgresql": 4,
+  "como_limites_foram_aplicados": "Preencher: configuração da VM ou limites dos serviços",
+  "versao_python": "Preencher",
+  "versao_postgresql": "Preencher",
+  "comando_api_workers_pool": "Preencher: comando Uvicorn, workers e pool SQLAlchemy",
+  "gerador_fora_do_servidor": true,
+  "gerador_na_mesma_rede": true,
+  "maquina_gerador": "Preencher: SO, CPU, RAM e versão k6",
+  "sem_geracao_ou_replanejamento": true,
+  "outras_cargas": "Preencher",
+  "observacoes": "Preencher: rede, proxy/TLS e eventuais desvios do cenário"
+}

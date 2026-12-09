@@ -14,6 +14,7 @@ from app.models.planejamento import Planejamento
 from app.models.produto_maquina import produto_maquina
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
 from app.models.usuario import Usuario
+from app.services.leitura_sequencia_aprovada import consultar_pagina
 from app.services.maquinas_planejamento import ordens_com_maquina_invalida
 from app.services.vinculos_planejamento import sugestao_vigente
 from app.schemas.aprovacao_planejamento import (
@@ -220,33 +221,9 @@ def consultar_sequencia_aprovada(
     db: Session = Depends(get_db),
     _usuario: Usuario = Depends(require_profiles("PLANEJADOR", "OPERADOR")),
 ):
-    if db.get(AprovacaoPlanejamento, aprovacao_id) is None:
-        raise HTTPException(404, "Planejamento aprovado não encontrado.")
-    if sem_maquina and maquina_id is not None:
-        raise HTTPException(422, "Informe uma máquina ou selecione sem máquina.")
-    filtros = [ItemAprovacaoPlanejamento.aprovacao_id == aprovacao_id]
-    if status_ordem is not None:
-        filtros.append(OrdemProducao.status == status_ordem)
-    if sem_maquina:
-        filtros.append(ItemAprovacaoPlanejamento.maquina_id.is_(None))
-    elif maquina_id is not None:
-        filtros.append(ItemAprovacaoPlanejamento.maquina_id == maquina_id)
-    contagem = select(func.count()).select_from(ItemAprovacaoPlanejamento)
-    consulta = select(ItemAprovacaoPlanejamento)
-    if status_ordem is not None:
-        contagem = contagem.join(ItemAprovacaoPlanejamento.ordem)
-        consulta = consulta.join(ItemAprovacaoPlanejamento.ordem)
-    total = db.scalar(contagem.where(*filtros))
-    itens = db.scalars(
-        consulta
-        .options(joinedload(ItemAprovacaoPlanejamento.ordem).joinedload(OrdemProducao.produto),
-                 joinedload(ItemAprovacaoPlanejamento.maquina))
-        .where(*filtros).order_by(ItemAprovacaoPlanejamento.posicao)
-        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
-    ).all()
-    return PaginaSequenciaAprovadaResponse(
-        id_aprovacao=aprovacao_id, pagina=pagina, tamanho_pagina=tamanho_pagina, total=total,
-        total_paginas=(total + tamanho_pagina - 1) // tamanho_pagina, itens=itens,
+    return consultar_pagina(
+        db, aprovacao_id, pagina, tamanho_pagina,
+        status_ordem=status_ordem, maquina_id=maquina_id, sem_maquina=sem_maquina,
     )
 
 

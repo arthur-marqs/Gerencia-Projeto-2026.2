@@ -1,0 +1,371 @@
+{
+  "driver": "Driver08",
+  "atendeu_thresholds": true,
+  "aquecimento_segundos": 60,
+  "medicao_segundos": 300,
+  "usuarios_simultaneos": 30,
+  "pausa_segundos": 1,
+  "timeout_segundos": 10,
+  "tamanho_pagina": 50,
+  "massa_criada_em": "2026-12-09T17:00:33.104971+00:00",
+  "duracao_total_ms": 476916.1071,
+  "resultados": {
+    "carga": {
+      "solicitacoes": 8867,
+      "consultas_validas": 8867,
+      "p95_ms": 41,
+      "p99_ms": 69,
+      "erros_tecnicos_taxa": 0,
+      "respostas_incorretas_taxa": 0
+    },
+    "ausencia": {
+      "solicitacoes": 100,
+      "consultas_validas": 100,
+      "p95_ms": 8,
+      "p99_ms": 8,
+      "erros_tecnicos_taxa": 0,
+      "respostas_incorretas_taxa": 0
+    }
+  },
+  "prolongar_medicao": false,
+  "k6": {
+    "options": {
+      "summaryTrendStats": [
+        "count",
+        "avg",
+        "med",
+        "p(95)",
+        "p(99)",
+        "max"
+      ],
+      "summaryTimeUnit": "",
+      "noColor": true
+    },
+    "state": {
+      "isStdErrTTY": false,
+      "testRunDurationMs": 476916.1071,
+      "isStdOutTTY": false
+    },
+    "metrics": {
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 22.614040162284972,
+          "count": 10785
+        }
+      },
+      "http_req_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 41.46091999999999,
+          "p(99)": 76.92895599999993,
+          "max": 164.6535,
+          "count": 10785,
+          "avg": 14.347131599443683,
+          "med": 10.3705
+        }
+      },
+      "http_req_receiving": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 8.167612,
+          "max": 27.8469,
+          "count": 10785,
+          "avg": 1.2270808901251742,
+          "med": 0.5248,
+          "p(95)": 4.870679999999994
+        }
+      },
+      "driver08_ausencia_validas": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 100,
+          "rate": 0.20968048365586436
+        },
+        "thresholds": {
+          "count==100": {
+            "ok": true
+          }
+        }
+      },
+      "driver08_carga_erros_tecnicos": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 8867
+        },
+        "thresholds": {
+          "rate<=0.01": {
+            "ok": true
+          }
+        }
+      },
+      "driver08_carga_solicitacoes": {
+        "values": {
+          "count": 8867,
+          "rate": 18.592368485765494
+        },
+        "thresholds": {
+          "count>=1000": {
+            "ok": true
+          }
+        },
+        "type": "counter",
+        "contains": "default"
+      },
+      "http_req_failed": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 10785
+        }
+      },
+      "data_sent": {
+        "contains": "data",
+        "values": {
+          "count": 2579891,
+          "rate": 5409.527926594115
+        },
+        "type": "counter"
+      },
+      "iterations": {
+        "values": {
+          "rate": 22.551136017188213,
+          "count": 10755
+        },
+        "type": "counter",
+        "contains": "default"
+      },
+      "http_req_blocked": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 1.042,
+          "count": 10785,
+          "avg": 0.0024246917014371814,
+          "med": 0
+        }
+      },
+      "driver08_carga_validas": {
+        "thresholds": {
+          "count>=1000": {
+            "ok": true
+          }
+        },
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 8867,
+          "rate": 18.592368485765494
+        }
+      },
+      "data_received": {
+        "values": {
+          "count": 108267283,
+          "rate": 227015.36263546342
+        },
+        "type": "counter",
+        "contains": "data"
+      },
+      "http_req_tls_handshaking": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "med": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0,
+          "count": 10785
+        }
+      },
+      "vus": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 1,
+          "min": 0,
+          "max": 30
+        }
+      },
+      "http_req_duration{expected_response:true}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 10785,
+          "avg": 14.347131599443683,
+          "med": 10.3705,
+          "p(95)": 41.46091999999999,
+          "p(99)": 76.92895599999993,
+          "max": 164.6535
+        }
+      },
+      "driver08_ausencia_erros_tecnicos": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "fails": 100,
+          "rate": 0,
+          "passes": 0
+        },
+        "thresholds": {
+          "rate==0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 40.287499999999994,
+          "p(99)": 76.14968799999998,
+          "max": 162.9265,
+          "count": 10785,
+          "avg": 13.116657348168731,
+          "med": 9.2541
+        }
+      },
+      "http_req_connecting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 10785,
+          "avg": 0.0015836254056560038,
+          "med": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 1.042
+        }
+      },
+      "http_req_sending": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0.7173,
+          "count": 10785,
+          "avg": 0.0033933611497450164,
+          "med": 0
+        }
+      },
+      "iteration_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 10755,
+          "avg": 1015.3392842677848,
+          "med": 1011.3122,
+          "p(95)": 1042.38807,
+          "p(99)": 1077.8590919999997,
+          "max": 1165.0052
+        }
+      },
+      "driver08_carga_ms": {
+        "thresholds": {
+          "p(95)<=2000": {
+            "ok": true
+          },
+          "p(99)<=3000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 11,
+          "p(95)": 41,
+          "p(99)": 69,
+          "max": 162,
+          "count": 8867,
+          "avg": 14.283184842675087
+        }
+      },
+      "driver08_ausencia_solicitacoes": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 100,
+          "rate": 0.20968048365586436
+        },
+        "thresholds": {
+          "count==100": {
+            "ok": true
+          }
+        }
+      },
+      "driver08_ausencia_respostas_incorretas": {
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 100
+        },
+        "thresholds": {
+          "rate==0": {
+            "ok": true
+          }
+        },
+        "type": "rate"
+      },
+      "driver08_ausencia_ms": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "count": 100,
+          "avg": 5.13,
+          "med": 6,
+          "p(95)": 8,
+          "p(99)": 8,
+          "max": 8
+        },
+        "thresholds": {
+          "p(95)<=2000": {
+            "ok": true
+          }
+        }
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 30,
+          "min": 30,
+          "max": 30
+        }
+      },
+      "driver08_carga_respostas_incorretas": {
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 8867
+        },
+        "thresholds": {
+          "rate==0": {
+            "ok": true
+          }
+        },
+        "type": "rate",
+        "contains": "default"
+      }
+    },
+    "root_group": {
+      "name": "",
+      "path": "",
+      "id": "d41d8cd98f00b204e9800998ecf8427e",
+      "groups": [],
+      "checks": []
+    }
+  }
+}

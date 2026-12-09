@@ -1,0 +1,60 @@
+{
+  "inicio": "2026-12-09T14:02:30-03:00",
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "api": "http://127.0.0.1:8018",
+  "commit": "3d787b57c3190f6dd8ef3b3a0d86138b87c78064",
+  "alteracoes_locais": [
+    " M backend/README.md",
+    " M backend/app/api/routes/aprovacoes_planejamento.py",
+    " M tests/performance/README.md",
+    "?? backend/app/services/leitura_sequencia_aprovada.py",
+    "?? backend/testes/integration/drivers/test_driver08_consulta_aprovada.py",
+    "?? tests/performance/driver08/"
+  ],
+  "ambiente": {
+    "tipo_execucao": "verificacao local, sem certificacao de homologacao",
+    "servidor_api_postgresql": "Windows-10-10.0.26300-SP0",
+    "vcpus_host": 24,
+    "limite_compartilhado_2vcpus_4gb": false,
+    "gerador_fora_do_servidor": false,
+    "gerador_na_mesma_rede": "loopback",
+    "sem_geracao_ou_replanejamento": true,
+    "comando_api_workers_pool": "uvicorn app.main:app --host 127.0.0.1 --port 8018 --no-access-log; 1 worker; pool padrao SQLAlchemy 5+10",
+    "postgresql": "18, cluster exclusivo, porta 55418, shared_buffers 128 MB, max_connections 100",
+    "observacoes": "API, PostgreSQL e k6 na mesma maquina Windows; sem limites de CPU/RAM. Nao valida o ambiente de aceite."
+  },
+  "tentativas": [
+    {
+      "inicio": "2026-12-09T14:02:30-03:00",
+      "medicao_segundos": 300,
+      "comando": [
+        ".tmp/driver08/k6/k6-v2.4.0-windows-amd64/k6.exe",
+        "run",
+        "--out",
+        "json=C:\\Users\\Leona\\Documents\\GitHub\\Gerencia-Projeto-2026.2\\.tmp\\driver08\\execucao-local\\medicao-300s\\amostras.json",
+        "C:\\Users\\Leona\\Documents\\GitHub\\Gerencia-Projeto-2026.2\\.tmp\\driver08\\execucao-local\\roteiro.js"
+      ],
+      "fim": "2026-12-09T14:10:27-03:00",
+      "codigo_saida": 0,
+      "resultados": {
+        "carga": {
+          "solicitacoes": 8867,
+          "consultas_validas": 8867,
+          "p95_ms": 41,
+          "p99_ms": 69,
+          "erros_tecnicos_taxa": 0,
+          "respostas_incorretas_taxa": 0
+        },
+        "ausencia": {
+          "solicitacoes": 100,
+          "consultas_validas": 100,
+          "p95_ms": 8,
+          "p99_ms": 8,
+          "erros_tecnicos_taxa": 0,
+          "respostas_incorretas_taxa": 0
+        }
+      }
+    }
+  ],
+  "fim": "2026-12-09T14:10:27-03:00"
+}
