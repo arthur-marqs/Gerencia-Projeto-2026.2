@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="20.119" tests="1" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-16T18:59:37" tests="0" file="cypress\e2e\produtos.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Cadastrar produtos" timestamp="2026-12-16T18:59:37" tests="1" time="20.088" failures="0">
+    <testcase name="Cadastrar produtos Impedir cadastro de produto com código duplicado" time="19.986" classname="Impedir cadastro de produto com código duplicado">
+    </testcase>
+  </testsuite>
+</testsuites>
