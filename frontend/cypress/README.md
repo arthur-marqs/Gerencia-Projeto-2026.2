@@ -433,6 +433,23 @@ a consulta de identidade. HTTP 200 restaura a navegação com a sessão existent
 e HTTP 401 exibe o formulário de login. Os cenários do Driver06 verificam
 também a remoção da área autenticada quando uma operação protegida retorna 401.
 
+## Histórico da Produção (SC-41-US24)
+
+Com a API e o frontend em execução, configure `E2E_DATABASE_URL` para o mesmo
+banco descartável da API, terminado em `_e2e_test`, e `E2E_PYTHON` para o Python
+do ambiente do backend. Execute na pasta `frontend`:
+
+```powershell
+npm run test:e2e -- --tags '@US24' --suite us24
+```
+
+Os 12 cenários de `historico-producao.feature` cobrem a listagem de concluídas,
+detalhes com interrupções e tempo real persistidos, busca e limpeza, ausência de
+resultados, campos indisponíveis, histórico vazio, acesso do Operador, recuperação
+de falhas na consulta e telas de 360, 768 e 1440 pixels. Os dados usam a fixture
+`programacao`; o cenário de execução registra a interrupção, o tempo e a conclusão
+pela API real. Apenas os cenários de erro simulam respostas HTTP 503.
+
 ## Referências de configuração
 
 - [Preprocessor Cucumber — configuração oficial](https://github.com/badeball/cypress-cucumber-preprocessor/blob/master/docs/quick-start.md).
