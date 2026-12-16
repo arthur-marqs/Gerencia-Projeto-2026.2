@@ -1,4 +1,4 @@
-export type Pagina = 'dashboard' | 'produtos' | 'familias' | 'maquinas' | 'ordens' | 'tempos-setup' | 'matriz-setup' | 'planejamentos' | 'execucao' | 'usuarios' | 'ajuda'
+export type Pagina = 'dashboard' | 'produtos' | 'familias' | 'maquinas' | 'ordens' | 'tempos-setup' | 'matriz-setup' | 'planejamentos' | 'execucao' | 'historico' | 'usuarios' | 'ajuda'
 
 type Item = { pagina: Pagina; titulo: string; descricao: string; icone: string; seletor?: string }
 type Grupo = { titulo: string; itens: Item[] }
@@ -16,6 +16,7 @@ export function gruposNavegacao(perfis: string[]): Grupo[] {
       { pagina: 'planejamentos', titulo: 'Planejamento da produção', descricao: 'Organize as ordens, gere sugestões e compare sequências.', icone: 'planning', seletor: 'menu-planejamentos' },
     ] as Item[] : []),
     { pagina: 'execucao', titulo: 'Execução da produção', descricao: planejador && !operador ? 'Acompanhe as programações aprovadas.' : 'Consulte a programação aprovada e execute as ordens conforme suas permissões.', icone: 'play', seletor: 'menu-execucao' },
+    ...(planejador ? [{ pagina: 'historico', titulo: 'Histórico da Produção', descricao: 'Consulte as ordens concluídas e os registros de fabricação.', icone: 'clock', seletor: 'menu-historico' }] as Item[] : []),
   ] })
   if (planejador) grupos.push({ titulo: 'Cadastros', itens: [
     { pagina: 'maquinas', titulo: 'Máquinas', descricao: 'Gerencie os recursos de fabricação.', icone: 'machine', seletor: 'menu-maquinas' },
