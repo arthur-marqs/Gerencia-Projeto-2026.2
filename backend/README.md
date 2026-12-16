@@ -649,6 +649,36 @@ Na medição realizada em 10/11/2026, foram aprovados 149 testes de integração
 Os arquivos `.coverage` e a pasta `htmlcov/` são gerados localmente e não devem ser enviados ao repositório.
 
 
+## Histórico da Produção (SC-41-US24)
+
+O menu **Histórico da Produção**, exclusivo do perfil `PLANEJADOR`, permite
+consultar ordens com status `CONCLUIDA`, buscar pelo código e abrir os detalhes
+de execução e interrupções. A consulta não altera os registros.
+
+- `GET /api/historico-producao`: recebe `codigo` (busca parcial, sem diferenciar
+  maiúsculas), `pagina` (padrão 1) e `tamanho_pagina` (padrão 20, máximo 100).
+  Retorna `itens`, `total`, `total_paginas`, `pagina` e `tamanho_pagina`.
+- `GET /api/historico-producao/{id_ordem}`: retorna os mesmos campos da ordem
+  e as `interrupcoes`, ordenadas pela data do registro. Ordens não concluídas
+  ou inexistentes retornam 404.
+
+A máquina corresponde ao registro da programação aprovada. Ordens legadas sem
+esse vínculo continuam disponíveis com máquina nula. O tempo real corresponde
+ao valor registrado pelo Operador na US22; a consulta não calcula esse valor
+pela diferença entre início e conclusão. Campos ausentes permanecem nulos na
+API e são identificados na interface como indisponíveis ou ainda não registrados.
+Não há migration adicional.
+
+Com `TEST_DATABASE_URL` configurada para um PostgreSQL exclusivo terminado
+em `_test`, execute na pasta `backend`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest testes/integration/test_us24_historico_producao.py -q
+```
+
+Os testes cobrem registros reais das US19–US22, busca, paginação, ausência de
+dados, ordens legadas, acesso, validação dos parâmetros e preservação dos dados.
+
 ## Desenvolvimento em equipe
 
 Cada colega deve:
