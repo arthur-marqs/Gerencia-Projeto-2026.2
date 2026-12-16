@@ -47,6 +47,7 @@ export default function ProdutosPage() {
   const [alvo, setAlvo] = useState<Produto | null>(null)
   const [campos, setCampos] = useState<Campos>(inicial)
   const [familyId, setFamilyId] = useState('')
+  const [familiasPendentes, setFamiliasPendentes] = useState<Partial<Record<string, string>>>({})
   const [ids, setIds] = useState<string[]>([])
   const [erros, setErros] = useState<Partial<Campos>>({})
   const [erroForm, setErroForm] = useState('')
@@ -55,7 +56,22 @@ export default function ProdutosPage() {
   const [filtroFamilia, setFiltroFamilia] = useState('all')
   const load = useCallback(async () => {
     setLoading(true); setErroLista('')
-    try { const [p, f, m] = await carregarDados(); setProdutos(p); setFamilias(f); setMaquinas(m) }
+    try {
+      const [p, f, m] = await carregarDados()
+      setProdutos(p); setFamilias(f); setMaquinas(m)
+      setFamiliasPendentes(pendentes => {
+        const restantes = { ...pendentes }
+        for (const produtoId of Object.keys(restantes)) {
+          const produto = p.find(item => item.id_produto === produtoId)
+          const familiaId = restantes[produtoId]
+          if (!produto || familiaId === (produto.family_id ?? '') ||
+              (familiaId && !f.some(familia => familia.id === familiaId && familia.is_active))) {
+            delete restantes[produtoId]
+          }
+        }
+        return restantes
+      })
+    }
     catch (cause) { setErroLista(mensagem(cause)) }
     finally { setLoading(false) }
   }, [])
@@ -88,17 +104,43 @@ export default function ProdutosPage() {
     try {
       const payload = { codigo: campos.codigo.trim(), nome: campos.nome.trim(), unidade: campos.unidade.trim(), family_id: familyId || null, maquinas_ids: ids }
       await json<Produto>(await apiFetch(alvo ? `${API}/${alvo.id_produto}` : API, { method: alvo ? 'PUT' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }))
+      if (alvo && familyId !== (alvo.family_id ?? '')) {
+        setFamiliasPendentes(pendentes => {
+          const restantes = { ...pendentes }
+          delete restantes[alvo.id_produto]
+          return restantes
+        })
+      }
       setModo(null); setBusca(''); setFiltro('all'); setFiltroFamilia('all')
       notificar('success', alvo ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.', 'produto-sucesso')
       await load()
     } catch (cause) { setErroForm(mensagem(cause)) }
     finally { setSaving(false) }
   }
+  function familiaSelecionada(p: Produto) {
+    return familiasPendentes[p.id_produto] ?? p.family_id ?? ''
+  }
+  function selecionarFamilia(p: Produto, id: string) {
+    setFamiliasPendentes(pendentes => ({ ...pendentes, [p.id_produto]: id }))
+  }
+  function confirmarAssociacao(p: Produto) {
+    const id = familiaSelecionada(p)
+    if (!id) {
+      notificar('error', 'Selecione uma família para associar ao produto.', 'produto-associacao-erro')
+      return
+    }
+    void associar(p, id)
+  }
   async function associar(p: Produto, id: string) {
     setSaving(true)
     try {
       const atualizado = await json<Produto>(await apiFetch(`${API}/${p.id_produto}/familia`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ family_id: id || null }) }))
       setProdutos(lista => lista.map(item => item.id_produto === p.id_produto ? atualizado : item))
+      setFamiliasPendentes(pendentes => {
+        const restantes = { ...pendentes }
+        delete restantes[p.id_produto]
+        return restantes
+      })
       notificar('success', id ? 'Família associada ao produto com sucesso.' : 'Associação de família removida com sucesso.', 'produto-associacao-sucesso')
     } catch (cause) { notificar('error', mensagem(cause), 'produto-associacao-erro') }
     finally { setSaving(false) }
@@ -137,7 +179,14 @@ export default function ProdutosPage() {
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Produtos cadastrados</h2><p className="mt-1 text-sm text-slate-500">Confira os vínculos e o status de cada produto.</p></div><button className={secundario} type="button" disabled={loading || saving} onClick={() => void load()}>Atualizar lista</button></div>
       <div className="my-4 flex flex-wrap gap-3"><input aria-label="Buscar produto" placeholder="Buscar por código, nome ou unidade..." className={`${campo} min-w-0 flex-1`} value={busca} onChange={e => setBusca(e.target.value)}/><select aria-label="Filtrar por status ou compatibilidade" className={`${campo} sm:w-auto`} value={filtro} onChange={e => setFiltro(e.target.value)}><option value="all">Todos os produtos</option><option value="active">Ativos</option><option value="inactive">Inativos</option><option value="no-machines">Sem máquina ativa</option></select><select aria-label="Filtrar por família" className={`${campo} sm:w-auto`} value={filtroFamilia} onChange={e => setFiltroFamilia(e.target.value)}><option value="all">Todas as famílias</option><option value="none">Sem família</option>{familias.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></div>
-      {loading ? <p className="py-10 text-center text-sm text-slate-500">Carregando produtos...</p> : erroLista ? <p role="alert" className="py-8 text-center text-sm text-red-700">{erroLista} Atualize a lista para tentar novamente.</p> : !visiveis.length ? <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500">{produtos.length ? 'Nenhum produto encontrado com os filtros atuais.' : 'Nenhum produto cadastrado. Clique em Novo produto para começar.'}</p> : <div className="overflow-x-auto"><table data-cy="produtos-tabela" className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">{['Código','Nome','Unidade','Família','Status','Compatibilidade','Ações'].map(t => <th key={t} scope="col" className="p-3">{t}</th>)}</tr></thead><tbody>{visiveis.map(p => <tr key={p.id_produto} data-cy="produto-item" className="border-b border-slate-100 last:border-0 hover:bg-slate-50"><td className="p-3 font-semibold text-slate-900">{p.codigo}</td><td className="p-3">{p.nome}</td><td className="p-3">{p.unidade}</td><td className="min-w-[190px] p-3"><select aria-label={`Família de ${p.codigo}`} data-cy={`produto-familia-${p.id_produto}`} className={`${campo} !py-2 ${!p.family_id ? 'border-amber-300' : ''}`} value={p.family_id ?? ''} disabled={saving} onChange={e => void associar(p,e.target.value)}>{opcoesFamilias(p.family_id ?? '')}</select></td><td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.ativo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{p.ativo ? 'Ativo' : 'Inativo'}</span></td><td className="p-3"><button type="button" data-cy={`produto-compatibilidade-${p.id_produto}`} className="rounded-lg border border-blue-200 px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={saving} onClick={() => abrir('compatibilidade',p)}>Máquinas compatíveis</button><p className={`mt-1 text-xs ${qtdAtivas(p) ? 'text-slate-500' : 'text-amber-700'}`}>{qtdAtivas(p)} ativa(s) de {p.maquinas_ids.length} vinculada(s)</p></td><td className="p-3"><div className="flex flex-wrap gap-1"><button type="button" className={`${acao} text-blue-700`} disabled={saving} onClick={() => abrir('editar',p)}>Editar</button><button type="button" className={`${acao} text-slate-600`} disabled={saving} onClick={() => abrir('status',p)}>{p.ativo ? 'Inativar' : 'Reativar'}</button><button type="button" className={`${acao} text-red-700`} disabled={saving} onClick={() => abrir('excluir',p)}>Excluir</button></div></td></tr>)}</tbody></table></div>}
+      {loading ? <p className="py-10 text-center text-sm text-slate-500">Carregando produtos...</p> : erroLista ? <p role="alert" className="py-8 text-center text-sm text-red-700">{erroLista} Atualize a lista para tentar novamente.</p> : !visiveis.length ? <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-sm text-slate-500">{produtos.length ? 'Nenhum produto encontrado com os filtros atuais.' : 'Nenhum produto cadastrado. Clique em Novo produto para começar.'}</p> : <div className="overflow-x-auto"><table data-cy="produtos-tabela" className="w-full min-w-[850px] text-left text-sm"><thead><tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">{['Código','Nome','Unidade','Família','Status','Compatibilidade','Ações'].map(t => <th key={t} scope="col" className="p-3">{t}</th>)}</tr></thead><tbody>{visiveis.map(p => <tr key={p.id_produto} data-cy="produto-item" className="border-b border-slate-100 last:border-0 hover:bg-slate-50"><td className="p-3 font-semibold text-slate-900">{p.codigo}</td><td className="p-3">{p.nome}</td><td className="p-3">{p.unidade}</td><td className="min-w-[190px] p-3">
+        <select aria-label={`Família de ${p.codigo}`} data-cy={`produto-familia-${p.id_produto}`} className={`${campo} !py-2 ${!familiaSelecionada(p) ? 'border-amber-300' : ''}`} value={familiaSelecionada(p)} disabled={saving} onChange={e => selecionarFamilia(p, e.target.value)}>{opcoesFamilias(p.family_id ?? '')}</select>
+        <div className="mt-2 flex flex-wrap gap-1">
+          <button type="button" aria-label={`Confirmar família de ${p.codigo}`} data-cy={`produto-familia-confirmar-${p.id_produto}`} className="rounded-lg border border-blue-200 px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={saving} onClick={() => confirmarAssociacao(p)}>Confirmar</button>
+          {p.family_id && <button type="button" aria-label={`Remover família de ${p.codigo}`} data-cy={`produto-familia-remover-${p.id_produto}`} className="rounded-lg px-2 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50" disabled={saving} onClick={() => void associar(p, '')}>Remover</button>}
+        </div>
+        {familiaSelecionada(p) !== (p.family_id ?? '') && <p className="mt-1 text-xs text-amber-700">Alteração não salva.</p>}
+      </td><td className="p-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${p.ativo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{p.ativo ? 'Ativo' : 'Inativo'}</span></td><td className="p-3"><button type="button" data-cy={`produto-compatibilidade-${p.id_produto}`} className="rounded-lg border border-blue-200 px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50" disabled={saving} onClick={() => abrir('compatibilidade',p)}>Máquinas compatíveis</button><p className={`mt-1 text-xs ${qtdAtivas(p) ? 'text-slate-500' : 'text-amber-700'}`}>{qtdAtivas(p)} ativa(s) de {p.maquinas_ids.length} vinculada(s)</p></td><td className="p-3"><div className="flex flex-wrap gap-1"><button type="button" className={`${acao} text-blue-700`} disabled={saving} onClick={() => abrir('editar',p)}>Editar</button><button type="button" className={`${acao} text-slate-600`} disabled={saving} onClick={() => abrir('status',p)}>{p.ativo ? 'Inativar' : 'Reativar'}</button><button type="button" className={`${acao} text-red-700`} disabled={saving} onClick={() => abrir('excluir',p)}>Excluir</button></div></td></tr>)}</tbody></table></div>}
       {!loading && !erroLista && <p className="mt-4 text-xs text-slate-500">Exibindo {visiveis.length} de {produtos.length} produtos.</p>}
     </section>
     {(modo === 'novo' || modo === 'editar') && <FormDialog titulo={modo === 'novo' ? 'Cadastrar produto' : 'Editar produto'} descricao="Os campos com * são obrigatórios. Família e máquinas podem ser configuradas depois." bloqueado={saving} onClose={() => setModo(null)}><form noValidate onSubmit={salvar} className="space-y-4">

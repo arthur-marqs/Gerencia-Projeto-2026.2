@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="217.766" tests="6" failures="1">
+  <testsuite name="Root Suite" timestamp="2026-12-16T18:49:54" tests="0" file="cypress\e2e\produtos.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Cadastrar produtos" timestamp="2026-12-16T18:49:54" tests="6" time="217.752" failures="1">
+    <testcase name="Cadastrar produtos Cadastrar produto com dados válidos" time="22.245" classname="Cadastrar produto com dados válidos">
+    </testcase>
+    <testcase name="Cadastrar produtos Disponibilizar produto cadastrado nas ordens de produção" time="36.480" classname="Disponibilizar produto cadastrado nas ordens de produção">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #1)" time="23.270" classname="Impedir cadastro sem campo obrigatório (example #1)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #2)" time="40.943" classname="Impedir cadastro sem campo obrigatório (example #2)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro sem campo obrigatório (example #3)" time="25.476" classname="Impedir cadastro sem campo obrigatório (example #3)">
+    </testcase>
+    <testcase name="Cadastrar produtos Impedir cadastro de produto com código duplicado" time="0.000" classname="Impedir cadastro de produto com código duplicado">
+      <failure message="`cy.task(&apos;e2e:reset&apos;)` timed out after waiting `60000ms`.
+
+https://on.cypress.io/api/task" type="CypressError"><![CDATA[CypressError: `cy.task('e2e:reset')` timed out after waiting `60000ms`.
+
+https://on.cypress.io/api/task
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:147194:70)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:4155:41)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise._settlePromiseFromHandler (http://localhost:5173/__cypress/runner/cypress_runner.js:1488:31)
+    at Promise._settlePromise (http://localhost:5173/__cypress/runner/cypress_runner.js:1545:18)
+    at Promise._settlePromise0 (http://localhost:5173/__cypress/runner/cypress_runner.js:1590:10)
+    at Promise._settlePromises (http://localhost:5173/__cypress/runner/cypress_runner.js:1666:18)
+    at _drainQueueStep (http://localhost:5173/__cypress/runner/cypress_runner.js:2376:12)
+    at _drainQueue (http://localhost:5173/__cypress/runner/cypress_runner.js:2369:9)
+    at Async._drainQueues (http://localhost:5173/__cypress/runner/cypress_runner.js:2385:5)
+    at Async.drainQueues (http://localhost:5173/__cypress/runner/cypress_runner.js:2255:14)
+From Your Spec Code:
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\produtos.feature:14740:12)
+    at Registry.runCaseHook (http://localhost:5173/__cypress/tests?p=cypress\e2e\produtos.feature:9425:38)
+    at Object.fn (http://localhost:5173/__cypress/tests?p=cypress\e2e\produtos.feature:12558:57)
+    at runStepWithLogGroup (http://localhost:5173/__cypress/tests?p=cypress\e2e\produtos.feature:11370:29)
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\produtos.feature:12557:58)
+    at getRet (http://localhost:5173/__cypress/runner/cypress_runner.js:122309:22)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise.attempt.Promise.try (http://localhost:5173/__cypress/runner/cypress_runner.js:4284:29)
+    at Context.thenFn (http://localhost:5173/__cypress/runner/cypress_runner.js:122321:66)]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>

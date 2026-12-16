@@ -1,0 +1,71 @@
+{
+  "startedAt": "2026-12-16T18:47:10.337Z",
+  "branch": "feature/SC-87-us06-cypress-associacao-produto-familia",
+  "commit": "cfeacd0cc207f4f0c6debab1afff47403a16517c",
+  "dirty": true,
+  "sourceSha256": "93b720df5c88380435e742bf6032f0e43435955275f47404553ef5fa9aef1641",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@SC87 or @US04 or @US05",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-16T18:58:20.036Z",
+  "browserVersion": "159.0.8154.59",
+  "cypressVersion": "16.3.0",
+  "total": 12,
+  "passed": 11,
+  "failed": 1,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 342282,
+  "tests": [
+    {
+      "title": "Associar produto a uma família / Associar produto existente a uma família cadastrada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Rejeitar confirmação sem família selecionada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Remover uma associação de família existente",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Cadastrar família com dados válidos e disponibilizá-la para produtos",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Cadastrar produto com dados válidos",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Disponibilizar produto cadastrado nas ordens de produção",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #3)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro de produto com código duplicado",
+      "state": "failed"
+    }
+  ]
+}

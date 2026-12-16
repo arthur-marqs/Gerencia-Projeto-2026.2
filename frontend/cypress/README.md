@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US03, US04, US05, US11, US13, US14, US15, US16, US17, US18, US19, US20, US21 e US32
+# Aceite BDD das US02, US03, US04, US05, US06, US11, US13, US14, US15, US16, US17, US18, US19, US20, US21 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -164,6 +164,34 @@ npm run test:e2e -- --browser electron --tags "@US05 and not @wip"
 ```
 
 Os resultados e as evidências das execuções locais estão no [relatório de testes da US05](../../docs/releases/release3/sprint4/relatorio-testes-us05.md).
+
+### Cenários da US06
+
+[`associacao-familia.feature`](e2e/associacao-familia.feature) complementa a cobertura
+da associação de produtos a famílias (SC-23, task SC-87). Os steps estão em
+[`associacao-familia.js`](support/step_definitions/associacao-familia.js).
+
+Cada cenário reutiliza o seed `matriz-vazia`, com o produto `PROD-E2E` sem família,
+as famílias ativas e a autenticação real de um Planejador no banco E2E isolado.
+
+| Tag | Cobertura |
+| --- | --- |
+| `@SC87-01` | Seleção sem gravação imediata, confirmação (HTTP 200) e persistência após recarregar |
+| `@SC87-02` | Rejeição da confirmação sem família, mensagem de validação e ausência de PATCH |
+| `@SC87-03` | Remoção explícita da associação, preservação do produto e persistência após recarregar |
+
+A tag `@smoke` seleciona a associação válida. As tags `@SC87` e `@US06`
+selecionam os três cenários, e `@regressao` os inclui na regressão existente
+de Chrome e Electron no CI. Não há necessidade de um novo workflow.
+
+```cmd
+npm run test:e2e -- --browser chrome --tags "@SC87" --suite sc87-us06
+npm run test:e2e -- --browser chrome --tags "@SC87 or @US04 or @US05" --suite sc87-validacao-local
+```
+
+O [relatório de testes da US06](../../docs/releases/release3/sprint5/relatorio-testes-us06.md)
+registra as execuções locais, o timeout de preparação da US04 e o reteste
+isolado. A validação local não substitui o CI nem a revisão independente.
 
 ### Cenários da US13
 
@@ -365,6 +393,7 @@ as variáveis `DB_*`/`E2E_DATABASE_URL` corretas. Não é necessário para execu
 | `npm run test:e2e:smoke -- --browser chrome` | `@smoke and not @wip` |
 | `npm run test:e2e:regressao -- --browser electron` | `@regressao and not @wip` |
 | `npm run test:e2e -- --browser chrome --tags "@SC93" --suite sc93-us04` | Seis casos de cadastro de produtos (US04) |
+| `npm run test:e2e -- --browser chrome --tags "@SC87" --suite sc87-us06` | Três casos de associação de produto à família (US06) |
 | `npm run test:e2e -- --browser chrome --tags "@US13 and not @wip"` | Os 13 casos da sequência sugerida |
 | `npm run test:e2e -- --browser chrome --tags "@US14 and not @wip"` | Os seis casos de prazos e prioridades |
 | `npm run test:e2e -- --browser chrome --tags "@US15" --suite us15` | Os cinco cenários de compatibilidade |
