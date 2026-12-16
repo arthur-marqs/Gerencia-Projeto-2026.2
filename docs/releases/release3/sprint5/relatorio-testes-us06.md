@@ -10,7 +10,7 @@
 | Task | [SC-87](https://gerencia-team-arthur-leo-luiz.atlassian.net/browse/SC-87) |
 | Branch | `feature/SC-87-us06-cypress-associacao-produto-familia` |
 | Commit base final | `cfeacd0cc207f4f0c6debab1afff47403a16517c` |
-| Situação | Cenários da US06 aprovados localmente; regressão direcionada com reteste aprovado; CI e revisão pendentes |
+| Situação | Correção P2 validada localmente (4/4 US06 e 13/13 regressão); novo CI e revisão pendentes |
 
 ## 1. Objetivo e escopo
 
@@ -21,7 +21,7 @@ As US04 (SC-21) e US05 (SC-22) são pré-requisitos para a associação e fazem 
 ## 2. Implementação
 
 - `frontend/src/features/produtos/pages/ProdutosPage.tsx`: gerencia a seleção pendente separadamente da associação persistida, apresenta a indicação de alteração não salva, exige confirmação explícita, rejeita a confirmação sem família e oferece a remoção explícita de uma associação.
-- `frontend/cypress/e2e/associacao-familia.feature`: três cenários Gherkin, com tags `@US06`, `@SC87` e `@regressao`.
+- `frontend/cypress/e2e/associacao-familia.feature`: quatro cenários Gherkin, com tags `@US06`, `@SC87` e `@regressao`.
 - `frontend/cypress/support/step_definitions/associacao-familia.js`: preparação independente por cenário, login real do Planejador, interação pela interface, observação de requisições PATCH sem simular a resposta, consultas à API e screenshots.
 - Reutilização de `cy.task('e2e:reset', 'matriz-vazia')`: prepara o produto existente `PROD-E2E` sem família e as famílias cadastradas, incluindo `FAM-A`. Não foram necessárias novas fixtures, migrations ou alterações no backend.
 - A remoção de associação continua utilizando o contrato existente do endpoint PATCH, enviando `family_id: null` apenas pela ação explícita de remoção. O cadastro e a edição geral dos produtos continuam permitindo família opcional.
@@ -33,8 +33,9 @@ As US04 (SC-21) e US05 (SC-22) são pré-requisitos para a associação e fazem 
 | SC87-01 | Associar produto existente a uma família cadastrada | Seleção não grava antes da confirmação; PATCH com ID correto e HTTP 200; mensagem de sucesso; família persistida na interface e API após recarga | Aprovado |
 | SC87-02 | Rejeitar confirmação sem família selecionada | Mensagem “Selecione uma família para associar ao produto.”; nenhuma requisição PATCH; produto e associação inalterados | Aprovado |
 | SC87-03 | Remover uma associação de família existente | PATCH com `family_id: null` e HTTP 200; mensagem de remoção; produto preservado e sem família após recarga | Aprovado |
+| SC87-04 | Preservar seleção pendente ao salvar compatibilidade de outro produto | Compatibilidade persistida; seleção pendente preservada sem gravação antecipada; associação confirmada e persistida após recarga | Aprovado |
 
-Os dois primeiros casos atendem aos critérios de aceite da SC-87. O terceiro protege o comportamento de remoção já existente.
+Os dois primeiros casos atendem aos critérios de aceite da SC-87. O terceiro protege o comportamento de remoção já existente. O quarto cobre o apontamento P2 da revisão.
 
 ## 4. Ambiente de validação
 
@@ -98,6 +99,33 @@ A seleção para o repositório contém quatro resumos JSON, sete relatórios JU
 
 Os arquivos devem passar por revisão de conteúdo antes do commit para confirmar a ausência de dados sensíveis e a integridade dos links.
 
+### Complemento após revisão — apontamento P2 (16/12/2026)
+
+Base da correção: `90be893`. A recarga automática da página descartava seleções pendentes de outros produtos. O ajuste preserva rascunhos válidos por produto e mantém a confirmação explícita. Foi acrescentado o cenário SC87-04 com dois produtos e uma máquina, sem alteração no backend.
+
+O build do frontend passou em 5,84 s. A primeira execução do novo cenário falhou por acesso prematuro ao identificador do segundo produto (3/4); a segunda repetiu o erro porque o patch de ajuste ainda não havia sido aplicado. Após aplicar o ajuste de sincronização Cypress, os quatro cenários passaram.
+
+| Suíte | Testes | Aprovados | Falhas | Duração |
+|---|---:|---:|---:|---:|
+| sc87-us06 | 4 | 3 | 1 | 01:25 |
+| sc87-us06-reteste | 4 | 3 | 1 | 01:10 |
+| sc87-us06-reteste-02 | 4 | 4 | 0 | 01:21 |
+| sc87-regressao-final | 13 | 13 | 0 | 04:09 |
+
+```cmd
+npm run test:e2e -- --browser chrome --tags "@SC87" --suite sc87-us06-reteste-02
+npm run test:e2e -- --browser chrome --tags "@US04 or @US05 or @SC87" --suite sc87-regressao-final
+```
+
+A regressão final em Chrome 159, Cypress 16.3.0 e Node 24.11.1 aprovou US04 (6/6), US05 (3/3) e US06 (4/4), sem pendências ou cenários ignorados. Não foram executadas novas suítes Pytest nem a regressão global local. Os resultados e hashes anteriores permanecem como histórico, não como identificação das fontes corrigidas.
+
+| Evidência da correção | Arquivo |
+|---|---|
+| Reteste US06 | [Resumo](evidencias/us06/sc87-us06-reteste-02/run-summary.json) · [JUnit](evidencias/us06/sc87-us06-reteste-02/junit/) |
+| Regressão final | [Resumo](evidencias/us06/sc87-regressao-final/run-summary.json) · [JUnit](evidencias/us06/sc87-regressao-final/junit/) · [Screenshots US06](evidencias/us06/sc87-regressao-final/screenshots/) |
+
+As evidências anteriores são preservadas. As tentativas com falha do novo teste permanecem nos artefatos locais. O novo CI e a revisão independente da correção ainda estão pendentes.
+
 ## 7. Situação da entrega
 
 - [x] Cenários Gherkin e steps Cypress implementados.
@@ -106,6 +134,7 @@ Os arquivos devem passar por revisão de conteúdo antes do commit para confirma
 - [x] Regressão direcionada às US04/US05 realizada com reteste complementar aprovado.
 - [x] Evidências das execuções copiadas para a estrutura de documentação.
 - [x] README Cypress atualizado com as tags e os comandos da US06.
+- [x] Correção P2 e regressão direcionada final aprovadas localmente (13/13).
 - [ ] Revisão do conteúdo das evidências antes do commit.
 - [ ] Commit e push da branch SC-87.
 - [ ] PR vinculada à SC-87 no Jira.

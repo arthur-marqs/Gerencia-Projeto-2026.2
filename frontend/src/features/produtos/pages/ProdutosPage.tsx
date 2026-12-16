@@ -56,7 +56,22 @@ export default function ProdutosPage() {
   const [filtroFamilia, setFiltroFamilia] = useState('all')
   const load = useCallback(async () => {
     setLoading(true); setErroLista('')
-    try { const [p, f, m] = await carregarDados(); setProdutos(p); setFamilias(f); setMaquinas(m); setFamiliasPendentes({}) }
+    try {
+      const [p, f, m] = await carregarDados()
+      setProdutos(p); setFamilias(f); setMaquinas(m)
+      setFamiliasPendentes(pendentes => {
+        const restantes = { ...pendentes }
+        for (const produtoId of Object.keys(restantes)) {
+          const produto = p.find(item => item.id_produto === produtoId)
+          const familiaId = restantes[produtoId]
+          if (!produto || familiaId === (produto.family_id ?? '') ||
+              (familiaId && !f.some(familia => familia.id === familiaId && familia.is_active))) {
+            delete restantes[produtoId]
+          }
+        }
+        return restantes
+      })
+    }
     catch (cause) { setErroLista(mensagem(cause)) }
     finally { setLoading(false) }
   }, [])
@@ -89,6 +104,13 @@ export default function ProdutosPage() {
     try {
       const payload = { codigo: campos.codigo.trim(), nome: campos.nome.trim(), unidade: campos.unidade.trim(), family_id: familyId || null, maquinas_ids: ids }
       await json<Produto>(await apiFetch(alvo ? `${API}/${alvo.id_produto}` : API, { method: alvo ? 'PUT' : 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }))
+      if (alvo && familyId !== (alvo.family_id ?? '')) {
+        setFamiliasPendentes(pendentes => {
+          const restantes = { ...pendentes }
+          delete restantes[alvo.id_produto]
+          return restantes
+        })
+      }
       setModo(null); setBusca(''); setFiltro('all'); setFiltroFamilia('all')
       notificar('success', alvo ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.', 'produto-sucesso')
       await load()

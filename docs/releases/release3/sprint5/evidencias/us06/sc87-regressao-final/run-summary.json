@@ -1,0 +1,75 @@
+{
+  "startedAt": "2026-12-16T21:38:32.953Z",
+  "branch": "feature/SC-87-us06-cypress-associacao-produto-familia",
+  "commit": "90be8933ee03b407573e27af76b8648f9ce1556f",
+  "dirty": true,
+  "sourceSha256": "f2d7ca3cb42a924a410eb1c216b77a9ccb407e0c0929d514c6c5fa33d1b68f7d",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US04 or @US05 or @SC87",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-16T21:47:16.970Z",
+  "browserVersion": "159.0.8154.59",
+  "cypressVersion": "16.3.0",
+  "total": 13,
+  "passed": 13,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 249351,
+  "tests": [
+    {
+      "title": "Associar produto a uma família / Associar produto existente a uma família cadastrada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Rejeitar confirmação sem família selecionada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Remover uma associação de família existente",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Preservar seleção pendente ao salvar compatibilidade de outro produto",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Cadastrar família com dados válidos e disponibilizá-la para produtos",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar famílias de produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Cadastrar produto com dados válidos",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Disponibilizar produto cadastrado nas ordens de produção",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro sem campo obrigatório (example #3)",
+      "state": "passed"
+    },
+    {
+      "title": "Cadastrar produtos / Impedir cadastro de produto com código duplicado",
+      "state": "passed"
+    }
+  ]
+}

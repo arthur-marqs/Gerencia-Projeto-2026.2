@@ -32,3 +32,14 @@ Funcionalidade: Associar produto a uma família
     Quando remover a família associada ao produto
     Então a remoção da família deve ser registrada com sucesso
     E o produto deve permanecer sem família após recarregar a página
+
+  @SC87-04
+  Cenário: Preservar seleção pendente ao salvar compatibilidade de outro produto
+    Dado que existe outro produto e uma máquina ativa para testar a compatibilidade
+    Quando selecionar a família cadastrada para o produto
+    E salvar a compatibilidade de máquinas do outro produto
+    Então a seleção pendente de família deve permanecer visível
+    E a seleção não deve alterar o produto antes da confirmação
+    Quando confirmar a associação de família do produto
+    Então a associação de família deve ser registrada com sucesso
+    E a família associada deve permanecer salva após recarregar a página

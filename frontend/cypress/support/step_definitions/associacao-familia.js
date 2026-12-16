@@ -2,7 +2,7 @@ import { Before, After, Given, When, Then } from '@badeball/cypress-cucumber-pre
 
 const api = rota => `${Cypress.expose('apiBaseUrl')}${rota}`
 
-let massa, produto, familia
+let massa, produto, familia, outroProduto, maquina
 
 function listar(rota) {
   return cy.request({ url: api(rota), log: false }).then(({ status, body }) => {
@@ -48,7 +48,7 @@ function validarRespostaAssociacao(familyId) {
 }
 
 Before({ tags: '@SC87' }, () => {
-  massa = produto = familia = undefined
+  massa = produto = familia = outroProduto = maquina = undefined
   cy.task('e2e:reset', 'matriz-vazia', { log: false }).then(dados => {
     massa = dados
   })
@@ -172,4 +172,44 @@ Then('o produto deve permanecer sem família após recarregar a página', () => 
   seletorFamilia().should('have.value', '')
   botaoRemover().should('not.exist')
   consultarProduto().then(atual => expect(atual).to.deep.equal(produto))
+})
+
+Given('que existe outro produto e uma máquina ativa para testar a compatibilidade', () => {
+  cy.request('POST', api('/produtos'), {
+    codigo: 'PROD-SC87-B', nome: 'Produto SC87 B', unidade: 'UN',
+  }).then(({ status, body }) => {
+    expect(status).to.equal(201)
+    outroProduto = body
+  })
+  cy.request('POST', api('/maquinas'), {
+    codigo: 'MAQ-SC87', nome: 'Máquina SC87',
+  }).then(({ status, body }) => {
+    expect(status).to.equal(201)
+    maquina = body
+  })
+  cy.reload()
+  abrirProdutos()
+  cy.then(() => {
+    expect(outroProduto, 'outro produto criado').to.have.property('id_produto')
+    expect(maquina, 'máquina criada').to.have.property('id_maquina')
+    cy.get(`[data-cy="produto-compatibilidade-${outroProduto.id_produto}"]`).should('be.visible')
+  })
+})
+
+When('salvar a compatibilidade de máquinas do outro produto', () => {
+  cy.intercept('PUT', api(`/produtos/${outroProduto.id_produto}/maquinas`)).as('sc87Compatibilidade')
+  cy.get(`[data-cy="produto-compatibilidade-${outroProduto.id_produto}"]`).click()
+  cy.get(`[data-cy="compatibilidade-maquina-${maquina.id_maquina}"]`).check()
+  cy.get('[data-cy="compatibilidade-salvar"]').click()
+  cy.wait('@sc87Compatibilidade').its('response.statusCode').should('equal', 200)
+  cy.get('[data-cy="compatibilidade-modal"]').should('not.exist')
+  listar('/produtos').then(produtos => {
+    const atual = produtos.find(p => p.id_produto === outroProduto.id_produto)
+    expect(atual.maquinas_ids).to.include(maquina.id_maquina)
+  })
+})
+
+Then('a seleção pendente de família deve permanecer visível', () => {
+  seletorFamilia().should('have.value', familia.id)
+  seletorFamilia().closest('td').should('contain.text', 'Alteração não salva.')
 })
