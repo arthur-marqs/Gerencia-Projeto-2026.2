@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func, text
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func, text
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -24,6 +24,7 @@ class AprovacaoPlanejamento(Base):
     nome: Mapped[str] = mapped_column(String(150))
     aprovado_por: Mapped[UUID] = mapped_column(ForeignKey("usuarios.id_usuario"))
     aprovado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    tempo_setup_previsto_minutos: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     itens: Mapped[list["ItemAprovacaoPlanejamento"]] = relationship(
         cascade="all, delete-orphan", order_by="ItemAprovacaoPlanejamento.posicao"
     )
@@ -33,6 +34,7 @@ class AprovacaoPlanejamento(Base):
             "(planejamento_id IS NOT NULL) <> (sugestao_id IS NOT NULL)",
             name="ck_aprovacao_planejamento_origem",
         ),
+        CheckConstraint("tempo_setup_previsto_minutos >= 0", name="ck_aprovacao_setup_previsto"),
         UniqueConstraint("planejamento_id", name="uq_aprovacao_planejamento_manual"),
         UniqueConstraint("sugestao_id", name="uq_aprovacao_planejamento_sugerida"),
     )

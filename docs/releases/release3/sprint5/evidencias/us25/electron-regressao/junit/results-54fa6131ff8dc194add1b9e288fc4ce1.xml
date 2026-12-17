@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="96.542" tests="5" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-17T18:48:34" tests="0" file="cypress\e2e\registrar-interrupcao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Registrar interrupções na produção" timestamp="2026-12-17T18:48:34" tests="5" time="96.535" failures="0">
+    <testcase name="Registrar interrupções na produção Registrar interrupção com data e hora e preservar o status" time="20.492" classname="Registrar interrupção com data e hora e preservar o status">
+    </testcase>
+    <testcase name="Registrar interrupções na produção Rejeitar uma interrupção após a ordem sair de execução" time="19.513" classname="Rejeitar uma interrupção após a ordem sair de execução">
+    </testcase>
+    <testcase name="Registrar interrupções na produção Exigir o motivo para salvar uma interrupção" time="17.729" classname="Exigir o motivo para salvar uma interrupção">
+    </testcase>
+    <testcase name="Registrar interrupções na produção Recuperar múltiplas interrupções depois da conclusão da ordem" time="22.195" classname="Recuperar múltiplas interrupções depois da conclusão da ordem">
+    </testcase>
+    <testcase name="Registrar interrupções na produção Impedir o Planejador de registrar interrupções" time="15.999" classname="Impedir o Planejador de registrar interrupções">
+    </testcase>
+  </testsuite>
+</testsuites>

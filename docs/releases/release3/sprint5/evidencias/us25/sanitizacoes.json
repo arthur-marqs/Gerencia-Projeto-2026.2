@@ -1,0 +1,11 @@
+{
+  "observacao": "Cópias derivadas de relatórios reais; somente material de autenticação ou conexão ocultado. Originais preservados localmente.",
+  "arquivos": [
+    {
+      "arquivo": "backend/pytest-regressao.xml",
+      "campos_ocultados": {
+        "conexao": 3
+      }
+    }
+  ]
+}

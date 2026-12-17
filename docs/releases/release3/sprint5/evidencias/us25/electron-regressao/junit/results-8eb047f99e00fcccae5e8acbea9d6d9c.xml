@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="179.426" tests="12" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-17T18:30:46" tests="0" file="cypress\e2e\historico-producao.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Histórico da Produção" timestamp="2026-12-17T18:30:46" tests="12" time="179.425" failures="0">
+    <testcase name="Histórico da Produção Visualizar somente as ordens concluídas" time="16.531" classname="Visualizar somente as ordens concluídas">
+    </testcase>
+    <testcase name="Histórico da Produção Consultar registros reais e motivos das interrupções" time="15.359" classname="Consultar registros reais e motivos das interrupções">
+    </testcase>
+    <testcase name="Histórico da Produção Buscar pelo código da ordem" time="15.533" classname="Buscar pelo código da ordem">
+    </testcase>
+    <testcase name="Histórico da Produção Busca sem correspondências" time="13.576" classname="Busca sem correspondências">
+    </testcase>
+    <testcase name="Histórico da Produção Informações de execução não registradas" time="14.787" classname="Informações de execução não registradas">
+    </testcase>
+    <testcase name="Histórico da Produção Histórico sem registros" time="13.529" classname="Histórico sem registros">
+    </testcase>
+    <testcase name="Histórico da Produção Operador sem acesso ao histórico" time="13.394" classname="Operador sem acesso ao histórico">
+    </testcase>
+    <testcase name="Histórico da Produção Falha ao carregar o histórico e nova tentativa" time="14.386" classname="Falha ao carregar o histórico e nova tentativa">
+    </testcase>
+    <testcase name="Histórico da Produção Falha nos detalhes e nova tentativa" time="15.568" classname="Falha nos detalhes e nova tentativa">
+    </testcase>
+    <testcase name="Histórico da Produção Consulta em diferentes tamanhos de tela (example #1)" time="15.351" classname="Consulta em diferentes tamanhos de tela (example #1)">
+    </testcase>
+    <testcase name="Histórico da Produção Consulta em diferentes tamanhos de tela (example #2)" time="13.500" classname="Consulta em diferentes tamanhos de tela (example #2)">
+    </testcase>
+    <testcase name="Histórico da Produção Consulta em diferentes tamanhos de tela (example #3)" time="16.112" classname="Consulta em diferentes tamanhos de tela (example #3)">
+    </testcase>
+  </testsuite>
+</testsuites>

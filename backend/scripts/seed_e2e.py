@@ -8,7 +8,7 @@ import io
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import patch
 
 from sqlalchemy import create_engine, func, select, text
@@ -136,6 +136,97 @@ def preparar_programacao(db, usuarios):
     return {'usuarios': usuarios, 'aprovacoes': publicadas}
 
 
+
+def preparar_indicadores(db, usuarios):
+    """Histórico determinístico (dias distintos) + uma ordem atrasada em execução."""
+    autor = usuarios['ana']['id']
+    dia10 = datetime(2024, 6, 10, 12, tzinfo=timezone.utc)
+    dia11 = dia10 + timedelta(days=1)
+    maquina = Maquina(codigo='M-US25', nome='Máquina US25', ativo=True)
+    familia_a = Family(code='US25-A', name='Família A US25')
+    familia_b = Family(code='US25-B', name='Família B US25')
+    produto_a = Produto(codigo='US25-A', nome='Produto A US25', unidade='UN',
+                        family=familia_a, maquinas_compativeis=[maquina])
+    produto_b = Produto(codigo='US25-B', nome='Produto B US25', unidade='UN',
+                        family=familia_b, maquinas_compativeis=[maquina])
+    db.add_all([produto_a, produto_b])
+    db.flush()
+    db.add_all([
+        TempoSetupFamilia(familia_origem_id=familia_a.id, familia_destino_id=familia_b.id,
+                         tempo_setup_minutos=20),
+        TempoSetupFamilia(familia_origem_id=familia_b.id, familia_destino_id=familia_a.id,
+                         tempo_setup_minutos=30),
+    ])
+    # A ordem no limite conta como pontual. A concluída sem prazo conta no
+    # total, não no denominador. O histórico independe da data da execução do teste.
+    ordens = []
+    for codigo, produto, prazo, conclusao in [
+        ('US25-PONTUAL', produto_a, date(2024, 6, 10), dia10 + timedelta(hours=2)),
+        ('US25-ATRASADA', produto_b, date(2024, 6, 10), dia11 + timedelta(hours=3)),
+        ('US25-SEM-PRAZO', produto_a, None, dia11 + timedelta(hours=2)),
+    ]:
+        ordens.append(OrdemProducao(
+            codigo=codigo, produto=produto, quantidade=10, criado_por=autor,
+            duracao_estimada_minutos=10, criado_em=dia10 - timedelta(hours=2),
+            prazo=prazo, status='CONCLUIDA', iniciado_em=conclusao - timedelta(minutes=10),
+            concluido_em=conclusao,
+        ))
+    plano = Planejamento(
+        nome='US25 - histórico completo', criado_por=autor, criado_em=dia10,
+        itens=[ItemPlanejamento(ordem=o, maquina=maquina, posicao=i + 1)
+               for i, o in enumerate(ordens)],
+    )
+    db.add(plano)
+    db.flush()
+    sugestao = SugestaoPlanejamento(
+        planejamento_id=plano.id_planejamento, geracao=1, assinatura='a' * 64,
+        criado_por=autor, criado_em=dia10, tempo_setup_original_minutos=50,
+        tempo_setup_manual_minutos=50, tempo_setup_total_minutos=20,
+        itens=[ItemSugestaoPlanejamento(
+            ordem=ordens[j], maquina=maquina, posicao=i + 1, posicao_original=j + 1,
+            setup_minutos=20 if i == 2 else 0,
+        ) for i, j in enumerate((0, 2, 1))],
+    )
+    db.add(sugestao)
+    db.flush()
+    db.add(AprovacaoPlanejamento(
+        sugestao_id=sugestao.id_sugestao, nome=plano.nome, aprovado_por=autor,
+        aprovado_em=dia10, tempo_setup_previsto_minutos=20,
+        itens=[ItemAprovacaoPlanejamento(ordem=ordens[j], maquina=maquina, posicao=i + 1)
+               for i, j in enumerate((0, 2, 1))],
+    ))
+
+    # Registro anterior à US25: sugestão conhecida, previsão manual e aprovação
+    # manual não registradas. A ordem em execução só entra nos indicadores de
+    # prazo quando a API de finalização registra a conclusão efetiva.
+    em_execucao = OrdemProducao(
+        codigo='US25-EM-EXECUCAO', produto=produto_a, quantidade=10, criado_por=autor,
+        duracao_estimada_minutos=10, criado_em=dia11,
+        prazo=date(2024, 6, 11), status='EM_EXECUCAO',
+        iniciado_em=datetime.now(timezone.utc) - timedelta(minutes=15),
+    )
+    legado = Planejamento(
+        nome='US25 - histórico legado', criado_por=autor, criado_em=dia11,
+        itens=[ItemPlanejamento(ordem=em_execucao, maquina=maquina, posicao=1)],
+    )
+    db.add(legado)
+    db.flush()
+    db.add(SugestaoPlanejamento(
+        planejamento_id=legado.id_planejamento, geracao=1, assinatura='b' * 64,
+        criado_por=autor, criado_em=dia11, tempo_setup_original_minutos=0,
+        tempo_setup_total_minutos=0, tempo_setup_manual_minutos=None,
+        itens=[ItemSugestaoPlanejamento(ordem=em_execucao, maquina=maquina,
+                                        posicao=1, posicao_original=1, setup_minutos=0)],
+    ))
+    db.add(AprovacaoPlanejamento(
+        planejamento_id=legado.id_planejamento, nome=legado.nome, aprovado_por=autor,
+        aprovado_em=dia11, tempo_setup_previsto_minutos=None,
+        itens=[ItemAprovacaoPlanejamento(ordem=em_execucao, maquina=maquina, posicao=1)],
+    ))
+    db.flush()
+    return {'usuarios': usuarios, 'ordem_em_execucao_id': str(em_execucao.id_ordem)}
+
+
 def preparar(modo):
     valor = os.environ.get('E2E_DATABASE_URL', '')
     if not valor:
@@ -211,7 +302,7 @@ def preparar(modo):
                 contas['admin_exclusivo'] = (
                     'Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR']
                 )
-            if modo in {'programacao', 'programacao-vazia'}:
+            if modo in {'programacao', 'programacao-vazia', 'indicadores'}:
                 contas['admin_exclusivo'] = ('Administrador Exclusivo E2E', 'admin.exclusivo.e2e@example.com', ['ADMINISTRADOR'])
             for chave, (nome, email, codigos) in contas.items():
                 usuario = Usuario(nome=nome, email=email, senha_hash=senha_hash, ativo=chave != 'inativo')
@@ -224,6 +315,8 @@ def preparar(modo):
                                    'perfis': codigos, 'ativo': usuario.ativo}
             if modo == 'sugestao':
                 return {'usuarios': usuarios, **preparar_ordens_sugestao(db, usuarios['ana']['id'])}
+            if modo == 'indicadores':
+                return preparar_indicadores(db, usuarios)
             if modo == 'programacao':
                 return preparar_programacao(db, usuarios)
             if modo == 'programacao-vazia':
@@ -287,10 +380,11 @@ if __name__ == '__main__':
         'inspecionar-controle-acesso',
         'programacao',
         'programacao-vazia',
+        'indicadores',
     }:
         raise SystemExit(
             'Modo inválido. Use normal, vazio, bootstrap, inspecionar, matriz, matriz-vazia, '
             'sugestao, inspecionar-sugestoes, controle-acesso, inspecionar-controle-acesso, '
-            'programacao ou programacao-vazia.'
+            'programacao, programacao-vazia ou indicadores.'
         )
     print(json.dumps(preparar(modo), ensure_ascii=True))

@@ -21,6 +21,28 @@ def calcular_setup_por_maquina(
     )
 
 
+def calcular_setup_previsto(
+    sequencia: list[UUID],
+    familias: dict[UUID, UUID | None],
+    maquinas: dict[UUID, UUID | None],
+    tempos: dict[tuple[UUID, UUID], int],
+) -> int | None:
+    """Calcula a previsão apenas com atribuições e transições conhecidas."""
+    ordens = set(sequencia)
+    if (not sequencia or len(ordens) != len(sequencia)
+            or ordens != set(familias) or ordens != set(maquinas)):
+        return None
+    if any(familia is None for familia in familias.values()) or any(
+        maquina is None for maquina in maquinas.values()
+    ):
+        return None
+    familias_validas = {ordem: familia for ordem, familia in familias.items() if familia is not None}
+    try:
+        return calcular_setup_por_maquina(sequencia, familias_validas, maquinas, tempos)
+    except KeyError:
+        return None
+
+
 def sugerir_sequencia_por_maquina(
     familias_por_ordem: dict[UUID, UUID],
     maquinas_por_ordem: dict[UUID, UUID],

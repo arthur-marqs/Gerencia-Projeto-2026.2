@@ -1,0 +1,39 @@
+{
+  "startedAt": "2026-12-17T19:21:56.546Z",
+  "branch": "feature/SC-42-us25-indicadores-setup-atraso",
+  "commit": "be2c63fcba1185006f41af1ee3dd98fafc44b0b8",
+  "dirty": true,
+  "sourceSha256": "674d07261c81ec40e8c2b0ffc6bc07a05931bd5b87b47c7dc7fea2753e9a73c3",
+  "browser": "electron",
+  "configFile": "cypress.config.cjs",
+  "tags": "@SC87",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-17T19:23:46.083Z",
+  "browserVersion": "150.0.7871.250",
+  "cypressVersion": "16.3.0",
+  "total": 4,
+  "passed": 4,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 89012,
+  "tests": [
+    {
+      "title": "Associar produto a uma família / Associar produto existente a uma família cadastrada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Rejeitar confirmação sem família selecionada",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Remover uma associação de família existente",
+      "state": "passed"
+    },
+    {
+      "title": "Associar produto a uma família / Preservar seleção pendente ao salvar compatibilidade de outro produto",
+      "state": "passed"
+    }
+  ]
+}

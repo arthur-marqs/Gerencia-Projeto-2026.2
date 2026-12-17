@@ -15,7 +15,6 @@ from app.models.ordem_producao import OrdemProducao
 from app.models.planejamento import Planejamento
 from app.models.produto import Produto
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
-from app.models.tempo_setup_familia import TempoSetupFamilia
 from app.models.usuario import Usuario
 from app.services.maquinas_planejamento import ordens_com_maquina_invalida
 from app.schemas.planejamento import (
@@ -29,31 +28,15 @@ from app.services.distribuicao_maquinas import (
     redistribuir_com_setups_cadastrados,
 )
 from app.services.sequenciamento import DadosSequenciamento
+from app.services.setup_previsto import carregar_tempos_setup
 from app.services.indicadores_planejamento import simular_alternativa, recomendar
 from app.services.sequenciamento_maquinas import (
     calcular_setup_por_maquina,
+    calcular_setup_previsto,
     sugerir_sequencia_por_maquina,
 )
 
 router = APIRouter()
-
-
-def _carregar_tempos_setup(
-    db: Session, familias: list[UUID],
-) -> dict[tuple[UUID, UUID], int]:
-    return {
-        (origem, destino): minutos
-        for origem, destino, minutos in db.execute(
-            select(
-                TempoSetupFamilia.familia_origem_id,
-                TempoSetupFamilia.familia_destino_id,
-                TempoSetupFamilia.tempo_setup_minutos,
-            ).where(
-                TempoSetupFamilia.familia_origem_id.in_(familias),
-                TempoSetupFamilia.familia_destino_id.in_(familias),
-            )
-        )
-    }
 
 
 @router.post(
@@ -73,6 +56,7 @@ def gerar_sugestao(
 
     assinatura = None
     geracao = None
+    plano = None
     if dados.planejamento_id is not None:
         plano = db.get(Planejamento, dados.planejamento_id, with_for_update=True)
         if plano is None:
@@ -163,9 +147,10 @@ def gerar_sugestao(
 
     tempos: dict[tuple[UUID, UUID], int] = {}
 
-    if pares_necessarios:
-        tempos = _carregar_tempos_setup(db, list(codigos_familias))
+    if pares_necessarios or plano is not None:
+        tempos = carregar_tempos_setup(db, list(codigos_familias))
 
+    if pares_necessarios:
         setups_ausentes = [par for par in pares_necessarios if par not in tempos]
         if setups_ausentes and not pendencias:
             alternativa = redistribuir_com_setups_cadastrados(
@@ -233,6 +218,14 @@ def gerar_sugestao(
         inicio=datetime.now(ZoneInfo("America/Recife")),
     )
 
+    tempo_manual = None
+    if plano is not None:
+        atribuicoes_manuais = {item.ordem_id: item.maquina_id for item in plano.itens}
+        if all(maquina in maquinas_por_ordem[ordem] for ordem, maquina in atribuicoes_manuais.items()):
+            tempo_manual = calcular_setup_previsto(
+                dados.ordens_ids, familias_por_ordem, atribuicoes_manuais, tempos,
+            )
+
     posicoes_originais = {
         ordem_id: posicao for posicao, ordem_id in enumerate(dados.ordens_ids, start=1)
     }
@@ -245,6 +238,7 @@ def gerar_sugestao(
         criado_por=usuario.id_usuario,
         tempo_setup_original_minutos=total_original,
         tempo_setup_total_minutos=sum(setups),
+        tempo_setup_manual_minutos=tempo_manual,
         itens=[
             ItemSugestaoPlanejamento(
                 ordem_id=ordem_id,
@@ -362,7 +356,7 @@ def _comparar_setups(
                 or ordens_com_maquina_invalida(db, maquinas_manuais)
                 or ordens_com_maquina_invalida(db, {o: m for o, m in maquinas_por_ordem.items() if m is not None})):
             return None
-    tempos = _carregar_tempos_setup(db, list(set(familias_por_ordem.values())))
+    tempos = carregar_tempos_setup(db, list(set(familias_por_ordem.values())))
     try:
         total_manual = calcular_setup_por_maquina(
             manual, familias_por_ordem, maquinas_manuais if maquinas_manuais is not None else maquinas_por_ordem, tempos,
@@ -403,7 +397,7 @@ def _indicadores_comparacao(db: Session, planejamento: Planejamento, sugestao: S
         dados[ordem] = DadosSequenciamento(prazo, prioridade, duracao)
     if set(dados) != set(manual):
         return None
-    tempos = _carregar_tempos_setup(db, list(set(familias.values())))
+    tempos = carregar_tempos_setup(db, list(set(familias.values())))
     inicio = datetime.now(ZoneInfo("America/Recife"))
     try:
         m = simular_alternativa(manual, maquinas_m, familias, tempos, dados, inicio)
