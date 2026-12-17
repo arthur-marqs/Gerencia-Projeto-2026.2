@@ -9,6 +9,7 @@ import FamiliesPage from '../../families/pages/FamiliesPage'
 import MaquinasPage from '../../maquinas/pages/MaquinasPage'
 import OrdensProducaoPage from '../../ordens/pages/OrdensProducaoPage'
 import HistoricoProducaoPage from '../../historico/pages/HistoricoProducaoPage'
+import IndicadoresPage from '../../indicadores/pages/IndicadoresPage'
 import PlanejamentosPage from '../../planejamentos/pages/PlanejamentosPage'
 import ProdutosPage from '../../produtos/pages/ProdutosPage'
 import TemposSetupPage from '../../tempos-setup/pages/TemposSetupPage'
@@ -71,6 +72,8 @@ function AuthenticatedPage({
           <OrdensProducaoPage abrirNovoInicial={novoRegistro} />
         ) : paginaAtual === 'historico' && ehPlanejador ? (
           <HistoricoProducaoPage />
+        ) : paginaAtual === 'indicadores' && ehPlanejador ? (
+          <IndicadoresPage />
         ) : paginaAtual === 'tempos-setup' && ehPlanejador ? (
           <TemposSetupPage transicaoInicial={transicaoSetup} abrirMatriz={() => navegar('matriz-setup')} />
         ) : paginaAtual === 'matriz-setup' && ehPlanejador ? (
