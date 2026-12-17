@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="2" failures="0" skipped="0" tests="2" time="3.772" timestamp="2026-12-17T13:52:56.295046-03:00" hostname="DESKTOP-C0TCSJH"><testcase classname="" name="testes.unit.test_us25_indicadores" time="0.000"><error message="collection failure">import file mismatch:
+imported module 'test_us25_indicadores' has this __file__ attribute:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\integration\test_us25_indicadores.py
+which is not the same as the test file we want to collect:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\unit\test_us25_indicadores.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules</error></testcase><testcase classname="" name="testes.unit.test_us25_setup_previsto" time="0.000"><error message="collection failure">import file mismatch:
+imported module 'test_us25_setup_previsto' has this __file__ attribute:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\integration\test_us25_setup_previsto.py
+which is not the same as the test file we want to collect:
+  C:\Users\LUIZ INACIO\Desktop\Uepb\2026.2\Gerencia\Gerencia-Projeto-2026.2\backend\testes\unit\test_us25_setup_previsto.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules</error></testcase></testsuite></testsuites>

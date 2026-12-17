@@ -1,0 +1,67 @@
+{
+  "startedAt": "2026-12-17T16:43:29.151Z",
+  "branch": "feature/SC-42-us25-indicadores-setup-atraso",
+  "commit": "be2c63fcba1185006f41af1ee3dd98fafc44b0b8",
+  "dirty": true,
+  "sourceSha256": "8c3f6f7fe26305d338634d0c0fb5b3447262f2f1307306eb2acf1a98c15e4d01",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US25",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-17T16:51:03.109Z",
+  "browserVersion": "159.0.8154.59",
+  "cypressVersion": "16.3.0",
+  "total": 11,
+  "passed": 11,
+  "failed": 0,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 208969,
+  "tests": [
+    {
+      "title": "Indicadores de setup e atraso / Calcular os tempos a partir de uma sequência gerada e aprovada",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Filtrar registros por período e limpar o filtro",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Atualizar os indicadores após uma conclusão real",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Tratar ausência de registros",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Distinguir setup zero de previsão indisponível",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Impedir intervalo invertido",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Restringir o acesso ao perfil de Planejador (example #1)",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Restringir o acesso ao perfil de Planejador (example #2)",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Permitir acesso a usuário com múltiplos perfis incluindo Planejador",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Recuperar a consulta após indisponibilidade",
+      "state": "passed"
+    }
+  ]
+}
