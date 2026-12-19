@@ -27,7 +27,7 @@ O setup representa o tempo **previsto** de preparação entre famílias de produ
 
 | Indicador | Regra |
 |---|---|
-| Sequência manual | Soma das previsões manuais disponíveis da última geração no período, incluindo previsões legadas verificáveis, mais as aprovações manuais sem sugestão vinculada que tenham previsão registrada. |
+| Sequência manual | Soma das previsões manuais disponíveis da última geração no período, incluindo previsões legadas verificáveis, mais as aprovações manuais no período com previsão registrada, somente para planos sem contribuição manual válida da geração selecionada. |
 | Sequência sugerida | Soma das previsões persistidas da última geração de cada planejamento dentro do período. |
 | Sequência aprovada | Soma das previsões conhecidas das sequências efetivamente aprovadas no período. |
 | Diferença | Setup manual comparável menos setup sugerido comparável, em minutos. |
@@ -37,7 +37,7 @@ O gráfico, a diferença e a redução consideram somente os planejamentos que p
 
 A geração de uma sugestão registra o setup da fila manual conforme as máquinas efetivamente atribuídas, independentemente da distribuição utilizada pela sugestão. A aprovação registra a previsão da alternativa escolhida. Alterações posteriores da matriz não recalculam retroativamente esses snapshots.
 
-A última geração de um planejamento dentro do intervalo é considerada uma vez, evitando duplicidade por regeneração. Sugestões avulsas sem vínculo com planejamento não entram nos indicadores de comparação. Aprovações manuais sem qualquer sugestão vinculada contribuem para os totais manual e aprovado quando existe previsão registrada, sem entrar na comparação. Planos com sugestão não recebem uma segunda contribuição manual pela aprovação.
+A última geração de um planejamento dentro do intervalo é considerada uma vez, evitando duplicidade por regeneração. Sugestões avulsas sem vínculo com planejamento não entram nos indicadores de comparação. Aprovações manuais com previsão registrada contribuem para o total aprovado e também para o total manual se a geração selecionada ainda não forneceu uma previsão manual válida (persistida ou recuperada). Essa contribuição usa a data de aprovação e não entra na base comparável. Cada plano contribui no máximo uma vez para o total manual do intervalo.
 
 ### 2.2. Indicadores de cumprimento de prazos
 
@@ -57,8 +57,8 @@ A consulta `GET /api/indicadores` admite os parâmetros opcionais `data_inicio` 
 
 | Informação | Data de referência |
 |---|---|
-| Setup manual de planos com sugestão e setup sugerido | Geração da sugestão |
-| Setup manual de planos sem sugestão vinculada | Aprovação manual, quando a previsão está registrada |
+| Setup manual válido da geração selecionada e setup sugerido | Geração da sugestão |
+| Setup manual de planos sem previsão manual válida na geração selecionada | Aprovação manual, quando a previsão está registrada |
 | Setup aprovado | Aprovação da sequência |
 | Prazo cumprido / atraso | Conclusão da ordem |
 
@@ -259,3 +259,46 @@ Não há falhas, cenários pendentes ou ignorados nas execuções acima. Os test
 - [Manifesto de sanitização](evidencias/us25/qa-pr48/sanitizacoes.json). Cópias verificadas; os originais permanecem nos artefatos locais.
 
 **Situação após o reteste:** os dois apontamentos de QA foram exercitados pelos novos testes, incluindo o caso misto e a preservação de previsões históricas. Os resultados locais estão aprovados. A confirmação visual das evidências, o novo commit, o CI do novo head, a revisão do QA e o aceite do PO continuam pendentes.
+
+### Complemento ao reteste do PR #48
+
+O segundo reteste de QA (commit `1349365`) identificou a situação em que uma sugestão é criada sem setups suficientes para a fila manual; após o cadastro dos setups, a aprovação manual registra a previsão, mas o total manual ficava indisponível.
+
+A consulta utiliza agora a previsão da aprovação manual para planos que ainda não contribuíram com uma previsão manual válida no período. A prevenção de dupla contagem considera snapshots persistidos (inclusive zero) e previsões legadas recuperadas. Não se combina a previsão posterior da aprovação com a sugestão anterior na comparação.
+
+Validações acrescentadas: fluxo real de geração sem previsão manual, cadastro dos setups e aprovação; filtros pelas datas de geração e aprovação; última geração sem previsão manual mesmo quando uma geração anterior tinha previsão; consolidação com outro plano comparável sem distorcer a redução; não duplicação de previsões legadas recuperadas, inclusive zero; conferência dos cards no Cypress. Resultado esperado da variante: 50 min manuais, 0 min sugeridos, 50 min aprovados, diferença e redução indisponíveis.
+
+**Resultados destas novas validações:** execução local de 19/12/2026. As evidências anteriores permanecem vinculadas às respectivas versões.
+
+| Validação | Resultado | Duração | Evidência |
+|---|---|---|---|
+| Pytest US25 (13 unitários + 26 de integração) | 39/39 aprovados | 38.48 s | [JUnit](evidencias/us25/qa-pr48-v2/backend/pytest-focado.xml) |
+| ESLint | Aprovado | — | Saída local informada pelo autor |
+| TypeScript + Vite build | Aprovado | 7,19 s | Saída local; aviso não bloqueante de tamanho do bundle |
+| Cypress US25 — Chrome | 9/15 aprovados; 6 timeouts | 12 min 40 s | [Resumo](evidencias/us25/qa-pr48-v2/chrome-focado/run-summary.json) · [JUnit](evidencias/us25/qa-pr48-v2/chrome-focado/junit/) |
+
+Fingerprint do Cypress conferido com a árvore atual: `21b50e60efa8fcf7666442863689411cb13a91daa13bddf7ed608edac0e552c7`. Commit-base: `1349365bb4423b0af0d6380aa3e8d39f6217aa90`, com alterações locais.
+
+**Cenário solicitado pelo QA aprovado no Pytest e no Cypress:** o total manual e o aprovado exibem 50 min, o sugerido exibe 0 min e os indicadores de diferença e redução permanecem indisponíveis. Os cenários de comparação legada, aprovação direta, base comparável e filtragem por período também passaram.
+
+Os seis cenários abaixo falharam com timeout de 60 s em `cy.task('e2e:reset')`, durante a preparação dos dados. A causa da demora não está confirmada; os comportamentos correspondentes não foram validados por esta execução Cypress:
+
+- Atualizar os indicadores após uma conclusão real
+- Tratar ausência de registros
+- Distinguir setup zero de previsão indisponível
+- Impedir intervalo invertido
+- Restringir o acesso ao perfil de Planejador (example #1)
+- Restringir o acesso ao perfil de Planejador (example #2)
+
+Não houve cenários pendentes ou ignorados no relatório. A execução inicial do Cypress não iniciou os testes porque o frontend não estava disponível; após iniciar os serviços, o reteste produziu o resultado acima. As falhas de preparação não devem ser tratadas como aprovação nem como defeito funcional comprovado.
+
+#### Capturas da validação local
+
+- [Comparação legada recuperada](evidencias/us25/qa-pr48-v2/chrome-focado/screenshots/US25-recuperar-a-previsao-manual-de-uma-comparacao-legada-valida.png).
+- [Aprovação manual sem sugestão](evidencias/us25/qa-pr48-v2/chrome-focado/screenshots/US25-contabilizar-uma-aprovacao-manual-sem-sugestao.png).
+- [Variante solicitada no segundo reteste de QA](evidencias/us25/qa-pr48-v2/chrome-focado/screenshots/US25-contabilizar-a-aprovacao-manual-de-uma-sugestao-sem-previsao-manual.png).
+- [Total manual e base comparável](evidencias/us25/qa-pr48-v2/chrome-focado/screenshots/US25-separar-o-total-manual-da-base-comparavel.png).
+
+- [Manifesto de sanitização](evidencias/us25/qa-pr48-v2/sanitizacoes.json). Os artefatos originais permanecem intactos; vídeos não foram versionados.
+
+**Situação:** correção direcionada validada; reteste Cypress local parcialmente inconclusivo por timeouts na preparação. Regressão integral do novo código no GitHub Actions, revisão de QA e aceite permanecem pendentes. Não se presume aprovação do pipeline nem prontidão para merge.
