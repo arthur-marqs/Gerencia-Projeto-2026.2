@@ -4,17 +4,27 @@ from datetime import date, datetime, time, timedelta
 from itertools import accumulate, chain, pairwise
 from uuid import UUID
 
+
+def pode_iniciar_fila(
+    familia_inicial: UUID | None,
+    primeira_familia: UUID,
+    tempos: dict[tuple[UUID, UUID], int],
+) -> bool:
+    return familia_inicial in (None, primeira_familia) or (familia_inicial, primeira_familia) in tempos
+
+
 def _sugerir_por_setup(
     familias_por_ordem: dict[UUID, UUID],
     tempos: dict[tuple[UUID, UUID], int],
     familia_inicial: UUID | None,
+    referencia: list[UUID],
 ) -> tuple[list[UUID], list[int], int]:
     """Retorna a sequência, o setup por posição e o total da sequência original."""
     ordens_por_familia: dict[UUID, list[UUID]] = {}
     for ordem, familia in familias_por_ordem.items():
         ordens_por_familia.setdefault(familia, []).append(ordem)
 
-    sequencia = list(familias_por_ordem)
+    sequencia = referencia
     total_original = melhor_total = sum(calcular_setups(
         sequencia, familias_por_ordem, tempos, familia_inicial=familia_inicial,
     ))
@@ -23,6 +33,8 @@ def _sugerir_por_setup(
     for primeira in ordens_por_familia:
         if melhor_total == 0:
             break
+        if not pode_iniciar_fila(familia_inicial, primeira, tempos):
+            continue
 
         restantes = dict.fromkeys(f for f in ordens_por_familia if f != primeira)
         caminho = [primeira]
@@ -76,8 +88,22 @@ def sugerir_sequencia(
     familia_inicial: UUID | None = None,
 ) -> tuple[list[UUID], list[int], int]:
     """Sugere uma sequência considerando setup e, quando informada, urgência."""
+    original = list(familias_por_ordem)
+    primeiras = {
+        ordem for ordem, familia in familias_por_ordem.items()
+        if pode_iniciar_fila(familia_inicial, familia, tempos)
+    }
+    if original and not primeiras:
+        raise ValueError("Nenhuma ordem pode iniciar a fila com os tempos de setup cadastrados.")
+
+    def ajustar_inicio(sequencia: list[UUID]) -> list[UUID]:
+        if not sequencia or sequencia[0] in primeiras:
+            return sequencia
+        posicao = next(i for i, ordem in enumerate(sequencia) if ordem in primeiras)
+        return [sequencia[posicao], *sequencia[:posicao], *sequencia[posicao + 1:]]
+
     por_setup, setups, total_original = _sugerir_por_setup(
-        familias_por_ordem, tempos, familia_inicial,
+        familias_por_ordem, tempos, familia_inicial, ajustar_inicio(original),
     )
 
     if dados_por_ordem is None:
@@ -87,8 +113,6 @@ def sugerir_sequencia(
         raise ValueError("Informe o início e os dados de todas as ordens.")
 
     prioridades = {"Alta": 0, "Média": 1, "Baixa": 2}
-    original = list(familias_por_ordem)
-
     prioridade = {
         o: prioridades[dados_por_ordem[o].prioridade]
         for o in original
@@ -125,7 +149,8 @@ def sugerir_sequencia(
     while restantes:
         anterior = por_folga[-1] if por_folga else None
 
-        ordem = min(restantes, key=lambda o: (
+        elegiveis = restantes if anterior is not None else (o for o in restantes if o in primeiras)
+        ordem = min(elegiveis, key=lambda o: (
             prazo[o] - decorrido - duracao[o] - setup_entre(anterior, o) * 60,
             prioridade[o],
             setup_entre(anterior, o),
@@ -197,6 +222,8 @@ def sugerir_sequencia(
             if nivel == 0 or atrasos[ordem] == 0:
                 continue
             for destino in range(posicao - 1, -1, -1):
+                if destino == 0 and ordem not in primeiras:
+                    continue
                 posterior = referencia[destino]
                 if prioridade[posterior] == nivel:
                     if prazo[posterior] < prazo[ordem]:
@@ -219,7 +246,7 @@ def sugerir_sequencia(
     ]
 
     por_prioridade_e_prazo = (
-        sorted(alternativa, key=lambda o: (prioridade[o], prazo[o]))
+        ajustar_inicio(sorted(alternativa, key=lambda o: (prioridade[o], prazo[o])))
         for alternativa in alternativas
     )
     referencia = min(
@@ -235,6 +262,8 @@ def sugerir_sequencia(
         antecipacoes_individuais(referencia, setups, atrasos_referencia),
     )
     for candidata in candidatas:
+        if candidata and candidata[0] not in primeiras:
+            continue
         atrasos, setups_candidatos, pontuacao = avaliar(candidata)
         if pontuacao < melhor_pontuacao and antecipacao_valida(
             candidata, atrasos, atrasos_referencia

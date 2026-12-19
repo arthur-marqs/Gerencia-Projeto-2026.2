@@ -2,6 +2,8 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from uuid import UUID
 
+from app.services.sequenciamento import pode_iniciar_fila
+
 
 def distribuir_ordens(
     maquinas_por_ordem: dict[UUID, dict[UUID, str]],
@@ -66,8 +68,7 @@ def redistribuir_com_setups_cadastrados(
         return iter(sorted(
             (
                 maquina for maquina in maquinas
-                if (iniciais.get(maquina) in (None, familia) or (iniciais[maquina], familia) in tempos)
-                and all(
+                if all(
                     outra == familia
                     or ((familia, outra) in tempos and (outra, familia) in tempos)
                     for outra in familias_por_maquina[maquina]
@@ -79,29 +80,35 @@ def redistribuir_com_setups_cadastrados(
     # Se um grupo ficar sem opções, volte à escolha anterior e tente outra máquina.
     tentativas: list[Iterator[UUID]] = []
     maquinas_escolhidas: list[UUID] = []
-    while len(maquinas_escolhidas) < len(grupos):
+    while True:
         indice = len(maquinas_escolhidas)
-        grupo = grupos[indice]
-        if len(tentativas) == indice:
-            tentativas.append(maquinas_elegiveis(grupo[0]))
-
-        maquina = next(tentativas[-1], None)
-        if maquina is None:
+        if indice == len(grupos):
+            if all(
+                not familias or any(pode_iniciar_fila(iniciais.get(maquina), f, tempos) for f in familias)
+                for maquina, familias in familias_por_maquina.items()
+            ):
+                break
+        else:
+            grupo = grupos[indice]
+            if len(tentativas) == indice:
+                tentativas.append(maquinas_elegiveis(grupo[0]))
+            maquina = next(tentativas[-1], None)
+            if maquina is not None:
+                maquinas_escolhidas.append(maquina)
+                familias_por_maquina[maquina][familias_por_ordem[grupo[0]]] += 1
+                carga_por_maquina[maquina] += sum(pesos.get(ordem, 1) for ordem in grupo)
+                continue
             tentativas.pop()
-            if not maquinas_escolhidas:
-                return None
-            anterior = maquinas_escolhidas.pop()
-            grupo_anterior = grupos[indice - 1]
-            familia_anterior = familias_por_ordem[grupo_anterior[0]]
-            familias_por_maquina[anterior][familia_anterior] -= 1
-            if familias_por_maquina[anterior][familia_anterior] == 0:
-                del familias_por_maquina[anterior][familia_anterior]
-            carga_por_maquina[anterior] -= sum(pesos.get(ordem, 1) for ordem in grupo_anterior)
-            continue
 
-        maquinas_escolhidas.append(maquina)
-        familias_por_maquina[maquina][familias_por_ordem[grupo[0]]] += 1
-        carga_por_maquina[maquina] += sum(pesos.get(ordem, 1) for ordem in grupo)
+        if not maquinas_escolhidas:
+            return None
+        anterior = maquinas_escolhidas.pop()
+        grupo_anterior = grupos[indice - 1]
+        familia_anterior = familias_por_ordem[grupo_anterior[0]]
+        familias_por_maquina[anterior][familia_anterior] -= 1
+        if familias_por_maquina[anterior][familia_anterior] == 0:
+            del familias_por_maquina[anterior][familia_anterior]
+        carga_por_maquina[anterior] -= sum(pesos.get(ordem, 1) for ordem in grupo_anterior)
 
     return {
         ordem_id: maquina

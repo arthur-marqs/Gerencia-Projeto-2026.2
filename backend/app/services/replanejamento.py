@@ -16,7 +16,7 @@ from app.models.produto import Produto
 from app.models.produto_maquina import produto_maquina
 from app.models.tempo_setup_familia import TempoSetupFamilia
 from app.services.distribuicao_maquinas import distribuir_ordens, redistribuir_com_setups_cadastrados
-from app.services.sequenciamento import DadosSequenciamento
+from app.services.sequenciamento import DadosSequenciamento, pode_iniciar_fila
 from app.services.sequenciamento_maquinas import sugerir_sequencia_por_maquina
 
 
@@ -143,6 +143,22 @@ def ultimas_ordens_por_maquina(
     return {maquina: ordem for maquina, (_, ordem) in ultimas.items()}
 
 
+def _entrada_comparavel(entrada: dict) -> dict:
+    # A compatibilidade é definida pelos IDs das máquinas ativas. Seus códigos
+    # continuam disponíveis na proposta para exibição.
+    return {**entrada, "maquinas": entrada["maquinas"].keys()}
+
+
+def contextos_equivalentes(anterior: dict, atual: dict) -> bool:
+    def normalizar(contexto: dict) -> dict:
+        return {
+            **contexto,
+            "ordens": {ordem: _entrada_comparavel(entrada) for ordem, entrada in contexto["ordens"].items()},
+        }
+
+    return normalizar(anterior) == normalizar(atual)
+
+
 def identificar_alteracoes(
     pendentes: list[ItemAprovacaoPlanejamento],
     dados: DadosReplanejamento,
@@ -159,9 +175,11 @@ def identificar_alteracoes(
         for i in pendentes
     ):
         motivos.append("Máquina atribuída indisponível ou incompatível com uma ordem pendente.")
+    entradas_anteriores = base.get("ordens", {})
+    entradas_atuais = dados.base["ordens"]
     if any(
-        base.get("ordens", {}).get(str(i.ordem_id), dados.base["ordens"][str(i.ordem_id)])
-        != dados.base["ordens"][str(i.ordem_id)]
+        (ordem := str(i.ordem_id)) in entradas_anteriores
+        and _entrada_comparavel(entradas_anteriores[ordem]) != _entrada_comparavel(entradas_atuais[ordem])
         for i in pendentes
     ):
         motivos.append("Dados das ordens pendentes ou dos seus produtos e máquinas foram alterados.")
@@ -239,9 +257,9 @@ def gerar_proposta(
     for ordem, maquina in distribuicao.items():
         familias_por_maquina.setdefault(maquina, set()).add(familias[ordem])
     if any(
-        (iniciais.get(maquina) not in (None, destino) and (iniciais[maquina], destino) not in dados.tempos)
-        or any(origem != destino and (origem, destino) not in dados.tempos for origem in grupo)
-        for maquina, grupo in familias_por_maquina.items() for destino in grupo
+        not any(pode_iniciar_fila(iniciais.get(maquina), familia, dados.tempos) for familia in grupo)
+        or any(origem != destino and (origem, destino) not in dados.tempos for origem in grupo for destino in grupo)
+        for maquina, grupo in familias_por_maquina.items()
     ):
         distribuicao = redistribuir_com_setups_cadastrados(
             maquinas, familias, dados.tempos, familias_iniciais=iniciais,

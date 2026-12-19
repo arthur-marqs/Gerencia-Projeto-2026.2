@@ -14,6 +14,7 @@ from app.schemas.replanejamento import ReplanejamentoResponse
 from app.services.replanejamento import (
     carregar_dados,
     contexto_atual,
+    contextos_equivalentes,
     gerar_proposta,
     identificar_alteracoes,
     ordens_pendentes,
@@ -121,7 +122,7 @@ def aprovar_replanejamento(
 
     itens = aprovacao.itens
     dados = carregar_dados(db, [i.ordem_id for i in itens])
-    if proposta.contexto != contexto_atual(db, itens, dados):
+    if not contextos_equivalentes(proposta.contexto, contexto_atual(db, itens, dados)):
         raise HTTPException(409, "A produção mudou após a geração da proposta. Gere um novo replanejamento.")
     pendentes = ordens_pendentes(itens, dados)
     alocacoes = {UUID(item["ordem_id"]): item for item in proposta.proposta["pendentes"]}

@@ -1,12 +1,14 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import Barrier
+from datetime import date, timedelta
+from threading import Barrier, Event
 
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import event, text
 
 from testes.integration.test_melhorias_gestao_planejamento import _plano
 from testes.integration.test_us13_sequencia_sugerida import (
-    _login, _maquina_cenario, _post, _setup, cenario_ab,
+    _login, _maquina_cenario, _ordem, _post, _setup, cenario_ab,
 )
 
 
@@ -60,6 +62,20 @@ def test_us23_sem_alteracao_e_sem_perfil_planejador(cenario_ab):
     assert _publicacao(client, rota)[0]["ordem_id"] == ordens[0]
 
 
+def test_us23_codigo_da_maquina_nao_justifica_replanejamento(cenario_ab):
+    client, state, _, _, ordens = cenario_ab
+    maquina = _maquina_cenario(client)
+    rota = _aprovar(client, ordens[:1])
+    assert client.put(f"/api/maquinas/{maquina}", json={"codigo": "M01-NOVO", "nome": "Máquina M01"}).status_code == 200
+
+    resposta = client.post(f"{rota}/replanejamentos")
+    assert resposta.status_code == 409, resposta.text
+    assert "Não existem alterações" in resposta.json()["detail"]
+    assert _publicacao(client, rota)[0]["maquina_id"] == maquina
+    with state.engine.connect() as db:
+        assert db.scalar(text("SELECT count(*) FROM replanejamentos")) == 0
+
+
 def test_us23_indisponibilidade_previa_cancelamento_e_publicacao(cenario_ab):
     client, state, a, b, ordens = cenario_ab
     original, alternativa = _maquina_alternativa(client, ordens)
@@ -83,6 +99,9 @@ def test_us23_indisponibilidade_previa_cancelamento_e_publicacao(cenario_ab):
     assert _publicacao(client, rota) == vigente
 
     proposta, detalhe = _gerar(client, rota)
+    assert client.put(
+        f"/api/maquinas/{alternativa}", json={"codigo": "M02-NOVO", "nome": "Máquina alternativa"},
+    ).status_code == 200
     for _ in range(2):
         confirmada = client.post(f"{detalhe}/aprovar")
         assert confirmada.status_code == 200, confirmada.text
@@ -95,6 +114,7 @@ def test_us23_indisponibilidade_previa_cancelamento_e_publicacao(cenario_ab):
         (i["ordem_id"], i["maquina_id"], i["posicao"]) for i in proposta["pendentes"]
     ]
     assert {i["status_ordem"] for i in publicada} == {"PENDENTE"}
+    assert {i["codigo_maquina"] for i in publicada} == {"M02-NOVO"}
     inicio_desatualizado = client.post(f"{ORDENS}/{ordens[0]}/iniciar", json={
         "programacao": {"aprovacao_id": rota.split("/")[-1], "posicao": 1, "maquina_id": original},
     })
@@ -168,6 +188,41 @@ def test_us23_setups_atualizados_consideram_a_familia_em_execucao(cenario_ab):
     assert proposta["pendentes"][0]["setup_minutos"] == 35
 
 
+@pytest.mark.parametrize("caso", ["uma_maquina", "redistribuicao", "sem_inicio_viavel"])
+def test_us23_exige_setup_da_familia_em_execucao_apenas_para_o_primeiro_item(cenario_ab, caso):
+    client, state, a, b, ordens = cenario_ab
+    c = _post(client, "/api/families", {"code": "C", "name": "Família C"})["id"]
+    ordem_a, ordem_b, _ = ordens
+    ordem_c = _ordem(client, "US23-C", c)["id_ordem"]
+    assert client.put(f"{ORDENS}/{ordem_c}", json={
+        "prazo": (date.today() + timedelta(days=2)).isoformat(),
+        "prioridade": "Alta",
+    }).status_code == 200
+    maquina = _maquina_cenario(client)
+    if caso == "redistribuicao":
+        _maquina_alternativa(client, [ordem_b])
+    if caso != "sem_inicio_viavel":
+        _setup(client, a, b, 10)
+    _setup(client, b, c, 15)
+    _setup(client, c, b, 25)
+    rota = _aprovar(client, [ordem_a, ordem_c, ordem_b])
+    _login(client, state.operator_email, state.password)
+    assert client.post(f"{ORDENS}/{ordem_a}/iniciar").status_code == 200
+    _post(client, f"{ORDENS}/{ordem_a}/interrupcoes", {"motivo": "Parada temporária"})
+    _login(client, state.email, state.password)
+
+    resposta = client.post(f"{rota}/replanejamentos")
+    if caso == "sem_inicio_viavel":
+        assert resposta.status_code == 422, resposta.text
+        assert "tempos de setup necessários" in resposta.json()["detail"]
+    else:
+        assert resposta.status_code == 200, resposta.text
+        itens = resposta.json()["pendentes"]
+        assert [(i["ordem_id"], i["maquina_id"], i["setup_minutos"]) for i in itens] == [
+            (ordem_b, maquina, 10), (ordem_c, maquina, 15),
+        ]
+
+
 def test_us23_respeita_prazo_prioridade_e_duracao_atualizados(cenario_ab):
     client, state, a, b, ordens = cenario_ab
     _setup(client, a, b, 20)
@@ -188,6 +243,45 @@ def test_us23_respeita_prazo_prioridade_e_duracao_atualizados(cenario_ab):
     atualizada, _ = _gerar(client, rota)
     assert atualizada["id_replanejamento"] != proposta["id_replanejamento"]
     assert atualizada["pendentes"][0]["duracao_estimada_minutos"] == 121
+
+
+def test_us23_publicacao_concorrente_mantem_contagem_e_pagina_coerentes(cenario_ab):
+    client, state, _, _, ordens = cenario_ab
+    original, alternativa = _maquina_alternativa(client, ordens[:1])
+    rota = _aprovar(client, ordens[:1])
+    assert client.patch(f"/api/maquinas/{original}/status", json={"ativo": False}).status_code == 200
+    _, detalhe = _gerar(client, rota)
+    contagem_lida, publicado = Event(), Event()
+
+    def aguardar_publicacao(conn, cursor, sql, params, context, executemany):
+        if "count(*)" in sql.lower() and "FROM itens_aprovacao_planejamento" in sql and "maquina_id =" in sql:
+            contagem_lida.set()
+            assert publicado.wait(15), "O replanejamento não foi publicado a tempo."
+
+    with TestClient(client.app, client=("127.0.0.2", 50001)) as operador, ThreadPoolExecutor(max_workers=1) as pool:
+        _login(operador, state.operator_email, state.password)
+        event.listen(state.engine, "after_cursor_execute", aguardar_publicacao)
+        try:
+            leitura = pool.submit(operador.get, f"{rota}/itens", params={"maquina_id": original})
+            try:
+                assert contagem_lida.wait(10), "A consulta não executou a contagem."
+                assert client.post(f"{detalhe}/aprovar").status_code == 200
+            finally:
+                publicado.set()
+            resposta = leitura.result(timeout=15)
+        finally:
+            event.remove(state.engine, "after_cursor_execute", aguardar_publicacao)
+
+        assert resposta.status_code == 200
+        antes = resposta.json()
+        assert antes["total"] == antes["total_paginas"] == 1
+        assert [i["maquina_id"] for i in antes["itens"]] == [original]
+        depois = operador.get(f"{rota}/itens", params={"maquina_id": alternativa}).json()
+        assert depois["total"] == depois["total_paginas"] == 1
+        assert [i["maquina_id"] for i in depois["itens"]] == [alternativa]
+        excedente = operador.get(f"{rota}/itens", params={"maquina_id": alternativa, "pagina": 2}).json()
+        assert excedente["total"] == excedente["total_paginas"] == 1
+        assert excedente["itens"] == []
 
 
 def test_us23_inicio_e_aprovacao_concorrentes_preservam_a_ordem(cenario_ab):
