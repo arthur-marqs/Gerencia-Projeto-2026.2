@@ -6,9 +6,11 @@ from pydantic import BaseModel
 class IndicadoresSetupResponse(BaseModel):
     planejamentos_com_sugestao: int
     planejamentos_comparaveis: int
+    planejamentos_com_previsao_manual: int
     aprovacoes_total: int
     aprovacoes_com_setup: int
     manual_minutos: int | None
+    manual_comparavel_minutos: int | None
     sugerido_minutos: int | None
     sugerido_comparavel_minutos: int | None
     aprovado_minutos: int | None

@@ -137,7 +137,7 @@ def preparar_programacao(db, usuarios):
 
 
 
-def preparar_indicadores(db, usuarios):
+def preparar_indicadores(db, usuarios, *, somente_legado_valido=False):
     """Histórico determinístico (dias distintos) + uma ordem atrasada em execução."""
     autor = usuarios['ana']['id']
     dia10 = datetime(2024, 6, 10, 12, tzinfo=timezone.utc)
@@ -195,6 +195,32 @@ def preparar_indicadores(db, usuarios):
         itens=[ItemAprovacaoPlanejamento(ordem=ordens[j], maquina=maquina, posicao=i + 1)
                for i, j in enumerate((0, 2, 1))],
     ))
+
+    if somente_legado_valido:
+        # Simula as colunas nulas resultantes da migração de uma comparação
+        # válida. O Pytest testa separadamente o DDL real da revisão.
+        from app.services.vinculos_planejamento import assinatura_plano
+
+        sugestao.assinatura = assinatura_plano(db, plano.id_planejamento)
+        sugestao.tempo_setup_manual_minutos = None
+        db.flush()
+        db.execute(AprovacaoPlanejamento.__table__.update()
+                   .where(AprovacaoPlanejamento.sugestao_id == sugestao.id_sugestao)
+                   .values(tempo_setup_previsto_minutos=None))
+        # Ordens pendentes distintas, para aprovar manualmente pelo backend no Cypress.
+        pendentes = {}
+        for i, produto in enumerate((produto_a, produto_b, produto_a), start=1):
+            codigo = f'US25-DIRETA-{i}'
+            ordem = OrdemProducao(codigo=codigo, produto=produto, quantidade=10, criado_por=autor)
+            db.add(ordem)
+            db.flush()
+            pendentes[codigo] = {'id': str(ordem.id_ordem)}
+        return {
+            'usuarios': usuarios,
+            'planejamento_id': str(plano.id_planejamento),
+            'maquinas': {'M01': str(maquina.id_maquina)},
+            'ordens': pendentes,
+        }
 
     # Registro anterior à US25: sugestão conhecida, previsão manual e aprovação
     # manual não registradas. A ordem em execução só entra nos indicadores de
@@ -315,8 +341,8 @@ def preparar(modo):
                                    'perfis': codigos, 'ativo': usuario.ativo}
             if modo == 'sugestao':
                 return {'usuarios': usuarios, **preparar_ordens_sugestao(db, usuarios['ana']['id'])}
-            if modo == 'indicadores':
-                return preparar_indicadores(db, usuarios)
+            if modo in {'indicadores', 'indicadores-legado-valido'}:
+                return preparar_indicadores(db, usuarios, somente_legado_valido=modo == 'indicadores-legado-valido')
             if modo == 'programacao':
                 return preparar_programacao(db, usuarios)
             if modo == 'programacao-vazia':
@@ -381,10 +407,11 @@ if __name__ == '__main__':
         'programacao',
         'programacao-vazia',
         'indicadores',
+        'indicadores-legado-valido',
     }:
         raise SystemExit(
             'Modo inválido. Use normal, vazio, bootstrap, inspecionar, matriz, matriz-vazia, '
             'sugestao, inspecionar-sugestoes, controle-acesso, inspecionar-controle-acesso, '
-            'programacao, programacao-vazia ou indicadores.'
+            'programacao, programacao-vazia, indicadores ou indicadores-legado-valido.'
         )
     print(json.dumps(preparar(modo), ensure_ascii=True))

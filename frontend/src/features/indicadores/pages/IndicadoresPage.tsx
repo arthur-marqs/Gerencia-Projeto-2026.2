@@ -7,9 +7,11 @@ import { apiFetch } from '../../../lib/apiFetch'
 type Setup = {
   planejamentos_com_sugestao: number
   planejamentos_comparaveis: number
+  planejamentos_com_previsao_manual: number
   aprovacoes_total: number
   aprovacoes_com_setup: number
   manual_minutos: number | null
+  manual_comparavel_minutos: number | null
   sugerido_minutos: number | null
   sugerido_comparavel_minutos: number | null
   aprovado_minutos: number | null
@@ -69,7 +71,7 @@ function Metrica({ titulo, valor, seletor, nota, cor = 'text-slate-950' }: {
 }
 
 function GraficoSetup({ setup }: { setup: Setup }) {
-  const manual = setup.manual_minutos
+  const manual = setup.manual_comparavel_minutos
   const sugerido = setup.sugerido_comparavel_minutos
   const disponivel = manual !== null && sugerido !== null
   const escala = Math.max(1, manual ?? 0, sugerido ?? 0)
@@ -80,7 +82,7 @@ function GraficoSetup({ setup }: { setup: Setup }) {
   return <div className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
     <div className="flex flex-wrap items-center gap-1">
       <h3 className="text-sm font-semibold text-slate-800">Comparação de setup previsto</h3>
-      <HelpTip titulo="Base da comparação" texto="Somente a última geração de cada planejamento no período é considerada. A diferença e a redução usam apenas planejamentos em que os dois tempos previstos são conhecidos." />
+      <HelpTip titulo="Base da comparação" texto="Somente a última geração de cada planejamento no período é considerada. O gráfico, a diferença e a redução usam apenas planejamentos em que os dois tempos previstos são conhecidos." />
     </div>
     <p className="mt-1 text-xs text-slate-500" data-cy="indicadores-base-comparacao">
       {numero.format(setup.planejamentos_comparaveis)} de {numero.format(setup.planejamentos_com_sugestao)} planejamentos com comparação completa
@@ -114,12 +116,15 @@ function SecaoSetup({ setup }: { setup: Setup }) {
     </div>
     <p className="mt-1 text-sm text-slate-600">Previsões registradas no planejamento, não tempos reais medidos na produção.</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-3">
-      <Metrica titulo="Sequência manual" valor={comoMinutos(setup.manual_minutos)} seletor="indicadores-setup-manual" nota={`${numero.format(setup.planejamentos_comparaveis)} planejamentos com previsão manual`} />
+      <Metrica titulo="Sequência manual" valor={comoMinutos(setup.manual_minutos)} seletor="indicadores-setup-manual" nota={`${numero.format(setup.planejamentos_com_previsao_manual)} planejamentos com previsão manual`} />
       <Metrica titulo="Sequência sugerida" valor={comoMinutos(setup.sugerido_minutos)} seletor="indicadores-setup-sugerido" nota={`${numero.format(setup.planejamentos_com_sugestao)} planejamentos com sugestão`} cor="text-blue-700" />
       <Metrica titulo="Sequência aprovada" valor={comoMinutos(setup.aprovado_minutos)} seletor="indicadores-setup-aprovado" nota={`${numero.format(setup.aprovacoes_com_setup)} de ${numero.format(setup.aprovacoes_total)} aprovações com previsão`} />
     </div>
     {setup.planejamentos_comparaveis < setup.planejamentos_com_sugestao && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-900" data-cy="indicadores-cobertura-parcial">
-      Alguns planejamentos não possuem previsão manual registrada. A comparação e a redução consideram somente os planejamentos com as duas previsões.
+      Alguns planejamentos com sugestão não possuem previsão manual verificável. A comparação e a redução consideram somente os planejamentos com as duas previsões.
+    </p>}
+    {setup.planejamentos_com_previsao_manual > setup.planejamentos_comparaveis && <p className="mt-2 text-xs text-slate-600" data-cy="indicadores-manuais-sem-sugestao">
+      O total manual inclui aprovações manuais sem sugestão. Elas não entram na comparação.
     </p>}
     {setup.aprovacoes_com_setup < setup.aprovacoes_total && <p className="mt-2 text-xs text-slate-600" data-cy="indicadores-aprovacoes-parciais">Há aprovações sem setup previsto registrado; elas não entram no total aprovado em minutos.</p>}
     <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

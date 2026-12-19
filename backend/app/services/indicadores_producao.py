@@ -3,7 +3,7 @@
 from datetime import date
 
 from sqlalchemy import Date, cast, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.aprovacao_planejamento import AprovacaoPlanejamento
 from app.models.ordem_producao import OrdemProducao
@@ -11,6 +11,8 @@ from app.models.sugestao_planejamento import SugestaoPlanejamento
 from app.schemas.indicadores import (
     IndicadoresPrazosResponse, IndicadoresResponse, IndicadoresSetupResponse,
 )
+
+from app.services.setup_previsto import recuperar_setup_manual_legado
 
 FUSO = "America/Recife"
 
@@ -32,15 +34,21 @@ def percentual(numerador: int, denominador: int) -> float | None:
     return round(numerador * 100 / denominador, 2) if denominador > 0 else None
 
 
+def _somar_previsoes(*valores: int | None) -> int | None:
+    disponiveis = [int(valor) for valor in valores if valor is not None]
+    return sum(disponiveis) if disponiveis else None
+
+
 def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> IndicadoresSetupResponse:
     s = SugestaoPlanejamento
     a = AprovacaoPlanejamento
 
     # Cada planejamento entra uma vez. A versão escolhida é a última geração
-    # registrada dentro do período, sem reavaliar o catálogo atual.
+    # registrada dentro do período. Snapshots conhecidos nunca são recalculados.
     # Sugestões avulsas não identificam um planejamento de forma inequívoca.
     geracoes = _filtrar_periodo(
         select(
+            s.id_sugestao.label("id_sugestao"),
             s.tempo_setup_manual_minutos.label("manual"),
             s.tempo_setup_total_minutos.label("sugerido"),
             func.row_number().over(
@@ -51,22 +59,57 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     ).subquery()
     manual = geracoes.c.manual
     sugerido = geracoes.c.sugerido
-    total, comparaveis, soma_manual, soma_sugerido, soma_sugerido_comparavel = db.execute(
+    (
+        total, comparaveis, soma_manual, soma_sugerido, soma_sugerido_comparavel,
+        ids_legados,
+    ) = db.execute(
         select(
             func.count(),
             func.count(manual),
             func.sum(manual),
             func.sum(sugerido),
             func.sum(sugerido).filter(manual.is_not(None)),
+            func.array_agg(geracoes.c.id_sugestao).filter(manual.is_(None)),
         ).where(geracoes.c.numero == 1)
     ).one()
-    manual_minutos = int(soma_manual) if soma_manual is not None else None
+    # Tenta recuperar apenas a geração selecionada cuja previsão manual não
+    # foi persistida (por exemplo, após a migração US25). Isso não depende de
+    # ser a geração mais recente fora do período: verifica a própria assinatura.
+    legadas = db.scalars(
+        select(s).where(s.id_sugestao.in_(ids_legados)).options(selectinload(s.itens))
+    ) if ids_legados else ()
+    for sugestao in legadas:
+        recuperado = recuperar_setup_manual_legado(db, sugestao)
+        if recuperado is not None:
+            comparaveis += 1
+            soma_manual = _somar_previsoes(soma_manual, recuperado)
+            soma_sugerido_comparavel = _somar_previsoes(
+                soma_sugerido_comparavel, sugestao.tempo_setup_total_minutos,
+            )
+
+    manual_comparavel = int(soma_manual) if soma_manual is not None else None
     sugerido_minutos = int(soma_sugerido) if soma_sugerido is not None else None
     sugerido_comparavel = int(soma_sugerido_comparavel) if soma_sugerido_comparavel is not None else None
     diferenca = (
-        manual_minutos - sugerido_comparavel
-        if manual_minutos is not None and sugerido_comparavel is not None else None
+        manual_comparavel - sugerido_comparavel
+        if manual_comparavel is not None and sugerido_comparavel is not None else None
     )
+
+    # Planos aprovados diretamente, sem qualquer geração vinculada, têm
+    # previsão manual no snapshot de aprovação. Usamos a data de aprovação
+    # para estes casos; planos com sugestão mantêm a data da geração.
+    # Não entram na base comparável nem são contados duas vezes.
+    tem_sugestao = select(s.id_sugestao).where(s.planejamento_id == a.planejamento_id).exists()
+    manuais_sem_sugestao, soma_manuais_sem_sugestao = db.execute(_filtrar_periodo(
+        select(func.count(), func.sum(a.tempo_setup_previsto_minutos))
+        .where(
+            a.planejamento_id.is_not(None),
+            a.tempo_setup_previsto_minutos.is_not(None),
+            ~tem_sugestao,
+        ),
+        a.aprovado_em, inicio, fim,
+    )).one()
+    manual_minutos = _somar_previsoes(manual_comparavel, soma_manuais_sem_sugestao)
 
     # Aprovações sugeridas antigas ainda apontam para a previsão persistida
     # da própria sugestão. Aprovações manuais sem snapshot permanecem nulas.
@@ -81,15 +124,17 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     return IndicadoresSetupResponse(
         planejamentos_com_sugestao=total,
         planejamentos_comparaveis=comparaveis,
+        planejamentos_com_previsao_manual=comparaveis + manuais_sem_sugestao,
         aprovacoes_total=total_aprovacoes,
         aprovacoes_com_setup=com_setup,
         manual_minutos=manual_minutos,
+        manual_comparavel_minutos=manual_comparavel,
         sugerido_minutos=sugerido_minutos,
         sugerido_comparavel_minutos=sugerido_comparavel,
         aprovado_minutos=int(soma_aprovada) if soma_aprovada is not None else None,
         diferenca_minutos=diferenca,
-        reducao_percentual=percentual(diferenca, manual_minutos)
-        if diferenca is not None and manual_minutos is not None else None,
+        reducao_percentual=percentual(diferenca, manual_comparavel)
+        if diferenca is not None and manual_comparavel is not None else None,
     )
 
 

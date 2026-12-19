@@ -78,15 +78,62 @@ function gerarAprovar(codigos, setupEsperado) {
     })
 }
 
+function configurarMatrizUS25() {
+  return post('/tempos-setup', {
+    familia_origem_id: massa.familias.A, familia_destino_id: massa.familias.B, tempo_setup_minutos: 20,
+  }).then(() => post('/tempos-setup', {
+    familia_origem_id: massa.familias.B, familia_destino_id: massa.familias.A, tempo_setup_minutos: 30,
+  }))
+}
+
+function aprovarManual(codigos) {
+  const ordens_ids = codigos.map(codigo => massa.ordens[codigo].id)
+  const maquinas_por_ordem = Object.fromEntries(ordens_ids.map(id => [id, massa.maquinas.M01]))
+  return post('/planejamentos', { nome: 'US25 - aprovação direta', ordens_ids, maquinas_por_ordem })
+    .then(plano => post('/planejamentos/aprovacoes', {
+      origem: 'manual', origem_id: plano.id_planejamento, ordens_ids,
+    }))
+    .then(aprovacao => { expect(aprovacao.status).to.equal('APROVADO') })
+}
+
 Given('que o Planejador gerou e aprovou uma sequência para a US25', () => {
   return preparar('sugestao')
-    .then(() => post('/tempos-setup', {
-      familia_origem_id: massa.familias.A, familia_destino_id: massa.familias.B, tempo_setup_minutos: 20,
-    }))
-    .then(() => post('/tempos-setup', {
-      familia_origem_id: massa.familias.B, familia_destino_id: massa.familias.A, tempo_setup_minutos: 30,
-    }))
+    .then(configurarMatrizUS25)
     .then(() => gerarAprovar(['OP01', 'OP02', 'OP03'], 20))
+})
+
+Given('que existe uma comparação legada válida para a US25', () => (
+  preparar('indicadores-legado-valido').then(() => cy.request({
+    url: api(`/planejamentos/${massa.planejamento_id}/comparacao`),
+  })).then(({ status, body }) => {
+    expect(status).to.equal(200)
+    expect(body.setup).to.include({ manual_minutos: 50, sugerido_minutos: 20 })
+  })
+))
+
+Given('que o Planejador aprovou diretamente uma sequência manual para a US25', () => (
+  preparar('sugestao').then(configurarMatrizUS25)
+    .then(() => aprovarManual(['OP01', 'OP02', 'OP03']))
+))
+
+Given('o Planejador aprovou outra sequência manual sem sugestão para a US25', () => (
+  aprovarManual(['US25-DIRETA-1', 'US25-DIRETA-2', 'US25-DIRETA-3'])
+))
+
+Then('a US25 deve mostrar 50 minutos manuais e aprovados sem comparação', () => {
+  conferirSetup('50 min', 'Não disponível', '50 min', 'Não disponível', 'Não disponível')
+  campo('base-comparacao').should('contain.text', '0 de 0')
+  campo('manuais-sem-sugestao').should('be.visible')
+  campo('comparacao-indisponivel').should('be.visible')
+  campo('grafico-setup').should('not.exist')
+})
+
+Then('a US25 deve mostrar o total manual de 100 minutos sem distorcer a comparação de 50 e 20 minutos', () => {
+  conferirSetup('100 min', '20 min', '70 min', '30 min', '60%')
+  campo('base-comparacao').should('contain.text', '1 de 1')
+  campo('manuais-sem-sugestao').should('be.visible')
+  campo('grafico-setup').should('be.visible')
+    .and('contain.text', '50 min').and('contain.text', '20 min').and('not.contain.text', '100 min')
 })
 
 Given('que o Planejador aprovou uma sequência sem trocas de família para a US25', () => (

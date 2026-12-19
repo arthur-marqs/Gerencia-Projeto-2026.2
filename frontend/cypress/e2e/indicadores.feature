@@ -10,6 +10,23 @@ Funcionalidade: Indicadores de setup e atraso
     Então a US25 deve apresentar 50 minutos manuais, 20 sugeridos, 20 aprovados, 30 de diferença e "60%" de redução
     E a US25 deve mostrar uma comparação completa sem avisos de cobertura parcial
 
+  Cenário: Recuperar a previsão manual de uma comparação legada válida
+    Dado que existe uma comparação legada válida para a US25
+    Quando o Planejador acessar os indicadores da US25
+    Então a US25 deve apresentar 50 minutos manuais, 20 sugeridos, 20 aprovados, 30 de diferença e "60%" de redução
+    E a US25 deve mostrar uma comparação completa sem avisos de cobertura parcial
+
+  Cenário: Contabilizar uma aprovação manual sem sugestão
+    Dado que o Planejador aprovou diretamente uma sequência manual para a US25
+    Quando o Planejador acessar os indicadores da US25
+    Então a US25 deve mostrar 50 minutos manuais e aprovados sem comparação
+
+  Cenário: Separar o total manual da base comparável
+    Dado que existe uma comparação legada válida para a US25
+    E o Planejador aprovou outra sequência manual sem sugestão para a US25
+    Quando o Planejador acessar os indicadores da US25
+    Então a US25 deve mostrar o total manual de 100 minutos sem distorcer a comparação de 50 e 20 minutos
+
   Cenário: Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais
     Dado que existem registros históricos completos e legados para a US25
     Quando o Planejador acessar os indicadores da US25

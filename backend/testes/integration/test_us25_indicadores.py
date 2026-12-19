@@ -1,10 +1,13 @@
 from datetime import date, datetime, timezone
+from importlib import import_module
 
 import pytest
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from sqlalchemy import text
 
 from testes.integration.test_us13_sequencia_sugerida import (
-    SUGESTOES, _login, _ordem, _post, _setup, cenario_ab,
+    SUGESTOES, _login, _maquina_cenario, _ordem, _post, _setup, cenario_ab,
 )
 from testes.integration.test_melhorias_gestao_planejamento import _plano
 from testes.integration.test_us18_sequencia_aprovada import perfil_consulta
@@ -33,8 +36,9 @@ def test_vazio_e_filtros_invalidos(seeded_auth):
     dados = consultar(client)
     assert dados["setup"] == {
         "planejamentos_com_sugestao": 0, "planejamentos_comparaveis": 0,
+        "planejamentos_com_previsao_manual": 0,
         "aprovacoes_total": 0, "aprovacoes_com_setup": 0,
-        "manual_minutos": None, "sugerido_minutos": None,
+        "manual_minutos": None, "manual_comparavel_minutos": None, "sugerido_minutos": None,
         "sugerido_comparavel_minutos": None, "aprovado_minutos": None,
         "diferenca_minutos": None, "reducao_percentual": None,
     }
@@ -104,6 +108,122 @@ def test_ultima_geracao_por_periodo_preserva_historico(cenario_ab):
     assert fim["manual_minutos"] is None and fim["aprovado_minutos"] == 70
 
 
+@pytest.mark.parametrize("catalogo_alterado", [False, True])
+def test_comparacao_legada_apos_migracao(cenario_ab, catalogo_alterado):
+    client, state, a, b, ordens = cenario_ab
+    _setup(client, a, b, 20)
+    _setup(client, b, a, 30)
+    plano, sugestao = sugerir(client, ordens)
+    idp = plano["id_planejamento"]
+    comparacao = client.get(f"/api/planejamentos/{idp}/comparacao")
+    assert comparacao.status_code == 200, comparacao.text
+    assert comparacao.json()["setup"]["manual_minutos"] == 50
+    assert comparacao.json()["setup"]["sugerido_minutos"] == 20
+
+    # Executa o DDL de downgrade/upgrade da revisão real na mesma transação
+    # do banco isolado da fixture. O schema termina em head e não alteramos
+    # a tabela alembic_version nem a configuração de outro banco.
+    assert state.engine.url.database.endswith("_test")
+    revisao = import_module("migrations.versions.f81b2d7e25a0_registra_tempos_setup_us25")
+    with state.engine.begin() as db:
+        with Operations.context(MigrationContext.configure(db)):
+            revisao.downgrade()
+            revisao.upgrade()
+        assert db.scalar(text("SELECT tempo_setup_manual_minutos FROM sugestoes_planejamento WHERE id_sugestao = :id"),
+                         {"id": sugestao["id_sugestao"]}) is None
+        if catalogo_alterado:
+            db.execute(text("UPDATE tempos_setup_familias SET tempo_setup_minutos = 99"))
+
+    setup = consultar(client)["setup"]
+    assert setup["sugerido_minutos"] == 20
+    if catalogo_alterado:
+        assert client.get(f"/api/planejamentos/{idp}/comparacao").status_code == 409
+        assert setup["manual_minutos"] is None
+        assert setup["manual_comparavel_minutos"] is None
+        assert setup["diferenca_minutos"] is None
+        assert setup["reducao_percentual"] is None
+        assert setup["planejamentos_comparaveis"] == 0
+    else:
+        comparacao = client.get(f"/api/planejamentos/{idp}/comparacao")
+        assert comparacao.status_code == 200, comparacao.text
+        assert comparacao.json()["setup"]["manual_minutos"] == 50
+        assert comparacao.json()["setup"]["sugerido_minutos"] == 20
+        assert setup["manual_minutos"] == setup["manual_comparavel_minutos"] == 50
+        assert setup["sugerido_comparavel_minutos"] == 20
+        assert setup["diferenca_minutos"] == 30
+        assert setup["reducao_percentual"] == 60
+        assert setup["planejamentos_comparaveis"] == setup["planejamentos_com_previsao_manual"] == 1
+    # GET não grava um snapshot histórico nem sobrescreve outros registros.
+    with state.engine.connect() as db:
+        assert db.scalar(text("SELECT tempo_setup_manual_minutos FROM sugestoes_planejamento WHERE id_sugestao = :id"),
+                         {"id": sugestao["id_sugestao"]}) is None
+
+
+def test_legado_usa_maquinas_manuais_e_nao_distribuicao_sugerida(cenario_ab):
+    client, state, a, b, ordens = cenario_ab
+    _setup(client, a, b, 20)
+    _setup(client, b, a, 30)
+    m1 = _maquina_cenario(client)
+    m2 = _post(client, "/api/maquinas", {"codigo": "M02", "nome": "Máquina M02"})["id_maquina"]
+    produto = client.get(f"/api/ordens-producao/{ordens[1]}").json()["produto_id"]
+    assert client.put(f"/api/produtos/{produto}/maquinas", json={"maquinas_ids": [m1, m2]}).status_code == 200
+    _, sugestao = sugerir(client, ordens)
+    assert sugestao["tempo_setup_original_minutos"] == sugestao["tempo_setup_total_minutos"] == 0
+    with state.engine.begin() as db:
+        db.execute(text("UPDATE sugestoes_planejamento SET tempo_setup_manual_minutos = NULL WHERE id_sugestao = :id"),
+                   {"id": sugestao["id_sugestao"]})
+    setup = consultar(client)["setup"]
+    assert setup["manual_minutos"] == setup["manual_comparavel_minutos"] == 50
+    assert setup["sugerido_minutos"] == 0
+    assert setup["diferenca_minutos"] == 50
+    assert setup["reducao_percentual"] == 100
+
+
+@pytest.mark.parametrize("tipo", ["com_setup", "zero", "ausente"])
+def test_aprovacao_manual_sem_sugestao_nos_indicadores(cenario_ab, tipo):
+    client, state, a, b, ordens = cenario_ab
+    if tipo != "ausente":
+        _setup(client, a, b, 20)
+        _setup(client, b, a, 30)
+    plano = _plano(client, ordens[:1] if tipo == "zero" else ordens)
+    aprovada = _post(client, APROVACOES, {"origem": "manual", "origem_id": plano["id_planejamento"]})
+    with state.engine.begin() as db:
+        db.execute(text("UPDATE aprovacoes_planejamento SET aprovado_em = '2026-12-10T03:00:00+00:00' WHERE id_aprovacao = :id"), {"id": aprovada["id_aprovacao"]})
+    esperado = {"com_setup": 50, "zero": 0, "ausente": None}[tipo]
+    setup = consultar(client, data_inicio="2026-12-10", data_fim="2026-12-10")["setup"]
+    assert setup["manual_minutos"] == setup["aprovado_minutos"] == esperado
+    assert setup["planejamentos_com_previsao_manual"] == (0 if esperado is None else 1)
+    assert setup["planejamentos_com_sugestao"] == setup["planejamentos_comparaveis"] == 0
+    for campo in ("sugerido_minutos", "manual_comparavel_minutos", "sugerido_comparavel_minutos", "diferenca_minutos", "reducao_percentual"):
+        assert setup[campo] is None
+    outro_dia = consultar(client, data_inicio="2026-12-09", data_fim="2026-12-09")["setup"]
+    assert outro_dia["manual_minutos"] is None and outro_dia["aprovado_minutos"] is None
+
+
+def test_total_manual_nao_distorce_comparacao_nem_duplica_plano(cenario_ab):
+    client, state, a, b, ordens = cenario_ab
+    _setup(client, a, b, 20)
+    _setup(client, b, a, 30)
+    plano, sugestao = sugerir(client, ordens)
+    # Aprovar a manual de um plano que tem sugestão não duplica seus 50 minutos.
+    _post(client, APROVACOES, {"origem": "manual", "origem_id": plano["id_planejamento"],
+                              "comparacao_sugestao_id": sugestao["id_sugestao"]})
+    outras = [_ordem(client, f"US25-DIRETA-{i}", familia)["id_ordem"]
+              for i, familia in enumerate([a, b, a])]
+    outra = _plano(client, outras)
+    _post(client, APROVACOES, {"origem": "manual", "origem_id": outra["id_planejamento"]})
+    with state.engine.begin() as db:
+        db.execute(text("UPDATE tempos_setup_familias SET tempo_setup_minutos = 99"))
+    setup = consultar(client)["setup"]
+    assert setup["planejamentos_com_previsao_manual"] == 2
+    assert setup["planejamentos_com_sugestao"] == setup["planejamentos_comparaveis"] == 1
+    assert setup["manual_minutos"] == setup["aprovado_minutos"] == 100
+    assert setup["manual_comparavel_minutos"] == 50
+    assert setup["sugerido_minutos"] == setup["sugerido_comparavel_minutos"] == 20
+    assert setup["diferenca_minutos"] == 30
+    assert setup["reducao_percentual"] == 60
+
+
 def test_comparacao_parcial_e_aprovacao_legada(cenario_ab):
     client, state, a, b, ordens = cenario_ab
     _setup(client, a, b, 20)
@@ -119,6 +239,10 @@ def test_comparacao_parcial_e_aprovacao_legada(cenario_ab):
                    {"id": aprovada["id_aprovacao"]})
     # Outra sugestão avulsa para as mesmas ordens não representa um novo planejamento.
     _post(client, SUGESTOES, {"ordens_ids": ordens})
+    # A matriz mudou: as assinaturas antigas não confirmam uma recuperação.
+    # O snapshot existente de s1 continua utilizável.
+    with state.engine.begin() as db:
+        db.execute(text("UPDATE tempos_setup_familias SET tempo_setup_minutos = 99"))
     setup = consultar(client)["setup"]
     assert setup["planejamentos_com_sugestao"] == 2
     assert setup["planejamentos_comparaveis"] == 1
