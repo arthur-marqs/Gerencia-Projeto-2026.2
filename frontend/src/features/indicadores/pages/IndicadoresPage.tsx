@@ -121,10 +121,10 @@ function SecaoSetup({ setup }: { setup: Setup }) {
       <Metrica titulo="Sequência aprovada" valor={comoMinutos(setup.aprovado_minutos)} seletor="indicadores-setup-aprovado" nota={`${numero.format(setup.aprovacoes_com_setup)} de ${numero.format(setup.aprovacoes_total)} aprovações com previsão`} />
     </div>
     {setup.planejamentos_comparaveis < setup.planejamentos_com_sugestao && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-xs leading-relaxed text-amber-900" data-cy="indicadores-cobertura-parcial">
-      Alguns planejamentos com sugestão não possuem previsão manual verificável. A comparação e a redução consideram somente os planejamentos com as duas previsões.
+      Algumas sugestões não possuem previsão manual comparável. A comparação e a redução consideram somente os planejamentos com as duas previsões.
     </p>}
     {setup.planejamentos_com_previsao_manual > setup.planejamentos_comparaveis && <p className="mt-2 text-xs text-slate-600" data-cy="indicadores-manuais-sem-sugestao">
-      O total manual inclui aprovações manuais sem sugestão. Elas não entram na comparação.
+      O total manual inclui previsões de aprovações manuais que não entraram na comparação.
     </p>}
     {setup.aprovacoes_com_setup < setup.aprovacoes_total && <p className="mt-2 text-xs text-slate-600" data-cy="indicadores-aprovacoes-parciais">Há aprovações sem setup previsto registrado; elas não entram no total aprovado em minutos.</p>}
     <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">

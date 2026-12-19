@@ -116,6 +116,42 @@ Given('que o Planejador aprovou diretamente uma sequência manual para a US25', 
     .then(() => aprovarManual(['OP01', 'OP02', 'OP03']))
 ))
 
+Given('que o Planejador gerou uma sugestão sem setup manual e depois aprovou a fila manual para a US25', () => {
+  let planoId
+  return preparar('sugestao')
+    .then(() => post('/maquinas', { codigo: 'M02', nome: 'Máquina M02' }))
+    .then(maquina => cy.request({
+      method: 'PUT', url: api(`/produtos/${massa.ordens.OP02.produto_id}/maquinas`),
+      body: { maquinas_ids: [massa.maquinas.M01, maquina.id_maquina] }, log: false,
+    })).then(resposta => {
+      expect(resposta.status).to.equal(200)
+      const ordens_ids = ['OP01', 'OP02', 'OP03'].map(codigo => massa.ordens[codigo].id)
+      const maquinas_por_ordem = Object.fromEntries(ordens_ids.map(id => [id, massa.maquinas.M01]))
+      return post('/planejamentos', { nome: 'US25 - manual sem setup na geração', ordens_ids, maquinas_por_ordem })
+        .then(plano => {
+          planoId = plano.id_planejamento
+          return post('/planejamentos/sugestoes', { ordens_ids, planejamento_id: planoId })
+        })
+    })
+    .then(sugestao => {
+      expect(sugestao.tempo_setup_total_minutos).to.equal(0)
+      return cy.request({ url: api('/indicadores') }).its('body.setup')
+        .should('include', { manual_minutos: null, planejamentos_comparaveis: 0 })
+    })
+    .then(configurarMatrizUS25)
+    .then(() => post('/planejamentos/aprovacoes', { origem: 'manual', origem_id: planoId }))
+    .then(aprovacao => { expect(aprovacao.status).to.equal('APROVADO') })
+})
+
+Then('a US25 deve mostrar 50 minutos manuais e aprovados e zero sugerido sem comparação', () => {
+  conferirSetup('50 min', '0 min', '50 min', 'Não disponível', 'Não disponível')
+  campo('base-comparacao').should('contain.text', '0 de 1')
+  campo('manuais-sem-sugestao').should('be.visible')
+  campo('cobertura-parcial').should('be.visible')
+  campo('comparacao-indisponivel').should('be.visible')
+  campo('grafico-setup').should('not.exist')
+})
+
 Given('o Planejador aprovou outra sequência manual sem sugestão para a US25', () => (
   aprovarManual(['US25-DIRETA-1', 'US25-DIRETA-2', 'US25-DIRETA-3'])
 ))

@@ -21,6 +21,11 @@ Funcionalidade: Indicadores de setup e atraso
     Quando o Planejador acessar os indicadores da US25
     Então a US25 deve mostrar 50 minutos manuais e aprovados sem comparação
 
+  Cenário: Contabilizar a aprovação manual de uma sugestão sem previsão manual
+    Dado que o Planejador gerou uma sugestão sem setup manual e depois aprovou a fila manual para a US25
+    Quando o Planejador acessar os indicadores da US25
+    Então a US25 deve mostrar 50 minutos manuais e aprovados e zero sugerido sem comparação
+
   Cenário: Separar o total manual da base comparável
     Dado que existe uma comparação legada válida para a US25
     E o Planejador aprovou outra sequência manual sem sugestão para a US25

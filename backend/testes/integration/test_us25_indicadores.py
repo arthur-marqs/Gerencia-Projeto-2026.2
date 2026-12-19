@@ -105,7 +105,12 @@ def test_ultima_geracao_por_periodo_preserva_historico(cenario_ab):
     dia10 = consultar(client, data_inicio="2026-12-10", data_fim="2026-12-10")["setup"]
     assert (dia10["manual_minutos"], dia10["sugerido_minutos"], dia10["aprovado_minutos"]) == (70, 30, None)
     fim = consultar(client, data_inicio="2026-12-11")["setup"]
-    assert fim["manual_minutos"] is None and fim["aprovado_minutos"] == 70
+    assert fim["manual_minutos"] == fim["aprovado_minutos"] == 70
+    assert fim["planejamentos_com_previsao_manual"] == 1
+    assert fim["planejamentos_com_sugestao"] == fim["planejamentos_comparaveis"] == 0
+    for campo in ("manual_comparavel_minutos", "sugerido_minutos", "sugerido_comparavel_minutos",
+                  "diferenca_minutos", "reducao_percentual"):
+        assert fim[campo] is None
 
 
 @pytest.mark.parametrize("catalogo_alterado", [False, True])
@@ -200,7 +205,87 @@ def test_aprovacao_manual_sem_sugestao_nos_indicadores(cenario_ab, tipo):
     assert outro_dia["manual_minutos"] is None and outro_dia["aprovado_minutos"] is None
 
 
-def test_total_manual_nao_distorce_comparacao_nem_duplica_plano(cenario_ab):
+@pytest.mark.parametrize("com_geracao_anterior", [False, True])
+def test_aprovacao_manual_depois_de_sugestao_sem_previsao_manual(cenario_ab, com_geracao_anterior):
+    client, state, a, b, ordens = cenario_ab
+    # A sugestão separa A e B em máquinas distintas, mas a fila manual
+    # A -> B -> A continua na M01 e ainda não tem setups cadastrados.
+    m1 = _maquina_cenario(client)
+    m2 = _post(client, "/api/maquinas", {"codigo": "M02", "nome": "Máquina M02"})["id_maquina"]
+    produto = client.get(f"/api/ordens-producao/{ordens[1]}").json()["produto_id"]
+    assert client.put(f"/api/produtos/{produto}/maquinas", json={"maquinas_ids": [m1, m2]}).status_code == 200
+    plano = _plano(client, ordens)
+    parametros = {"ordens_ids": ordens, "planejamento_id": plano["id_planejamento"]}
+    if com_geracao_anterior:
+        # A geração anterior tem previsão manual válida, mas a selecionada
+        # no período será a mais recente, após a retirada dos tempos.
+        _setup(client, a, b, 20)
+        _setup(client, b, a, 30)
+        anterior = _post(client, SUGESTOES, parametros)
+        assert consultar(client)["setup"]["manual_minutos"] == 50
+        cadastros = client.get("/api/tempos-setup")
+        assert cadastros.status_code == 200, cadastros.text
+        for cadastro in cadastros.json():
+            resposta = client.delete(f"/api/tempos-setup/{cadastro['id_tempo_setup']}",
+                                      params={"atualizado_em": cadastro["atualizado_em"]})
+            assert resposta.status_code == 204, resposta.text
+
+    sugestao = _post(client, SUGESTOES, parametros)
+    assert sugestao["tempo_setup_total_minutos"] == 0
+    setup = consultar(client)["setup"]
+    assert setup["manual_minutos"] is None
+    assert setup["planejamentos_comparaveis"] == 0
+
+    _setup(client, a, b, 20)
+    _setup(client, b, a, 30)
+    aprovada = _post(client, APROVACOES, {"origem": "manual", "origem_id": plano["id_planejamento"]})
+    with state.engine.begin() as db:
+        assert db.scalar(text("SELECT tempo_setup_manual_minutos FROM sugestoes_planejamento WHERE id_sugestao = :id"),
+                         {"id": sugestao["id_sugestao"]}) is None
+        assert db.scalar(text("SELECT tempo_setup_previsto_minutos FROM aprovacoes_planejamento WHERE id_aprovacao = :id"),
+                         {"id": aprovada["id_aprovacao"]}) == 50
+        if com_geracao_anterior:
+            db.execute(text("UPDATE sugestoes_planejamento SET criado_em = '2026-12-10T03:00:00+00:00' WHERE id_sugestao = :id"),
+                       {"id": anterior["id_sugestao"]})
+        db.execute(text("UPDATE sugestoes_planejamento SET criado_em = '2026-12-10T04:00:00+00:00' WHERE id_sugestao = :id"),
+                   {"id": sugestao["id_sugestao"]})
+        db.execute(text("UPDATE aprovacoes_planejamento SET aprovado_em = '2026-12-11T03:00:00+00:00' WHERE id_aprovacao = :id"),
+                   {"id": aprovada["id_aprovacao"]})
+
+    for params, manual, sugerido, aprovado, total_sugestoes in (
+        ({}, 50, 0, 50, 1),
+        ({"data_inicio": "2026-12-10", "data_fim": "2026-12-10"}, None, 0, None, 1),
+        ({"data_inicio": "2026-12-11", "data_fim": "2026-12-11"}, 50, None, 50, 0),
+        ({"data_inicio": "2026-12-10", "data_fim": "2026-12-11"}, 50, 0, 50, 1),
+    ):
+        setup = consultar(client, **params)["setup"]
+        assert (setup["manual_minutos"], setup["sugerido_minutos"], setup["aprovado_minutos"]) == (manual, sugerido, aprovado)
+        assert setup["planejamentos_com_sugestao"] == total_sugestoes
+        assert setup["planejamentos_com_previsao_manual"] == (0 if manual is None else 1)
+        assert setup["planejamentos_comparaveis"] == 0
+        for campo in ("manual_comparavel_minutos", "sugerido_comparavel_minutos",
+                      "diferenca_minutos", "reducao_percentual"):
+            assert setup[campo] is None
+
+    # Outro plano tem uma comparação completa de 50 x 20. A aprovação
+    # posterior do primeiro plano deve ampliar o total manual, não a base
+    # comparável nem o percentual de redução.
+    outras = [_ordem(client, f"US25-COMPARAVEL-{i}", familia)["id_ordem"]
+              for i, familia in enumerate([a, b, a])]
+    _, outra_sugestao = sugerir(client, outras)
+    _post(client, APROVACOES, {"origem": "sugerida", "origem_id": outra_sugestao["id_sugestao"]})
+    setup = consultar(client)["setup"]
+    assert setup["manual_minutos"] == 100
+    assert setup["manual_comparavel_minutos"] == 50
+    assert setup["sugerido_minutos"] == setup["sugerido_comparavel_minutos"] == 20
+    assert setup["aprovado_minutos"] == 70
+    assert (setup["diferenca_minutos"], setup["reducao_percentual"]) == (30, 60)
+    assert setup["planejamentos_com_previsao_manual"] == setup["planejamentos_com_sugestao"] == 2
+    assert setup["planejamentos_comparaveis"] == 1
+
+
+@pytest.mark.parametrize("legado", [False, True])
+def test_total_manual_nao_distorce_comparacao_nem_duplica_plano(cenario_ab, legado):
     client, state, a, b, ordens = cenario_ab
     _setup(client, a, b, 20)
     _setup(client, b, a, 30)
@@ -213,7 +298,13 @@ def test_total_manual_nao_distorce_comparacao_nem_duplica_plano(cenario_ab):
     outra = _plano(client, outras)
     _post(client, APROVACOES, {"origem": "manual", "origem_id": outra["id_planejamento"]})
     with state.engine.begin() as db:
-        db.execute(text("UPDATE tempos_setup_familias SET tempo_setup_minutos = 99"))
+        if legado:
+            # Sem mudar os dados assinados, a previsão será recuperada.
+            db.execute(text("UPDATE sugestoes_planejamento SET tempo_setup_manual_minutos = NULL WHERE id_sugestao = :id"),
+                       {"id": sugestao["id_sugestao"]})
+        else:
+            # Snapshots persistidos continuam utilizáveis mesmo com outra matriz.
+            db.execute(text("UPDATE tempos_setup_familias SET tempo_setup_minutos = 99"))
     setup = consultar(client)["setup"]
     assert setup["planejamentos_com_previsao_manual"] == 2
     assert setup["planejamentos_com_sugestao"] == setup["planejamentos_comparaveis"] == 1
@@ -256,16 +347,22 @@ def test_comparacao_parcial_e_aprovacao_legada(cenario_ab):
     assert setup["manual_minutos"] is None and setup["reducao_percentual"] is None
 
 
-def test_zero_legitimo_e_aprovacao_manual_indisponivel(cenario_ab):
+@pytest.mark.parametrize("legado", [False, True])
+def test_zero_legitimo_e_aprovacao_manual_indisponivel(cenario_ab, legado):
     client, state, a, _, ordens = cenario_ab
     plano, s = sugerir(client, [ordens[0]])
     _post(client, APROVACOES, {"origem": "manual", "origem_id": plano["id_planejamento"]})
     outro = _post(client, "/api/planejamentos", {"nome": "Legado", "ordens_ids": [ordens[1]]})
     _post(client, APROVACOES, {"origem": "manual", "origem_id": outro["id_planejamento"]})
+    if legado:
+        with state.engine.begin() as db:
+            db.execute(text("UPDATE sugestoes_planejamento SET tempo_setup_manual_minutos = NULL WHERE id_sugestao = :id"),
+                       {"id": s["id_sugestao"]})
     setup = consultar(client)["setup"]
     assert setup["manual_minutos"] == setup["sugerido_minutos"] == setup["aprovado_minutos"] == 0
     assert setup["diferenca_minutos"] == 0 and setup["reducao_percentual"] is None
     assert setup["aprovacoes_total"] == 2 and setup["aprovacoes_com_setup"] == 1
+    assert setup["planejamentos_com_previsao_manual"] == setup["planejamentos_comparaveis"] == 1
 
 
 def test_prazos_reais_filtro_fuso_e_atualizacao(cenario_ab):

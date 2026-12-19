@@ -49,6 +49,7 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     geracoes = _filtrar_periodo(
         select(
             s.id_sugestao.label("id_sugestao"),
+            s.planejamento_id.label("planejamento_id"),
             s.tempo_setup_manual_minutos.label("manual"),
             s.tempo_setup_total_minutos.label("sugerido"),
             func.row_number().over(
@@ -61,7 +62,7 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     sugerido = geracoes.c.sugerido
     (
         total, comparaveis, soma_manual, soma_sugerido, soma_sugerido_comparavel,
-        ids_legados,
+        ids_legados, ids_planos_com_manual,
     ) = db.execute(
         select(
             func.count(),
@@ -70,6 +71,7 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
             func.sum(sugerido),
             func.sum(sugerido).filter(manual.is_not(None)),
             func.array_agg(geracoes.c.id_sugestao).filter(manual.is_(None)),
+            func.array_agg(geracoes.c.planejamento_id).filter(manual.is_not(None)),
         ).where(geracoes.c.numero == 1)
     ).one()
     # Tenta recuperar apenas a geração selecionada cuja previsão manual não
@@ -78,9 +80,11 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     legadas = db.scalars(
         select(s).where(s.id_sugestao.in_(ids_legados)).options(selectinload(s.itens))
     ) if ids_legados else ()
+    planos_com_manual = set(ids_planos_com_manual or ())
     for sugestao in legadas:
         recuperado = recuperar_setup_manual_legado(db, sugestao)
         if recuperado is not None:
+            planos_com_manual.add(sugestao.planejamento_id)
             comparaveis += 1
             soma_manual = _somar_previsoes(soma_manual, recuperado)
             soma_sugerido_comparavel = _somar_previsoes(
@@ -95,21 +99,20 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
         if manual_comparavel is not None and sugerido_comparavel is not None else None
     )
 
-    # Planos aprovados diretamente, sem qualquer geração vinculada, têm
-    # previsão manual no snapshot de aprovação. Usamos a data de aprovação
-    # para estes casos; planos com sugestão mantêm a data da geração.
-    # Não entram na base comparável nem são contados duas vezes.
-    tem_sugestao = select(s.id_sugestao).where(s.planejamento_id == a.planejamento_id).exists()
-    manuais_sem_sugestao, soma_manuais_sem_sugestao = db.execute(_filtrar_periodo(
+    # Só excluímos aprovações manuais dos planos cuja geração selecionada
+    # já contribuiu com previsão manual válida (inclusive zero e legados
+    # recuperados). Para os demais, usamos o snapshot da aprovação no período,
+    # sem combiná-lo com uma sugestão de outro momento na base comparável.
+    manuais_por_aprovacao, soma_manuais_por_aprovacao = db.execute(_filtrar_periodo(
         select(func.count(), func.sum(a.tempo_setup_previsto_minutos))
         .where(
             a.planejamento_id.is_not(None),
             a.tempo_setup_previsto_minutos.is_not(None),
-            ~tem_sugestao,
+            a.planejamento_id.not_in(planos_com_manual),
         ),
         a.aprovado_em, inicio, fim,
     )).one()
-    manual_minutos = _somar_previsoes(manual_comparavel, soma_manuais_sem_sugestao)
+    manual_minutos = _somar_previsoes(manual_comparavel, soma_manuais_por_aprovacao)
 
     # Aprovações sugeridas antigas ainda apontam para a previsão persistida
     # da própria sugestão. Aprovações manuais sem snapshot permanecem nulas.
@@ -124,7 +127,7 @@ def _consultar_setup(db: Session, inicio: date | None, fim: date | None) -> Indi
     return IndicadoresSetupResponse(
         planejamentos_com_sugestao=total,
         planejamentos_comparaveis=comparaveis,
-        planejamentos_com_previsao_manual=comparaveis + manuais_sem_sugestao,
+        planejamentos_com_previsao_manual=comparaveis + manuais_por_aprovacao,
         aprovacoes_total=total_aprovacoes,
         aprovacoes_com_setup=com_setup,
         manual_minutos=manual_minutos,
