@@ -397,6 +397,9 @@ programação, atualiza somente as alocações pendentes em uma transação e
 registra os valores anteriores e a decisão. As consultas de execução já
 existentes passam a servir a programação atualizada. Se algum dado mudar
 durante a análise, gere outra proposta antes de aprovar.
+As ordens em execução mantêm suas posições. As ordens pendentes ficam depois
+delas na máquina de destino e mantêm a ordem calculada entre si. As posições
+podem ter intervalos para preservar as alocações já executadas ou em andamento.
 
 Execute `alembic upgrade head` antes de iniciar a versão. A migração usa os
 dados disponíveis no momento da atualização como referência de catálogo dos

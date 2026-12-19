@@ -159,6 +159,21 @@ def contextos_equivalentes(anterior: dict, atual: dict) -> bool:
     return normalizar(anterior) == normalizar(atual)
 
 
+def limites_das_ordens_em_execucao(
+    itens: list[ItemAprovacaoPlanejamento], dados: DadosReplanejamento,
+) -> dict[UUID, int]:
+    limites: dict[UUID, int] = {}
+    for item in itens:
+        maquina = item.maquina_id
+        if maquina is not None and dados.ordens[item.ordem_id].status == "EM_EXECUCAO":
+            limites[maquina] = max(limites.get(maquina, 0), item.posicao)
+    return limites
+
+
+def posicoes_respeitam_execucao(pendentes: list[dict], limites: dict[UUID, int]) -> bool:
+    return all(item["posicao"] > limites.get(UUID(item["maquina_id"]), 0) for item in pendentes)
+
+
 def identificar_alteracoes(
     pendentes: list[ItemAprovacaoPlanejamento],
     dados: DadosReplanejamento,
@@ -218,6 +233,7 @@ def identificar_alteracoes(
 def gerar_proposta(
     pendentes: list[ItemAprovacaoPlanejamento], dados: DadosReplanejamento,
     ultimas_ordens: dict[UUID, OrdemProducao], agora: datetime,
+    *, posicoes_preservadas: set[int], limites_execucao: dict[UUID, int],
 ) -> list[dict]:
     familias = {}
     maquinas = {}
@@ -274,15 +290,21 @@ def gerar_proposta(
         familias_iniciais=iniciais,
     )
     anteriores = {item.ordem_id: item for item in pendentes}
-    return [
-        {
+    proposta = []
+    posicao = 0
+    for ordem, setup in zip(sequencia, tempos, strict=True):
+        maquina = distribuicao[ordem]
+        # Avança na ordem do sequenciador e mantém as posições das ordens preservadas.
+        posicao = max(posicao, limites_execucao.get(maquina, 0)) + 1
+        while posicao in posicoes_preservadas:
+            posicao += 1
+        proposta.append({
             "ordem_id": str(ordem), "codigo_ordem": dados.ordens[ordem].codigo,
-            "posicao_anterior": anteriores[ordem].posicao, "posicao": slot.posicao,
+            "posicao_anterior": anteriores[ordem].posicao, "posicao": posicao,
             "maquina_anterior_id": str(anteriores[ordem].maquina_id) if anteriores[ordem].maquina_id else None,
-            "maquina_id": str(distribuicao[ordem]), "codigo_maquina": maquinas[ordem][distribuicao[ordem]],
+            "maquina_id": str(maquina), "codigo_maquina": maquinas[ordem][maquina],
             "setup_minutos": setup, "prazo": _iso(entradas[ordem].prazo),
             "prioridade": dados.ordens[ordem].prioridade,
             "duracao_estimada_minutos": dados.ordens[ordem].duracao_estimada_minutos,
-        }
-        for slot, ordem, setup in zip(pendentes, sequencia, tempos, strict=True)
-    ]
+        })
+    return proposta

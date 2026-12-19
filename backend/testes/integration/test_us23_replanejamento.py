@@ -149,6 +149,53 @@ def test_us23_interrupcao_preserva_execucao_conclusao_e_historico(cenario_ab):
     assert client.get(f"{ORDENS}/{ordens[1]}/interrupcoes").json() == [interrupcao]
 
 
+@pytest.mark.parametrize("proposta_legada", [False, True])
+def test_us23_ordens_transferidas_ficam_depois_da_ordem_em_execucao(cenario_ab, proposta_legada):
+    client, state, a, b, ordens = cenario_ab
+    primeira, em_execucao, ultima = ordens
+    origem, destino = _maquina_alternativa(client, ordens)
+    _setup(client, b, a, 10)
+    plano = _post(client, "/api/planejamentos", {
+        "nome": "Transferência para máquina em execução",
+        "ordens_ids": ordens,
+        "maquinas_por_ordem": {primeira: origem, em_execucao: destino, ultima: origem},
+    })
+    aprovacao = _post(client, APROVACOES, {"origem": "manual", "origem_id": plano["id_planejamento"]})
+    rota = f"{APROVACOES}/{aprovacao['id_aprovacao']}"
+    with TestClient(client.app, client=("127.0.0.2", 50001)) as operador:
+        _login(operador, state.operator_email, state.password)
+        assert operador.post(f"{ORDENS}/{em_execucao}/iniciar").status_code == 200
+        preservada = _publicacao(operador, rota)[1]
+        assert preservada["posicao"] == 2 and preservada["status_ordem"] == "EM_EXECUCAO"
+        assert client.patch(f"/api/maquinas/{origem}/status", json={"ativo": False}).status_code == 200
+
+        proposta, detalhe = _gerar(client, rota)
+        if proposta_legada:
+            with state.engine.begin() as db:
+                db.execute(text("""
+                    UPDATE replanejamentos SET proposta =
+                        jsonb_set(jsonb_set(proposta, '{pendentes,0,posicao}', '1'), '{pendentes,1,posicao}', '3')
+                    WHERE id_replanejamento = :id
+                """), {"id": proposta["id_replanejamento"]})
+            assert client.post(f"{detalhe}/aprovar").status_code == 409
+            assert [item["ordem_id"] for item in _publicacao(operador, rota)] == ordens
+            nova, novo_detalhe = _gerar(client, rota)
+            assert nova["id_replanejamento"] != proposta["id_replanejamento"]
+            proposta, detalhe = nova, novo_detalhe
+
+        assert [
+            (item["ordem_id"], item["maquina_id"], item["posicao"], item["setup_minutos"])
+            for item in proposta["pendentes"]
+        ] == [(primeira, destino, 3, 10), (ultima, destino, 4, 0)]
+        assert _publicacao(operador, rota)[1] == preservada
+        assert client.post(f"{detalhe}/aprovar").status_code == 200
+        publicada = operador.get(f"{rota}/itens", params={"maquina_id": destino})
+        assert publicada.status_code == 200
+        itens = publicada.json()["itens"]
+        assert itens[0] == preservada
+        assert [(i["ordem_id"], i["posicao"]) for i in itens] == [(em_execucao, 2), (primeira, 3), (ultima, 4)]
+
+
 def test_us23_sem_pendentes(cenario_ab):
     client, state, _, _, ordens = cenario_ab
     rota = _aprovar(client, ordens[:1])

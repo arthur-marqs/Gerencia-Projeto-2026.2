@@ -17,7 +17,9 @@ from app.services.replanejamento import (
     contextos_equivalentes,
     gerar_proposta,
     identificar_alteracoes,
+    limites_das_ordens_em_execucao,
     ordens_pendentes,
+    posicoes_respeitam_execucao,
     ultimas_ordens_por_maquina,
 )
 
@@ -79,21 +81,28 @@ def gerar_replanejamento(
     if not motivos:
         raise HTTPException(409, "Não existem alterações que justifiquem um novo planejamento.")
 
+    limites_execucao = limites_das_ordens_em_execucao(itens, dados)
     anterior = db.scalar(select(Replanejamento).where(
         Replanejamento.aprovacao_id == aprovacao_id, Replanejamento.status == "PENDENTE",
     ))
-    if anterior is not None and anterior.contexto == contexto:
+    if (anterior is not None and anterior.contexto == contexto
+            and posicoes_respeitam_execucao(anterior.proposta["pendentes"], limites_execucao)):
         return _resposta(anterior)
 
-    novos_itens = gerar_proposta(pendentes, dados, ultimas_ordens, datetime.now(ZoneInfo("America/Recife")))
     ids_pendentes = {item.ordem_id for item in pendentes}
+    itens_preservados = [i for i in itens if i.ordem_id not in ids_pendentes]
+    novos_itens = gerar_proposta(
+        pendentes, dados, ultimas_ordens, datetime.now(ZoneInfo("America/Recife")),
+        posicoes_preservadas={i.posicao for i in itens_preservados},
+        limites_execucao=limites_execucao,
+    )
     preservadas = [
         {
             "ordem_id": str(i.ordem_id), "codigo_ordem": dados.ordens[i.ordem_id].codigo,
             "posicao": i.posicao, "maquina_id": str(i.maquina_id) if i.maquina_id else None,
             "status": dados.ordens[i.ordem_id].status,
         }
-        for i in itens if i.ordem_id not in ids_pendentes
+        for i in itens_preservados
     ]
     if anterior is not None:
         _decidir(db, anterior, usuario, "CANCELADO")
@@ -128,6 +137,8 @@ def aprovar_replanejamento(
     alocacoes = {UUID(item["ordem_id"]): item for item in proposta.proposta["pendentes"]}
     if alocacoes.keys() != {item.ordem_id for item in pendentes}:
         raise HTTPException(409, "As ordens pendentes mudaram. Gere um novo replanejamento.")
+    if not posicoes_respeitam_execucao(proposta.proposta["pendentes"], limites_das_ordens_em_execucao(itens, dados)):
+        raise HTTPException(409, "A proposta posiciona ordens antes de uma ordem em execução. Gere um novo replanejamento.")
 
     # Permite trocar duas posições na mesma transação. A unicidade por ordem
     # e a integridade da sequência são conferidas pelo banco no commit.
