@@ -15,7 +15,7 @@
 | Pull Request | Pendente de abertura no momento deste relatório |
 | Revisão independente / homologação | Pendentes |
 
-Este relatório registra as validações do autor sobre as alterações locais da US25. Os resumos Cypress registram `dirty=true`; portanto, o commit-base não representa, sozinho, o código testado. Os hashes de fonte e as execuções distintas estão identificados na seção 6. O aceite do PO, a revisão independente do QA e o CI da PR não são considerados concluídos por estes testes locais.
+Este relatório registra as validações do autor sobre as alterações locais da US25. Os resultados originais abaixo foram obtidos antes dos ajustes solicitados na revisão da PR #48; não representam uma nova execução após as correções. Os resumos Cypress registram `dirty=true`; portanto, o commit-base não representa, sozinho, o código testado. Os hashes de fonte e as execuções distintas estão identificados na seção 6. O aceite do PO, a revisão independente do QA e o CI da PR não são considerados concluídos por estes testes locais.
 
 ## 2. Objetivo e implementação
 
@@ -27,17 +27,17 @@ O setup representa o tempo **previsto** de preparação entre famílias de produ
 
 | Indicador | Regra |
 |---|---|
-| Sequência manual | Soma das previsões manuais disponíveis, registradas na geração da sugestão do planejamento. |
+| Sequência manual | Soma das previsões manuais disponíveis da última geração no período, incluindo previsões legadas verificáveis, mais as aprovações manuais sem sugestão vinculada que tenham previsão registrada. |
 | Sequência sugerida | Soma das previsões persistidas da última geração de cada planejamento dentro do período. |
 | Sequência aprovada | Soma das previsões conhecidas das sequências efetivamente aprovadas no período. |
 | Diferença | Setup manual comparável menos setup sugerido comparável, em minutos. |
 | Redução prevista | Diferença / setup manual comparável × 100, somente quando o denominador é maior que zero. |
 
-A comparação considera somente os planejamentos que possuem ambas as previsões; a soma do sugerido pode incluir registros que não tenham previsão manual. Os totais e a cobertura são apresentados separadamente para evitar interpretar valores parciais como uma comparação completa. Caso a diferença seja negativa, a sugestão aumentou o tempo previsto; não se transforma esse resultado em uma economia fictícia.
+O gráfico, a diferença e a redução consideram somente os planejamentos que possuem ambas as previsões; o total manual pode incluir aprovações diretas, e o total sugerido pode incluir registros sem previsão manual verificável. Os totais e a cobertura são apresentados separadamente para evitar interpretar valores parciais como uma comparação completa. Caso a diferença seja negativa, a sugestão aumentou o tempo previsto; não se transforma esse resultado em uma economia fictícia.
 
 A geração de uma sugestão registra o setup da fila manual conforme as máquinas efetivamente atribuídas, independentemente da distribuição utilizada pela sugestão. A aprovação registra a previsão da alternativa escolhida. Alterações posteriores da matriz não recalculam retroativamente esses snapshots.
 
-A última geração de um planejamento dentro do intervalo é considerada uma vez, evitando duplicidade por regeneração. Sugestões avulsas sem vínculo com planejamento não entram nos indicadores de comparação. Aprovações manuais sem sugestão podem contribuir para o total aprovado quando existe previsão válida, sem criar um valor manual comparável inexistente.
+A última geração de um planejamento dentro do intervalo é considerada uma vez, evitando duplicidade por regeneração. Sugestões avulsas sem vínculo com planejamento não entram nos indicadores de comparação. Aprovações manuais sem qualquer sugestão vinculada contribuem para os totais manual e aprovado quando existe previsão registrada, sem entrar na comparação. Planos com sugestão não recebem uma segunda contribuição manual pela aprovação.
 
 ### 2.2. Indicadores de cumprimento de prazos
 
@@ -57,7 +57,8 @@ A consulta `GET /api/indicadores` admite os parâmetros opcionais `data_inicio` 
 
 | Informação | Data de referência |
 |---|---|
-| Setup manual e sugerido | Geração da sugestão |
+| Setup manual de planos com sugestão e setup sugerido | Geração da sugestão |
+| Setup manual de planos sem sugestão vinculada | Aprovação manual, quando a previsão está registrada |
 | Setup aprovado | Aprovação da sequência |
 | Prazo cumprido / atraso | Conclusão da ordem |
 
@@ -72,7 +73,7 @@ A migration Alembic `f81b2d7e25a0` (anterior: `34f8a2c6e901`) adiciona os campos
 - `sugestoes_planejamento.tempo_setup_manual_minutos`.
 - `aprovacoes_planejamento.tempo_setup_previsto_minutos`.
 
-Os registros existentes são preservados. Não foi realizado backfill com valores estimados da matriz atual, pois ela pode ter mudado desde o planejamento original. Uma aprovação sugerida anterior à US25 pode utilizar a previsão persistida da sugestão vinculada; uma aprovação manual antiga sem snapshot permanece indisponível. Zero é um resultado válido e distinto de ausência de informação.
+Os registros existentes são preservados. Não foi realizado backfill indiscriminado. Para sugestões vinculadas com previsão manual nula, a consulta pode recuperar a previsão se a assinatura dos dados atuais coincidir com a registrada na geração, as atribuições originais e sugeridas forem válidas e o total sugerido recalculado conferir com o persistido. A recuperação é somente leitura: pode ficar indisponível se esses dados mudarem depois. Snapshots já registrados nunca são recalculados. Uma aprovação sugerida anterior à US25 pode utilizar a previsão persistida da sugestão vinculada; uma aprovação manual antiga sem snapshot permanece indisponível. Zero é um resultado válido e distinto de ausência de informação.
 
 ## 3. Critérios de aceite e rastreabilidade
 
@@ -201,7 +202,7 @@ npm run test:e2e -- --browser chrome --tags "@SC85"
 npm run test:e2e -- --browser electron --tags "@SC87"
 ```
 
-## 8. Definition of Done — situação
+## 8. Definition of Done — situação na execução original
 
 - [x] Funcionalidade e regras de negócio implementadas.
 - [x] Critérios de aceite exercitados nos testes do autor.
@@ -216,4 +217,45 @@ npm run test:e2e -- --browser electron --tags "@SC87"
 - [ ] Homologação, se exigida na release.
 - [ ] Aceite pelo PO e integração na branch principal.
 
-**Conclusão:** a US25 está implementada e seus critérios foram validados localmente pelo autor. A conclusão formal da história depende da revisão, do CI final e da integração/aceite previstos na Definition of Done. Os indicadores representam desempenho previsto de planejamento e pontualidade da execução, não medições físicas de setup.
+**Conclusão da execução original:** os cenários então existentes foram validados localmente pelo autor. A revisão independente da PR #48 identificou lacunas no indicador de setup manual, descritas abaixo. A conclusão formal da história depende da revalidação das correções, do CI final e da integração/aceite previstos na Definition of Done.
+
+## Reteste da revisão de QA — PR #48 (SC-42)
+
+Referência: [PR #48](https://github.com/arthur-marqs/Gerencia-Projeto-2026.2/pull/48), revisão do commit `05eec67`.
+
+| Apontamento | Ajuste | Cobertura adicionada | Resultado após o ajuste |
+|---|---|---|---|
+| Comparação legada válida omitida | Recuperação condicionada à assinatura, às atribuições e à consistência do setup sugerido | Pytest executa downgrade/upgrade do DDL da revisão US25 com catálogo preservado e alterado; Cypress consulta uma comparação legada verificável | Aprovado nos retestes locais |
+| Aprovação manual sem sugestão omitida | Inclui o snapshot manual registrado, filtrado pela data de aprovação, sem duplicar planos com sugestão | Pytest cobre 50 min, zero e previsão ausente, inclusive filtro; Cypress aprova diretamente via API e confere os cards | Aprovado nos retestes locais |
+| Totais gerais e comparação | Retorna `manual_comparavel_minutos` e `planejamentos_com_previsao_manual`, mantendo a diferença e redução restritas aos pares comparáveis | Pytest e Cypress verificam total manual 100 min, comparação 50 vs. 20 min, diferença 30 min e redução 60% | Aprovado nos retestes locais |
+
+Os relatórios anteriores e capturas originais são mantidos sem alterações. Os novos testes e a regressão completa passaram na execução local; os resultados e evidências são registrados abaixo. O resultado anterior não é usado como comprovação das correções.
+
+### Evidências e execução após os ajustes
+
+Execuções locais de 19/12/2026, após as correções de QA. Os relatórios anteriores permanecem como histórico.
+
+| Validação | Resultado | Duração | Evidência |
+|---|---:|---|---|
+| Pytest US25 (13 unitários + 22 de integração) | 35/35 | 25,08 s | [JUnit](evidencias/us25/qa-pr48/backend/pytest-focado.xml) |
+| Pytest regressão completa | 574/574 | 6 min 52 s | [JUnit](evidencias/us25/qa-pr48/backend/pytest-regressao.xml) |
+| ESLint | Aprovado | — | Saída local fornecida pelo autor |
+| TypeScript + Vite build | Aprovado | 6,20 s | Saída local; aviso não bloqueante de tamanho do bundle |
+| Cypress US25 — Chrome | 14/14 | 3 min 24 s | [Resumo](evidencias/us25/qa-pr48/chrome-focado/run-summary.json) · [JUnit](evidencias/us25/qa-pr48/chrome-focado/junit/) |
+| Cypress regressão — Chrome | 162/162 | 51 min 30 s | [Resumo](evidencias/us25/qa-pr48/chrome-regressao/run-summary.json) · [JUnit](evidencias/us25/qa-pr48/chrome-regressao/junit/) |
+| Cypress regressão — Electron | 162/162 | 58 min 01 s | [Resumo](evidencias/us25/qa-pr48/electron-regressao/run-summary.json) · [JUnit](evidencias/us25/qa-pr48/electron-regressao/junit/) |
+
+As três execuções Cypress registraram a branch e o commit-base da PR, com alterações locais ainda não commitadas.
+Fingerprint de código idêntico nos três relatórios e na árvore de trabalho conferida: `656105251f631d26ed028917feaf96b13e9127fccb837b0cd5fa0f926f436583`.
+Não há falhas, cenários pendentes ou ignorados nas execuções acima. Os testes focados estão contidos nas regressões; não são somados como casos distintos.
+
+#### Capturas das novas verificações
+
+- Comparação legada válida: [Chrome](evidencias/us25/qa-pr48/chrome-focado/screenshots/US25-recuperar-a-previsao-manual-de-uma-comparacao-legada-valida.png) · [Electron](evidencias/us25/qa-pr48/electron-regressao/screenshots/US25-recuperar-a-previsao-manual-de-uma-comparacao-legada-valida.png).
+- Aprovação manual sem sugestão: [Chrome](evidencias/us25/qa-pr48/chrome-focado/screenshots/US25-contabilizar-uma-aprovacao-manual-sem-sugestao.png) · [Electron](evidencias/us25/qa-pr48/electron-regressao/screenshots/US25-contabilizar-uma-aprovacao-manual-sem-sugestao.png).
+- Total manual separado da base comparável: [Chrome](evidencias/us25/qa-pr48/chrome-focado/screenshots/US25-separar-o-total-manual-da-base-comparavel.png) · [Electron](evidencias/us25/qa-pr48/electron-regressao/screenshots/US25-separar-o-total-manual-da-base-comparavel.png).
+
+- [Relatórios Cucumber do aceite específico](evidencias/us25/qa-pr48/chrome-focado/).
+- [Manifesto de sanitização](evidencias/us25/qa-pr48/sanitizacoes.json). Cópias verificadas; os originais permanecem nos artefatos locais.
+
+**Situação após o reteste:** os dois apontamentos de QA foram exercitados pelos novos testes, incluindo o caso misto e a preservação de previsões históricas. Os resultados locais estão aprovados. A confirmação visual das evidências, o novo commit, o CI do novo head, a revisão do QA e o aceite do PO continuam pendentes.
