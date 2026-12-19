@@ -364,6 +364,44 @@ Aplique `alembic upgrade head` para incluir as tabelas da revisão
 Os testes da API estão em `testes/integration/test_us17_aprovacao.py` e os
 casos CT-123 a CT-125 estão no [guia do Cypress](../frontend/cypress/README.md#cenários-da-us17).
 
+## US23 — Replanejar produção após alteração ou interrupção
+
+Em **Planejamento da produção**, selecione **Replanejar produção** em um
+planejamento aprovado. **Replanejar programação aprovada** também permite
+selecionar aprovações avulsas. A proposta apresenta os motivos, as posições e
+máquinas propostas, os setups previstos e as ordens preservadas.
+
+O sistema considera alterações de planejamento e de catálogo, perdas de
+compatibilidade ou disponibilidade de máquinas, interrupções após a última
+aprovação e tempos reais registrados acima da estimativa. O avanço regular de
+uma ordem na execução, por si só, não é motivo para replanejar. A inativação
+de uma máquina é o registro de indisponibilidade usado pelo catálogo atual.
+
+O sequenciamento considera os prazos, prioridades, durações, compatibilidades
+e transições configuradas. As filas levam em conta a ordem em execução ou a
+última ordem concluída da mesma programação em cada máquina. Em registros
+legados, prazo ausente não cria um prazo artificial, prioridade ausente usa
+o menor nível e duração ausente não entra na estimativa de prazo.
+
+As rotas exigem o perfil `PLANEJADOR` e ficam sob
+`/api/planejamentos/aprovacoes/{aprovacao_id}/replanejamentos`.
+
+| Requisição | Operação |
+|---|---|
+| `POST` na coleção | Gerar ou consultar a proposta pendente para os dados atuais. |
+| `POST /{replanejamento_id}/aprovar` | Publicar a proposta após revalidar ordens, execução e catálogos. |
+| `DELETE /{replanejamento_id}` | Cancelar uma proposta e manter a publicação atual. |
+
+Uma proposta não altera a publicação. A aprovação mantém o identificador da
+programação, atualiza somente as alocações pendentes em uma transação e
+registra os valores anteriores e a decisão. As consultas de execução já
+existentes passam a servir a programação atualizada. Se algum dado mudar
+durante a análise, gere outra proposta antes de aprovar.
+
+Execute `alembic upgrade head` antes de iniciar a versão. A migração usa os
+dados disponíveis no momento da atualização como referência de catálogo dos
+planos legados e mantém as datas de aprovação e os registros de interrupção.
+
 ## US18 — Visualizar sequência de produção aprovada
 
 Em **Execução da produção**, Operador e Planejador consultam
