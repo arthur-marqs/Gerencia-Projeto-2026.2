@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint, func, text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -24,6 +24,7 @@ class AprovacaoPlanejamento(Base):
     nome: Mapped[str] = mapped_column(String(150))
     aprovado_por: Mapped[UUID] = mapped_column(ForeignKey("usuarios.id_usuario"))
     aprovado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    contexto_replanejamento: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     itens: Mapped[list["ItemAprovacaoPlanejamento"]] = relationship(
         cascade="all, delete-orphan", order_by="ItemAprovacaoPlanejamento.posicao"
     )
@@ -51,6 +52,9 @@ class ItemAprovacaoPlanejamento(Base):
     maquina: Mapped["Maquina | None"] = relationship()
 
     __table_args__ = (
-        UniqueConstraint("aprovacao_id", "posicao", name="uq_item_aprovacao_posicao"),
+        UniqueConstraint(
+            "aprovacao_id", "posicao", name="uq_item_aprovacao_posicao",
+            deferrable=True, initially="IMMEDIATE",
+        ),
         CheckConstraint("posicao > 0", name="ck_item_aprovacao_posicao_positiva"),
     )

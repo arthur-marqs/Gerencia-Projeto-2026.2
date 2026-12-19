@@ -28,6 +28,8 @@ def sugerir_sequencia_por_maquina(
     *,
     dados_por_ordem: dict[UUID, DadosSequenciamento] | None = None,
     inicio: datetime | None = None,
+    inicio_por_maquina: dict[UUID, datetime] | None = None,
+    familias_iniciais: dict[UUID, UUID] | None = None,
 ) -> tuple[list[UUID], list[int], int]:
     """Gera a sequência de cada máquina considerando setup e urgência."""
 
@@ -50,7 +52,7 @@ def sugerir_sequencia_por_maquina(
     setups: list[int] = []
     total_original = 0
 
-    for ordens in ordens_por_maquina.values():
+    for maquina, ordens in ordens_por_maquina.items():
         dados_maquina = (
             {ordem_id: dados_por_ordem[ordem_id] for ordem_id in ordens}
             if dados_por_ordem is not None
@@ -60,7 +62,8 @@ def sugerir_sequencia_por_maquina(
             ordens,
             tempos,
             dados_por_ordem=dados_maquina,
-            inicio=inicio,
+            inicio=(inicio_por_maquina or {}).get(maquina, inicio),
+            familia_inicial=(familias_iniciais or {}).get(maquina),
         )
 
         sequencia.extend(sequencia_maquina)

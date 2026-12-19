@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_db, require_profiles
 from app.api.routes.aprovacoes_planejamento import router as aprovacoes_router
+from app.api.routes.replanejamentos import router as replanejamentos_router
 from app.api.routes.sugestoes_planejamento import router as sugestoes_router
 from app.models.aprovacao_planejamento import AprovacaoPlanejamento, ItemAprovacaoPlanejamento
 from app.services.maquinas_planejamento import ordens_com_maquina_invalida
@@ -26,6 +27,7 @@ from app.schemas.planejamento import (
 
 router = APIRouter()
 router.include_router(aprovacoes_router)
+router.include_router(replanejamentos_router)
 router.include_router(sugestoes_router)
 
 

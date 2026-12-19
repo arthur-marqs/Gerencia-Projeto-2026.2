@@ -265,11 +265,20 @@ export default function SequenciasAprovadas({ podeIniciar }: { podeIniciar: bool
     setPaginaOrdens(1)
   }
   async function executar(ordem: Ordem, acao: 'iniciar' | 'finalizar') {
-    if (!podeIniciar || ocupado !== null) return
+    if (!podeIniciar || ocupado !== null || !aprovado) return
     setOcupado(ordem.ordem_id)
     setModal(null)
     try {
-      const resposta = await apiFetch(`${API_BASE_URL}/ordens-producao/${ordem.ordem_id}/${acao}`, { method: 'POST', credentials: 'include' })
+      const resposta = await apiFetch(`${API_BASE_URL}/ordens-producao/${ordem.ordem_id}/${acao}`, {
+        method: 'POST',
+        credentials: 'include',
+        ...(acao === 'iniciar' ? {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ programacao: {
+            aprovacao_id: aprovado.id_aprovacao, posicao: ordem.posicao, maquina_id: ordem.maquina_id,
+          } }),
+        } : {}),
+      })
       if (!resposta.ok) {
         const dados = await resposta.json().catch(() => null) as { detail?: unknown } | null
         if (resposta.status === 409) { setPaginaOrdens(1); setRevisao(v => v + 1) }

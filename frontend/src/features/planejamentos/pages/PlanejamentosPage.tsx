@@ -1,4 +1,5 @@
 import AprovacaoLegadaDialog from '../components/AprovacaoLegadaDialog'
+import ReplanejamentoDialog from '../components/ReplanejamentoDialog'
 import FormDialog from '../../../components/ui/FormDialog'
 import { notificar } from '../../../lib/notificacoes'
 import HelpTip from '../../../components/ui/HelpTip'
@@ -46,6 +47,7 @@ const API_URL = API_BASE_URL
 
 function PlanejamentosPage({ abrirExecucao, abrirNovoInicial = false }: { abrirExecucao: () => void; abrirNovoInicial?: boolean }) {
   const [legadoAberto, setLegadoAberto] = useState(false)
+  const [replanejamento, setReplanejamento] = useState<{ plano?: Planejamento } | null>(null)
   const [formAberto, setFormAberto] = useState(abrirNovoInicial)
   const [escolha, setEscolha] = useState<OrigemAprovacao | null>(null)
   const [aprovando, setAprovando] = useState(false)
@@ -528,7 +530,7 @@ function PlanejamentosPage({ abrirExecucao, abrirNovoInicial = false }: { abrirE
       <div className="mx-auto max-w-[1500px] space-y-6">
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div><h1 className="text-2xl font-bold text-slate-950">Planejamento da produção</h1><p className="mt-1 text-sm text-slate-500">Organize as ordens, gere alternativas e compare as sequências antes da aprovação.</p></div>
-          <div className="flex flex-wrap gap-2"><button type="button" data-cy="abrir-aprovacao-legada" className={botao} disabled={ocupado || formAberto || resultadoAberto} onClick={() => setLegadoAberto(true)}>Aprovações legadas</button><button type="button" className={botao} disabled={ocupado || formAberto} onClick={abrirExecucao}>Consultar execução →</button><button type="button" data-cy="novo-planejamento" disabled={ocupado || carregando || !vinculos || formAberto} onClick={novo} className={primario}>+ Novo planejamento</button></div>
+          <div className="flex flex-wrap gap-2"><button type="button" data-cy="abrir-aprovacao-legada" className={botao} disabled={ocupado || formAberto || resultadoAberto} onClick={() => setLegadoAberto(true)}>Aprovações legadas</button><button type="button" className={botao} disabled={ocupado || formAberto || resultadoAberto} onClick={() => setReplanejamento({})}>Replanejar programação aprovada</button><button type="button" className={botao} disabled={ocupado || formAberto} onClick={abrirExecucao}>Consultar execução →</button><button type="button" data-cy="novo-planejamento" disabled={ocupado || carregando || !vinculos || formAberto} onClick={novo} className={primario}>+ Novo planejamento</button></div>
         </header>
         <div className="grid gap-3 sm:grid-cols-3">
           {[
@@ -588,7 +590,10 @@ function PlanejamentosPage({ abrirExecucao, abrirNovoInicial = false }: { abrirE
                       <span className="text-xs text-slate-500">
                         {new Date(planejamento.criado_em).toLocaleDateString('pt-BR')}
                       </span>
-                      {situacao(planejamento) === 'APROVADO' ? <button type="button" data-cy="consultar-aprovacao" className={botao} disabled={ocupado || formAberto} onClick={() => void consultarAprovacao(planejamento)}>Consultar aprovação</button> : <>
+                      {situacao(planejamento) === 'APROVADO' ? <>
+                        <button type="button" data-cy="consultar-aprovacao" className={botao} disabled={ocupado || formAberto} onClick={() => void consultarAprovacao(planejamento)}>Consultar aprovação</button>
+                        <button type="button" data-cy="replanejar-producao" className={primario} disabled={ocupado || formAberto || resultadoAberto} onClick={() => setReplanejamento({ plano: planejamento })}>Replanejar produção</button>
+                      </> : <>
                       <button type="button" data-cy="gerar-sugestao-plano" disabled={ocupado || carregando || !vinculos || protegido(planejamento) || formAberto} onClick={() => void solicitarSugestao({ acao: 'gerar', plano: planejamento })} className={primario}>{['SUGESTAO_GERADA', 'DESATUALIZADO'].includes(situacao(planejamento)) ? 'Gerar novamente' : 'Gerar sugestão'}</button>
                       <button
                         type="button"
@@ -625,7 +630,8 @@ function PlanejamentosPage({ abrirExecucao, abrirNovoInicial = false }: { abrirE
                     </div>
                   </div>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  {situacao(planejamento) === 'APROVADO' && <p className="mt-4 text-xs font-medium text-slate-600">Sequência manual original</p>}
+                  <div className={`${situacao(planejamento) === 'APROVADO' ? 'mt-2' : 'mt-4'} flex flex-wrap gap-2`}>
                     {[...planejamento.itens]
                       .sort((a, b) => a.posicao - b.posicao)
                       .map((item) => (
@@ -643,6 +649,8 @@ function PlanejamentosPage({ abrirExecucao, abrirNovoInicial = false }: { abrirE
           )}
         </section>
 
+        {replanejamento && <ReplanejamentoDialog plano={replanejamento.plano} identificarMaquina={identificarMaquina}
+          onClose={() => setReplanejamento(null)} onAprovar={() => void carregarSituacoes()} />}
         {planoExcluir && <FormDialog titulo="Excluir planejamento" descricao={planoExcluir.nome} bloqueado={excluindo} onClose={() => setPlanoExcluir(null)}>
           <p className="text-sm text-slate-700">As ordens voltarão a ficar disponíveis. As sugestões vinculadas a este rascunho serão removidas.</p>
           <div className="mt-5 flex justify-end gap-2"><button type="button" className={botao} disabled={excluindo} onClick={() => setPlanoExcluir(null)}>Cancelar</button><button type="button" className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50" disabled={excluindo} onClick={() => void excluirPlanejamento()}>{excluindo ? 'Excluindo...' : 'Excluir planejamento'}</button></div>
