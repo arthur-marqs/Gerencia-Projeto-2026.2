@@ -1,0 +1,126 @@
+{
+  "driver": "Driver07",
+  "inicio": "2026-12-20T14:05:46-03:00",
+  "commit": "5f27c239683f65155272256a8112b65a6021ddff",
+  "branch": "feature/driver07-geracao-sequencia",
+  "alteracoes_locais": [
+    "?? tests/performance/driver07/"
+  ],
+  "ambiente": {
+    "tipo": "local",
+    "api": "http://127.0.0.1:8017",
+    "banco": "driver07_test",
+    "usuario_banco": "driver07_runner",
+    "versao_postgresql": "18.6",
+    "sistema_operacional": "Windows-10-10.0.26300-SP0",
+    "python": "3.11.9",
+    "processadores_logicos": 4,
+    "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+    "observacao": "API e PostgreSQL locais; resultado preliminar, não equivale ao aceite em homologação."
+  },
+  "massa_criada_em": "2026-12-20T14:39:06.216706+00:00",
+  "arquivos_sha256": {
+    "tests/performance/driver07/seed.py": "e4932ec6309a145dc944b0415a12942ccc840408fb8cdee6382f2bbfd930b031",
+    "tests/performance/driver07/driver07.js": "9214f947b58d151145299e78065fe5f6cd85f21e352d97a09ba55dbdcb688212",
+    "tests/performance/driver07/run.py": "63134c5f7448e1de9c96eee78d60404aad41b64d38b06c03d0913202892779bc",
+    "backend/app/api/routes/sugestoes_planejamento.py": "5b7834308fa0be5238cb91f683a036beb1ab9f358be77b525fb10576d4ac7333",
+    "backend/app/services/sequenciamento.py": "4af96d0caf3e62de53bad11f1e0f205e1e21c3b0253bcc03889f4cc0d4d94366",
+    "backend/app/services/sequenciamento_maquinas.py": "137475246e0bbe0ba275bcc28916cc978badb91c45c88889b5a06cc10ac547b9",
+    "backend/app/services/distribuicao_maquinas.py": "83c0820dab2ad12cc46f345514fafd06fff8b8125b80819b60913919e5aea948"
+  },
+  "estado_inicial": {
+    "database": "driver07_test",
+    "usuario_banco": "driver07_runner",
+    "usuario_planejador_id": "19b09fb7-af55-41ad-9fac-c85a4d3a2ccb",
+    "ordens_pendentes_antes": 100,
+    "sugestoes_antes": 0,
+    "itens_antes": 0,
+    "versao_postgresql": "18.6"
+  },
+  "comando": [
+    "k6",
+    "run",
+    "--out",
+    "json=C:\\Users\\fasta\\Gerencia-Projeto-2026.2\\tests\\performance\\driver07\\evidencias\\execucao-20261220-reteste01\\amostras.json",
+    "C:\\Users\\fasta\\Gerencia-Projeto-2026.2\\tests\\performance\\driver07\\evidencias\\execucao-20261220-reteste01\\driver07.js"
+  ],
+  "codigo_saida_k6": 0,
+  "resultados": {
+    "driver": "Driver07",
+    "atendeu_thresholds": true,
+    "meta_desempenho_oficial_definida": false,
+    "aprovacao_formal": false,
+    "observacao_criterio": "A validação técnica não representa aprovação formal de desempenho; a meta oficial do Driver07 ainda precisa ser confirmada.",
+    "protocolo": {
+      "execucoes_planejadas": 30,
+      "usuarios_virtuais": 1,
+      "sequencial": true,
+      "tentativas_por_execucao": 1,
+      "timeout_requisicao_ms": 10000,
+      "referencia_observacional_5s_ms": 5000,
+      "referencia_observacional_10s_ms": 10000,
+      "ordens_por_execucao": 100,
+      "produtos": 10,
+      "familias": 2,
+      "maquinas": 2
+    },
+    "massa_criada_em": "2026-12-20T14:39:06.216706+00:00",
+    "duracao_total_ms": 11754.2258,
+    "resultados": {
+      "execucoes": 30,
+      "solicitacoes_validas": 30,
+      "ate_5_segundos": 30,
+      "acima_10_segundos": 0,
+      "ids_distintos": 30,
+      "tempo_ms": {
+        "amostras": 30,
+        "minimo": 73.3421,
+        "medio": 200.78147666666666,
+        "mediana": 111.71000000000001,
+        "p90": 384.87681,
+        "p95": 428.87725499999976,
+        "p99": 1405.8834870000012,
+        "maximo": 1791.5196
+      },
+      "erros_tecnicos_taxa": 0,
+      "respostas_invalidas_taxa": 0,
+      "falhas_encerramento_taxa": 0
+    },
+    "thresholds": {
+      "driver07_execucoes": {
+        "count==30": true
+      },
+      "driver07_validas": {
+        "count==30": true
+      },
+      "driver07_ids_distintos": {
+        "count==30": true
+      },
+      "driver07_erros_tecnicos": {
+        "rate==0": true
+      },
+      "driver07_respostas_invalidas": {
+        "rate==0": true
+      },
+      "driver07_falhas_encerramento": {
+        "rate==0": true
+      }
+    }
+  },
+  "auditoria_banco": {
+    "sugestoes_persistidas": 30,
+    "itens_persistidos": 3000,
+    "sugestoes_esperadas": 30,
+    "itens_esperados": 3000,
+    "ordens_pendentes_apos_ensaio": 100,
+    "sessoes_ativas_apos_ensaio": 0,
+    "todas_sugestoes_validas": true,
+    "quantidade_correta": true,
+    "ordens_preservadas": true,
+    "sessao_encerrada": true,
+    "aprovado": true
+  },
+  "inicio_k6": "2026-12-20T14:05:47-03:00",
+  "fim_k6": "2026-12-20T14:06:00-03:00",
+  "fim": "2026-12-20T14:06:00-03:00"
+}
