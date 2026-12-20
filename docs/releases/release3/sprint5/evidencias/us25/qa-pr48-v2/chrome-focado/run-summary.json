@@ -1,0 +1,83 @@
+{
+  "startedAt": "2026-12-19T22:40:13.026Z",
+  "branch": "feature/SC-42-us25-indicadores-setup-atraso",
+  "commit": "1349365bb4423b0af0d6380aa3e8d39f6217aa90",
+  "dirty": true,
+  "sourceSha256": "21b50e60efa8fcf7666442863689411cb13a91daa13bddf7ed608edac0e552c7",
+  "browser": "chrome",
+  "configFile": "cypress.config.cjs",
+  "tags": "@US25",
+  "node": "v24.11.1",
+  "platform": "win32 10.0.19045",
+  "finishedAt": "2026-12-19T22:55:06.321Z",
+  "browserVersion": "159.0.8154.108",
+  "cypressVersion": "16.3.0",
+  "total": 15,
+  "passed": 9,
+  "failed": 6,
+  "pending": 0,
+  "skipped": 0,
+  "durationMs": 760206,
+  "tests": [
+    {
+      "title": "Indicadores de setup e atraso / Calcular os tempos a partir de uma sequência gerada e aprovada",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Recuperar a previsão manual de uma comparação legada válida",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Contabilizar uma aprovação manual sem sugestão",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Contabilizar a aprovação manual de uma sugestão sem previsão manual",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Separar o total manual da base comparável",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Filtrar registros por período e limpar o filtro",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Atualizar os indicadores após uma conclusão real",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Tratar ausência de registros",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Distinguir setup zero de previsão indisponível",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Impedir intervalo invertido",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Restringir o acesso ao perfil de Planejador (example #1)",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Restringir o acesso ao perfil de Planejador (example #2)",
+      "state": "failed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Permitir acesso a usuário com múltiplos perfis incluindo Planejador",
+      "state": "passed"
+    },
+    {
+      "title": "Indicadores de setup e atraso / Recuperar a consulta após indisponibilidade",
+      "state": "passed"
+    }
+  ]
+}

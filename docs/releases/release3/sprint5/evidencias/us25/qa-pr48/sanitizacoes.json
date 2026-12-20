@@ -1,0 +1,12 @@
+{
+  "observacao": "Cópias derivadas de relatórios reais; somente material identificável de autenticação/conexão ocultado. Originais preservados.",
+  "arquivos": [
+    {
+      "arquivo": "backend/pytest-regressao.xml",
+      "campos_ocultados": {
+        "conexao": 3
+      }
+    }
+  ],
+  "sourceSha256": "656105251f631d26ed028917feaf96b13e9127fccb837b0cd5fa0f926f436583"
+}

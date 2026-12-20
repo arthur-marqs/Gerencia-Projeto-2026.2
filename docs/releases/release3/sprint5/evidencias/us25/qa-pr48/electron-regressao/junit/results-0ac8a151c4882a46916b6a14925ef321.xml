@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="84.143" tests="5" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-19T17:04:12" tests="0" file="cypress\e2e\iniciar-ordem.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Iniciar a execução de uma ordem aprovada" timestamp="2026-12-19T17:04:12" tests="5" time="84.129" failures="0">
+    <testcase name="Iniciar a execução de uma ordem aprovada Iniciar uma ordem pendente da sequência aprovada" time="19.284" classname="Iniciar uma ordem pendente da sequência aprovada">
+    </testcase>
+    <testcase name="Iniciar a execução de uma ordem aprovada Impedir o reinício de ordens já iniciadas ou concluídas" time="16.542" classname="Impedir o reinício de ordens já iniciadas ou concluídas">
+    </testcase>
+    <testcase name="Iniciar a execução de uma ordem aprovada Ocultar a ação de início para o Planejador" time="15.821" classname="Ocultar a ação de início para o Planejador">
+    </testcase>
+    <testcase name="Iniciar a execução de uma ordem aprovada Exibir erro quando a ordem deixa de estar disponível antes do início" time="15.611" classname="Exibir erro quando a ordem deixa de estar disponível antes do início">
+    </testcase>
+    <testcase name="Iniciar a execução de uma ordem aprovada Exibir erro quando a ordem já foi iniciada antes da confirmação" time="16.242" classname="Exibir erro quando a ordem já foi iniciada antes da confirmação">
+    </testcase>
+  </testsuite>
+</testsuites>

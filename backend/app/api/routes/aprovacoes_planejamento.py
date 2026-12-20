@@ -15,6 +15,7 @@ from app.models.produto_maquina import produto_maquina
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
 from app.models.usuario import Usuario
 from app.services.leitura_sequencia_aprovada import consultar_pagina
+from app.services.setup_previsto import calcular_setup_manual
 from app.services.maquinas_planejamento import ordens_com_maquina_invalida
 from app.services.replanejamento import carregar_dados
 from app.services.vinculos_planejamento import sugestao_vigente
@@ -287,6 +288,7 @@ def aprovar_planejamento(
         raise HTTPException(409, ORDENS_JA_APROVADAS)
 
     contexto_replanejamento = carregar_dados(db, ordens_ids).base
+    comparada = None
     if dados.comparacao_sugestao_id is not None:
         comparada = db.get(SugestaoPlanejamento, dados.comparacao_sugestao_id, options=[ITENS_SUGERIDOS])
         plano_id = fonte.id_planejamento if isinstance(fonte, Planejamento) else fonte.planejamento_id
@@ -320,6 +322,13 @@ def aprovar_planejamento(
         if atribuicoes and (len(atribuicoes) != len(fonte.itens) or ordens_com_maquina_invalida(db, atribuicoes, bloquear=True)):
             raise HTTPException(409, "Máquinas do planejamento manual inválidas. Atualize o planejamento antes de aprovar.")
 
+    if isinstance(fonte, SugestaoPlanejamento):
+        tempo_previsto = fonte.tempo_setup_total_minutos
+    elif comparada is not None and comparada.tempo_setup_manual_minutos is not None:
+        tempo_previsto = comparada.tempo_setup_manual_minutos
+    else:
+        tempo_previsto = calcular_setup_manual(db, fonte.itens)
+
     plano_vinculado = db.get(Planejamento, fonte.planejamento_id) if isinstance(fonte, SugestaoPlanejamento) and fonte.planejamento_id else None
     aprovacao = AprovacaoPlanejamento(
         planejamento_id=fonte.id_planejamento if isinstance(fonte, Planejamento) else None,
@@ -327,6 +336,7 @@ def aprovar_planejamento(
         nome=fonte.nome if isinstance(fonte, Planejamento) else (plano_vinculado.nome if plano_vinculado else "Sequência sugerida"),
         aprovado_por=usuario.id_usuario,
         contexto_replanejamento=contexto_replanejamento,
+        tempo_setup_previsto_minutos=tempo_previsto,
         itens=[
             ItemAprovacaoPlanejamento(
                 ordem=item.ordem,

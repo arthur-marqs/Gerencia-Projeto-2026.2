@@ -6,7 +6,7 @@ const NAVEGACAO = 'nav[aria-label="Navegação principal"]'
 const MENUS_PLANEJADOR = [
   'Dashboard', 'Produtos', 'Famílias de produtos', 'Ordens de produção',
   'Tempos de setup', 'Matriz de setup', 'Planejamento da produção', 'Máquinas',
-  'Execução da produção', 'Histórico da Produção',
+  'Execução da produção', 'Histórico da Produção', 'Indicadores',
 ]
 const MENUS_OPERADOR = ['Dashboard', 'Execução da produção']
 const MENUS_ADMIN = ['Dashboard', 'Usuários']
