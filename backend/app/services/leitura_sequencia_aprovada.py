@@ -2,8 +2,8 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, joinedload, raiseload
+from sqlalchemy import func, select, true
+from sqlalchemy.orm import Session, aliased, joinedload, raiseload
 
 from app.models.aprovacao_planejamento import AprovacaoPlanejamento, ItemAprovacaoPlanejamento
 from app.models.maquina import Maquina
@@ -31,16 +31,27 @@ def consultar_pagina(
         filtros.append(ItemAprovacaoPlanejamento.maquina_id.is_(None))
     elif maquina_id is not None:
         filtros.append(ItemAprovacaoPlanejamento.maquina_id == maquina_id)
-    contagem = select(func.count()).select_from(ItemAprovacaoPlanejamento)
+    contagem = select(func.count().label("total")).select_from(ItemAprovacaoPlanejamento)
     consulta = select(ItemAprovacaoPlanejamento)
     if status_ordem is not None:
         contagem = contagem.join(ItemAprovacaoPlanejamento.ordem)
         consulta = consulta.join(ItemAprovacaoPlanejamento.ordem)
-    total = db.scalar(contagem.where(*filtros))
-    itens = db.scalars(
-        consulta
+    contagem = contagem.where(*filtros).subquery()
+    itens_pagina = aliased(
+        ItemAprovacaoPlanejamento,
+        consulta.where(*filtros)
+        .order_by(ItemAprovacaoPlanejamento.posicao)
+        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
+        .subquery(),
+    )
+    # Uma instrução lê o total e a página na mesma visão do banco. A junção
+    # externa ainda devolve o total quando a página está vazia.
+    linhas = db.execute(
+        select(contagem.c.total, itens_pagina)
+        .select_from(contagem)
+        .outerjoin(itens_pagina, true())
         .options(
-            joinedload(ItemAprovacaoPlanejamento.ordem).load_only(
+            joinedload(itens_pagina.ordem).load_only(
                 OrdemProducao.codigo, OrdemProducao.status,
                 OrdemProducao.iniciado_em, OrdemProducao.concluido_em,
                 OrdemProducao.produto_id, OrdemProducao.quantidade,
@@ -51,16 +62,15 @@ def consultar_pagina(
             ).joinedload(OrdemProducao.produto).load_only(
                 Produto.codigo, Produto.nome, Produto.unidade, raiseload=True,
             ),
-            joinedload(ItemAprovacaoPlanejamento.maquina).load_only(
+            joinedload(itens_pagina.maquina).load_only(
                 Maquina.codigo, Maquina.nome, raiseload=True,
             ),
             raiseload("*"),
         )
-        .where(*filtros)
-        # A constraint uq_item_aprovacao_posicao já fornece o índice composto.
-        .order_by(ItemAprovacaoPlanejamento.posicao)
-        .offset((pagina - 1) * tamanho_pagina).limit(tamanho_pagina)
+        .order_by(itens_pagina.posicao)
     ).all()
+    total = linhas[0][0]
+    itens = [item for _, item in linhas if item is not None]
     return PaginaSequenciaAprovadaResponse(
         id_aprovacao=aprovacao_id, pagina=pagina, tamanho_pagina=tamanho_pagina,
         total=total, total_paginas=(total + tamanho_pagina - 1) // tamanho_pagina,

@@ -4,26 +4,41 @@ from datetime import date, datetime, time, timedelta
 from itertools import accumulate, chain, pairwise
 from uuid import UUID
 
+
+def pode_iniciar_fila(
+    familia_inicial: UUID | None,
+    primeira_familia: UUID,
+    tempos: dict[tuple[UUID, UUID], int],
+) -> bool:
+    return familia_inicial in (None, primeira_familia) or (familia_inicial, primeira_familia) in tempos
+
+
 def _sugerir_por_setup(
     familias_por_ordem: dict[UUID, UUID],
     tempos: dict[tuple[UUID, UUID], int],
+    familia_inicial: UUID | None,
+    referencia: list[UUID],
 ) -> tuple[list[UUID], list[int], int]:
     """Retorna a sequência, o setup por posição e o total da sequência original."""
     ordens_por_familia: dict[UUID, list[UUID]] = {}
     for ordem, familia in familias_por_ordem.items():
         ordens_por_familia.setdefault(familia, []).append(ordem)
 
-    sequencia = list(familias_por_ordem)
-    total_original = melhor_total = sum(calcular_setups(sequencia, familias_por_ordem, tempos))
+    sequencia = referencia
+    total_original = melhor_total = sum(calcular_setups(
+        sequencia, familias_por_ordem, tempos, familia_inicial=familia_inicial,
+    ))
 
     # Testa um caminho guloso a partir de cada família, com desempate pela seleção.
     for primeira in ordens_por_familia:
         if melhor_total == 0:
             break
+        if not pode_iniciar_fila(familia_inicial, primeira, tempos):
+            continue
 
         restantes = dict.fromkeys(f for f in ordens_por_familia if f != primeira)
         caminho = [primeira]
-        total = 0
+        total = tempos[familia_inicial, primeira] if familia_inicial not in (None, primeira) else 0
         while restantes and total < melhor_total:
             atual = caminho[-1]
             proxima = min(restantes, key=lambda familia: tempos[atual, familia])
@@ -35,26 +50,31 @@ def _sugerir_por_setup(
             melhor_total = total
             sequencia = [ordem for familia in caminho for ordem in ordens_por_familia[familia]]
 
-    return sequencia, calcular_setups(sequencia, familias_por_ordem, tempos), total_original
+    return sequencia, calcular_setups(
+        sequencia, familias_por_ordem, tempos, familia_inicial=familia_inicial,
+    ), total_original
 
 
 def calcular_setups(
     sequencia: list[UUID],
     familias_por_ordem: dict[UUID, UUID],
     tempos: dict[tuple[UUID, UUID], int],
+    *,
+    familia_inicial: UUID | None = None,
 ) -> list[int]:
     if not sequencia:
         return []
 
     familias = [familias_por_ordem[ordem] for ordem in sequencia]
-    return [0] + [
+    primeiro_setup = tempos[familia_inicial, familias[0]] if familia_inicial not in (None, familias[0]) else 0
+    return [primeiro_setup] + [
         tempos[origem, destino] if origem != destino else 0
         for origem, destino in pairwise(familias)
     ]
 
 @dataclass(frozen=True)
 class DadosSequenciamento:
-    prazo: date
+    prazo: date | None
     prioridade: str
     duracao_estimada_minutos: int
 
@@ -65,10 +85,25 @@ def sugerir_sequencia(
     *,
     dados_por_ordem: dict[UUID, DadosSequenciamento] | None = None,
     inicio: datetime | None = None,
+    familia_inicial: UUID | None = None,
 ) -> tuple[list[UUID], list[int], int]:
     """Sugere uma sequência considerando setup e, quando informada, urgência."""
+    original = list(familias_por_ordem)
+    primeiras = {
+        ordem for ordem, familia in familias_por_ordem.items()
+        if pode_iniciar_fila(familia_inicial, familia, tempos)
+    }
+    if original and not primeiras:
+        raise ValueError("Nenhuma ordem pode iniciar a fila com os tempos de setup cadastrados.")
+
+    def ajustar_inicio(sequencia: list[UUID]) -> list[UUID]:
+        if not sequencia or sequencia[0] in primeiras:
+            return sequencia
+        posicao = next(i for i, ordem in enumerate(sequencia) if ordem in primeiras)
+        return [sequencia[posicao], *sequencia[:posicao], *sequencia[posicao + 1:]]
+
     por_setup, setups, total_original = _sugerir_por_setup(
-        familias_por_ordem, tempos
+        familias_por_ordem, tempos, familia_inicial, ajustar_inicio(original),
     )
 
     if dados_por_ordem is None:
@@ -78,8 +113,6 @@ def sugerir_sequencia(
         raise ValueError("Informe o início e os dados de todas as ordens.")
 
     prioridades = {"Alta": 0, "Média": 1, "Baixa": 2}
-    original = list(familias_por_ordem)
-
     prioridade = {
         o: prioridades[dados_por_ordem[o].prioridade]
         for o in original
@@ -98,18 +131,15 @@ def sugerir_sequencia(
                 tzinfo=inicio.tzinfo,
             )
             - inicio + timedelta(days=1)
-        ).total_seconds()
+        ).total_seconds() if dados_por_ordem[o].prazo is not None else float("inf")
         for o in original
     }
 
     def setup_entre(anterior: UUID | None, ordem: UUID) -> int:
-        if anterior is None:
-            return 0
-
-        origem = familias_por_ordem[anterior]
+        origem = familias_por_ordem[anterior] if anterior is not None else familia_inicial
         destino = familias_por_ordem[ordem]
 
-        return tempos[origem, destino] if origem != destino else 0
+        return tempos[origem, destino] if origem not in (None, destino) else 0
 
     # A folga indica quanto tempo resta antes de a ordem correr risco de atraso.
     restantes = original.copy()
@@ -119,7 +149,8 @@ def sugerir_sequencia(
     while restantes:
         anterior = por_folga[-1] if por_folga else None
 
-        ordem = min(restantes, key=lambda o: (
+        elegiveis = restantes if anterior is not None else (o for o in restantes if o in primeiras)
+        ordem = min(elegiveis, key=lambda o: (
             prazo[o] - decorrido - duracao[o] - setup_entre(anterior, o) * 60,
             prioridade[o],
             setup_entre(anterior, o),
@@ -137,7 +168,7 @@ def sugerir_sequencia(
         decorrido = 0
 
         setups = calcular_setups(
-            sequencia, familias_por_ordem, tempos
+            sequencia, familias_por_ordem, tempos, familia_inicial=familia_inicial,
         )
 
         for ordem, setup in zip(sequencia, setups, strict=True):
@@ -191,6 +222,8 @@ def sugerir_sequencia(
             if nivel == 0 or atrasos[ordem] == 0:
                 continue
             for destino in range(posicao - 1, -1, -1):
+                if destino == 0 and ordem not in primeiras:
+                    continue
                 posterior = referencia[destino]
                 if prioridade[posterior] == nivel:
                     if prazo[posterior] < prazo[ordem]:
@@ -213,12 +246,14 @@ def sugerir_sequencia(
     ]
 
     por_prioridade_e_prazo = (
-        sorted(alternativa, key=lambda o: (prioridade[o], prazo[o]))
+        ajustar_inicio(sorted(alternativa, key=lambda o: (prioridade[o], prazo[o])))
         for alternativa in alternativas
     )
     referencia = min(
         por_prioridade_e_prazo,
-        key=lambda alternativa: sum(calcular_setups(alternativa, familias_por_ordem, tempos)),
+        key=lambda alternativa: sum(calcular_setups(
+            alternativa, familias_por_ordem, tempos, familia_inicial=familia_inicial,
+        )),
     )
     atrasos_referencia, setups, melhor_pontuacao = avaliar(referencia)
     sequencia = referencia
@@ -227,6 +262,8 @@ def sugerir_sequencia(
         antecipacoes_individuais(referencia, setups, atrasos_referencia),
     )
     for candidata in candidatas:
+        if candidata and candidata[0] not in primeiras:
+            continue
         atrasos, setups_candidatos, pontuacao = avaliar(candidata)
         if pontuacao < melhor_pontuacao and antecipacao_valida(
             candidata, atrasos, atrasos_referencia

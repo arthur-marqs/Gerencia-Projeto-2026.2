@@ -17,6 +17,7 @@ from app.models.item_planejamento import ItemPlanejamento
 from app.models.sugestao_planejamento import ItemSugestaoPlanejamento, SugestaoPlanejamento
 from app.models.tempo_setup_familia import TempoSetupFamilia
 from app.models.aprovacao_planejamento import AprovacaoPlanejamento, ItemAprovacaoPlanejamento
+from app.models.replanejamento import Replanejamento
 
 __all__ = [
     "Family",
@@ -39,4 +40,5 @@ __all__ = [
     "ItemSugestaoPlanejamento",
     "AprovacaoPlanejamento",
     "ItemAprovacaoPlanejamento",
+    "Replanejamento",
 ]

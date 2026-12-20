@@ -40,6 +40,12 @@ TEMPO_REAL_OBRIGATORIO = "Informe o tempo real de execução em minutos."
 TEMPO_REAL_INVALIDO = "O tempo real deve ser um número maior que zero."
 
 
+class ProgramacaoParaInicio(BaseModel):
+    aprovacao_id: UUID
+    posicao: int = Field(gt=0)
+    maquina_id: UUID | None
+
+
 class TempoRealExecucaoUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

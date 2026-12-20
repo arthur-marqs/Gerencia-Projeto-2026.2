@@ -3,7 +3,7 @@ from datetime import date
 from hashlib import sha256
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Response, status
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
@@ -28,6 +28,7 @@ from app.schemas.ordem_producao import (
     OrdemProducaoEdicao,
     OrdemProducaoResponse,
     OrdemProducaoUpdate,
+    ProgramacaoParaInicio,
     TempoRealExecucaoUpdate,
     TEMPO_REAL_OBRIGATORIO,
 )
@@ -396,6 +397,7 @@ def excluir_ordem(
 )
 def iniciar_ordem_producao(
     id_ordem: UUID,
+    programacao: ProgramacaoParaInicio | None = Body(default=None, embed=True),
     db: Session = Depends(get_db),
     _usuario: Usuario = Depends(require_profiles("OPERADOR")),
 ):
@@ -406,6 +408,18 @@ def iniciar_ordem_producao(
     )
 
     try:
+        if programacao is not None:
+            # O replanejamento usa o mesmo bloqueio antes de alterar a alocação.
+            pendente = db.scalar(select(OrdemProducao.id_ordem).where(
+                OrdemProducao.id_ordem == id_ordem, OrdemProducao.status == "PENDENTE",
+            ).with_for_update())
+            if pendente is not None:
+                alocacao = db.get(ItemAprovacaoPlanejamento, id_ordem)
+                if alocacao is None or (
+                    alocacao.aprovacao_id, alocacao.posicao, alocacao.maquina_id
+                ) != (programacao.aprovacao_id, programacao.posicao, programacao.maquina_id):
+                    raise HTTPException(409, "A programação mudou. Consulte a sequência atualizada antes de iniciar.")
+
         ordem_atualizada = db.execute(
             update(OrdemProducao)
             .where(

@@ -17,6 +17,7 @@ from app.models.usuario import Usuario
 from app.services.leitura_sequencia_aprovada import consultar_pagina
 from app.services.setup_previsto import calcular_setup_manual
 from app.services.maquinas_planejamento import ordens_com_maquina_invalida
+from app.services.replanejamento import carregar_dados
 from app.services.vinculos_planejamento import sugestao_vigente
 from app.schemas.aprovacao_planejamento import (
     AprovacaoPlanejamentoCreate,
@@ -286,6 +287,7 @@ def aprovar_planejamento(
     if ordem_aprovada is not None:
         raise HTTPException(409, ORDENS_JA_APROVADAS)
 
+    contexto_replanejamento = carregar_dados(db, ordens_ids).base
     comparada = None
     if dados.comparacao_sugestao_id is not None:
         comparada = db.get(SugestaoPlanejamento, dados.comparacao_sugestao_id, options=[ITENS_SUGERIDOS])
@@ -333,6 +335,7 @@ def aprovar_planejamento(
         sugestao_id=fonte.id_sugestao if isinstance(fonte, SugestaoPlanejamento) else None,
         nome=fonte.nome if isinstance(fonte, Planejamento) else (plano_vinculado.nome if plano_vinculado else "Sequência sugerida"),
         aprovado_por=usuario.id_usuario,
+        contexto_replanejamento=contexto_replanejamento,
         tempo_setup_previsto_minutos=tempo_previsto,
         itens=[
             ItemAprovacaoPlanejamento(
