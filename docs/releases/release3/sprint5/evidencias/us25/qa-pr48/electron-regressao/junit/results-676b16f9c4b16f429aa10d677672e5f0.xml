@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="91.077" tests="4" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-19T16:42:31" tests="0" file="cypress\e2e\associacao-familia.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Associar produto a uma família" timestamp="2026-12-19T16:42:31" tests="4" time="91.074" failures="0">
+    <testcase name="Associar produto a uma família Associar produto existente a uma família cadastrada" time="27.964" classname="Associar produto existente a uma família cadastrada">
+    </testcase>
+    <testcase name="Associar produto a uma família Rejeitar confirmação sem família selecionada" time="17.273" classname="Rejeitar confirmação sem família selecionada">
+    </testcase>
+    <testcase name="Associar produto a uma família Remover uma associação de família existente" time="20.535" classname="Remover uma associação de família existente">
+    </testcase>
+    <testcase name="Associar produto a uma família Preservar seleção pendente ao salvar compatibilidade de outro produto" time="24.853" classname="Preservar seleção pendente ao salvar compatibilidade de outro produto">
+    </testcase>
+  </testsuite>
+</testsuites>

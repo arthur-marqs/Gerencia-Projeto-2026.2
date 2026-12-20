@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="191.077" tests="14" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-19T16:02:35" tests="0" file="cypress\e2e\indicadores.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Indicadores de setup e atraso" timestamp="2026-12-19T16:02:35" tests="14" time="191.046" failures="0">
+    <testcase name="Indicadores de setup e atraso Calcular os tempos a partir de uma sequência gerada e aprovada" time="16.828" classname="Calcular os tempos a partir de uma sequência gerada e aprovada">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Recuperar a previsão manual de uma comparação legada válida" time="14.042" classname="Recuperar a previsão manual de uma comparação legada válida">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Contabilizar uma aprovação manual sem sugestão" time="13.167" classname="Contabilizar uma aprovação manual sem sugestão">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Separar o total manual da base comparável" time="13.618" classname="Separar o total manual da base comparável">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais" time="13.121" classname="Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Filtrar registros por período e limpar o filtro" time="16.498" classname="Filtrar registros por período e limpar o filtro">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Atualizar os indicadores após uma conclusão real" time="14.694" classname="Atualizar os indicadores após uma conclusão real">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Tratar ausência de registros" time="12.188" classname="Tratar ausência de registros">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Distinguir setup zero de previsão indisponível" time="12.788" classname="Distinguir setup zero de previsão indisponível">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Impedir intervalo invertido" time="13.045" classname="Impedir intervalo invertido">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Restringir o acesso ao perfil de Planejador (example #1)" time="11.798" classname="Restringir o acesso ao perfil de Planejador (example #1)">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Restringir o acesso ao perfil de Planejador (example #2)" time="12.281" classname="Restringir o acesso ao perfil de Planejador (example #2)">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Permitir acesso a usuário com múltiplos perfis incluindo Planejador" time="11.730" classname="Permitir acesso a usuário com múltiplos perfis incluindo Planejador">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Recuperar a consulta após indisponibilidade" time="13.558" classname="Recuperar a consulta após indisponibilidade">
+    </testcase>
+  </testsuite>
+</testsuites>

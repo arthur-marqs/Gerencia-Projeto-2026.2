@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="198.792" tests="11" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-17T17:41:47" tests="0" file="cypress\e2e\tempo-real.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Registrar tempo real de execução" timestamp="2026-12-17T17:41:47" tests="11" time="198.792" failures="0">
+    <testcase name="Registrar tempo real de execução Registrar e editar tempo real em uma ordem em execução" time="34.285" classname="Registrar e editar tempo real em uma ordem em execução">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Registrar tempo real em ordem concluída" time="16.189" classname="Registrar tempo real em ordem concluída">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Impedir registro em ordem pendente" time="17.706" classname="Impedir registro em ordem pendente">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Rejeitar campo vazio" time="15.828" classname="Rejeitar campo vazio">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Rejeitar valor zero" time="15.572" classname="Rejeitar valor zero">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Rejeitar valor negativo" time="15.173" classname="Rejeitar valor negativo">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Rejeitar texto não numérico" time="15.936" classname="Rejeitar texto não numérico">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Rejeitar precisão decimal inválida" time="15.298" classname="Rejeitar precisão decimal inválida">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Preservar interrupções e tempo real após finalização" time="17.647" classname="Preservar interrupções e tempo real após finalização">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Permitir consulta e impedir alteração pelo Planejador" time="18.464" classname="Permitir consulta e impedir alteração pelo Planejador">
+    </testcase>
+    <testcase name="Registrar tempo real de execução Informar conflito de versão sem sobrescrever o registro mais recente" time="15.418" classname="Informar conflito de versão sem sobrescrever o registro mais recente">
+    </testcase>
+  </testsuite>
+</testsuites>

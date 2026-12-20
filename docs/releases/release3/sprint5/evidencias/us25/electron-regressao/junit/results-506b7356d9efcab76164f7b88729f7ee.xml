@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="168.721" tests="4" failures="1">
+  <testsuite name="Root Suite" timestamp="2026-12-17T18:13:39" tests="0" file="cypress\e2e\associacao-familia.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Associar produto a uma família" timestamp="2026-12-17T18:13:39" tests="4" time="168.719" failures="1">
+    <testcase name="Associar produto a uma família Associar produto existente a uma família cadastrada" time="24.048" classname="Associar produto existente a uma família cadastrada">
+    </testcase>
+    <testcase name="Associar produto a uma família Rejeitar confirmação sem família selecionada" time="18.680" classname="Rejeitar confirmação sem família selecionada">
+    </testcase>
+    <testcase name="Associar produto a uma família Remover uma associação de família existente" time="50.673" classname="Remover uma associação de família existente">
+    </testcase>
+    <testcase name="Associar produto a uma família Preservar seleção pendente ao salvar compatibilidade de outro produto" time="0.000" classname="Preservar seleção pendente ao salvar compatibilidade de outro produto">
+      <failure message="Timed out retrying after 4000ms: `cy.its()` errored because the property: `response.statusCode` does not exist on your subject.
+
+`cy.its()` waited for the specified property `response.statusCode` to exist, but it never did.
+
+If you do not expect the property `response.statusCode` to exist, then add an assertion such as:
+
+`cy.wrap({ foo: &apos;bar&apos; }).its(&apos;quux&apos;).should(&apos;not.exist&apos;)`
+
+https://on.cypress.io/its" type="CypressError"><![CDATA[CypressError: Timed out retrying after 4000ms: `cy.its()` errored because the property: `response.statusCode` does not exist on your subject.
+
+`cy.its()` waited for the specified property `response.statusCode` to exist, but it never did.
+
+If you do not expect the property `response.statusCode` to exist, then add an assertion such as:
+
+`cy.wrap({ foo: 'bar' }).its('quux').should('not.exist')`
+
+https://on.cypress.io/its
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:122414:72)
+    at Object.subjectFn (http://localhost:5173/__cypress/runner/cypress_runner.js:162800:16)
+    at $Cy.verifyUpcomingAssertions (http://localhost:5173/__cypress/runner/cypress_runner.js:162043:31)
+    at onRetry (http://localhost:5173/__cypress/runner/cypress_runner.js:162791:15)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise.attempt.Promise.try (http://localhost:5173/__cypress/runner/cypress_runner.js:4284:29)
+    at whenStable (http://localhost:5173/__cypress/runner/cypress_runner.js:162673:70)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:162573:14)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise._settlePromiseFromHandler (http://localhost:5173/__cypress/runner/cypress_runner.js:1488:31)
+    at Promise._settlePromise (http://localhost:5173/__cypress/runner/cypress_runner.js:1545:18)
+    at Promise._settlePromise0 (http://localhost:5173/__cypress/runner/cypress_runner.js:1590:10)
+    at Promise._settlePromises (http://localhost:5173/__cypress/runner/cypress_runner.js:1670:18)
+    at Promise._fulfill (http://localhost:5173/__cypress/runner/cypress_runner.js:1614:18)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:5419:46)]]></failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -40,12 +40,14 @@ class SugestaoPlanejamento(Base):
     )
     tempo_setup_original_minutos: Mapped[int] = mapped_column(BigInteger)
     tempo_setup_total_minutos: Mapped[int] = mapped_column(BigInteger)
+    tempo_setup_manual_minutos: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     itens: Mapped[list["ItemSugestaoPlanejamento"]] = relationship(
         cascade="all, delete-orphan", order_by="ItemSugestaoPlanejamento.posicao"
     )
 
     __table_args__ = (
         UniqueConstraint("planejamento_id", "geracao", name="uq_sugestao_plano_geracao"),
+        CheckConstraint("tempo_setup_manual_minutos >= 0", name="ck_sugestao_setup_manual_previsto"),
         CheckConstraint("(planejamento_id IS NULL AND geracao IS NULL AND assinatura IS NULL) OR (planejamento_id IS NOT NULL AND geracao IS NOT NULL AND geracao > 0 AND assinatura IS NOT NULL)", name="ck_sugestao_vinculo"),
         CheckConstraint(
             "tempo_setup_original_minutos >= 0 "

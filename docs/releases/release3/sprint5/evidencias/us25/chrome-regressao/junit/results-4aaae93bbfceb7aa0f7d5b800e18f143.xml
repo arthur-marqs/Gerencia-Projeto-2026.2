@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="235.363" tests="10" failures="2">
+  <testsuite name="Root Suite" timestamp="2026-12-17T17:11:24" tests="0" file="cypress\e2e\controle-acesso.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Controlar o acesso conforme o perfil do usuário" timestamp="2026-12-17T17:11:24" tests="10" time="235.345" failures="2">
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como planejador de produção" time="0.000" classname="Acessar o sistema como planejador de produção">
+      <failure message="Timed out retrying after 4000ms: expected [ Array(11) ] to have the same members as [ Array(10) ]" type="AssertionError"><![CDATA[AssertionError: Timed out retrying after 4000ms: expected [ Array(11) ] to have the same members as [ Array(10) ]
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\controle-acesso.feature:15995:76)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:121724:17)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise.attempt.Promise.try (http://localhost:5173/__cypress/runner/cypress_runner.js:4284:29)
+    at Context.shouldFnWithCallback (http://localhost:5173/__cypress/runner/cypress_runner.js:121721:66)
+    at Context.shouldFn (http://localhost:5173/__cypress/runner/cypress_runner.js:121764:37)]]></failure>
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como operador" time="15.227" classname="Acessar o sistema como operador">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acessar o sistema como administrador" time="14.010" classname="Acessar o sistema como administrador">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Acumular permissões de múltiplos perfis" time="0.000" classname="Acumular permissões de múltiplos perfis">
+      <failure message="Timed out retrying after 4000ms: expected [ Array(12) ] to have the same members as [ Array(11) ]" type="AssertionError"><![CDATA[AssertionError: Timed out retrying after 4000ms: expected [ Array(12) ] to have the same members as [ Array(11) ]
+    at Context.eval (http://localhost:5173/__cypress/tests?p=cypress\e2e\controle-acesso.feature:15995:76)
+    at <unknown> (http://localhost:5173/__cypress/runner/cypress_runner.js:121724:17)
+    at tryCatcher (http://localhost:5173/__cypress/runner/cypress_runner.js:1776:23)
+    at Promise.attempt.Promise.try (http://localhost:5173/__cypress/runner/cypress_runner.js:4284:29)
+    at Context.shouldFnWithCallback (http://localhost:5173/__cypress/runner/cypress_runner.js:121721:66)
+    at Context.shouldFn (http://localhost:5173/__cypress/runner/cypress_runner.js:121764:37)]]></failure>
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #1)" time="29.076" classname="Bloquear operações não autorizadas pela API (example #1)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #2)" time="29.434" classname="Bloquear operações não autorizadas pela API (example #2)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #3)" time="29.837" classname="Bloquear operações não autorizadas pela API (example #3)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #4)" time="32.846" classname="Bloquear operações não autorizadas pela API (example #4)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Bloquear operações não autorizadas pela API (example #5)" time="30.370" classname="Bloquear operações não autorizadas pela API (example #5)">
+    </testcase>
+    <testcase name="Controlar o acesso conforme o perfil do usuário Retornar ao login quando não existir sessão válida" time="16.020" classname="Retornar ao login quando não existir sessão válida">
+    </testcase>
+  </testsuite>
+</testsuites>

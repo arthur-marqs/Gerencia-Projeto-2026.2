@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Mocha Tests" time="184.928" tests="11" failures="0">
+  <testsuite name="Root Suite" timestamp="2026-12-17T18:34:07" tests="0" file="cypress\e2e\indicadores.feature" time="0.000" failures="0">
+  </testsuite>
+  <testsuite name="Indicadores de setup e atraso" timestamp="2026-12-17T18:34:07" tests="11" time="184.926" failures="0">
+    <testcase name="Indicadores de setup e atraso Calcular os tempos a partir de uma sequência gerada e aprovada" time="20.778" classname="Calcular os tempos a partir de uma sequência gerada e aprovada">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais" time="15.150" classname="Avaliar prazo, atraso e ordem sem prazo sem distorcer os percentuais">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Filtrar registros por período e limpar o filtro" time="25.379" classname="Filtrar registros por período e limpar o filtro">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Atualizar os indicadores após uma conclusão real" time="18.487" classname="Atualizar os indicadores após uma conclusão real">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Tratar ausência de registros" time="13.732" classname="Tratar ausência de registros">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Distinguir setup zero de previsão indisponível" time="15.653" classname="Distinguir setup zero de previsão indisponível">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Impedir intervalo invertido" time="15.643" classname="Impedir intervalo invertido">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Restringir o acesso ao perfil de Planejador (example #1)" time="15.021" classname="Restringir o acesso ao perfil de Planejador (example #1)">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Restringir o acesso ao perfil de Planejador (example #2)" time="12.922" classname="Restringir o acesso ao perfil de Planejador (example #2)">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Permitir acesso a usuário com múltiplos perfis incluindo Planejador" time="14.796" classname="Permitir acesso a usuário com múltiplos perfis incluindo Planejador">
+    </testcase>
+    <testcase name="Indicadores de setup e atraso Recuperar a consulta após indisponibilidade" time="16.137" classname="Recuperar a consulta após indisponibilidade">
+    </testcase>
+  </testsuite>
+</testsuites>
