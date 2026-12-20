@@ -47,6 +47,9 @@ jobs:
       - name: Check Driver08 evidence for authentication data
         run: python ../tests/performance/driver08/validate_evidence.py --history-range origin/main..HEAD
 
+      - name: Validate Driver09 preparation and audit
+        run: python -m unittest discover -s ../tests/performance/driver09 -p "test_*.py" -v
+
       - name: Run backend pytest suite
         run: python -m pytest -v --junitxml=junit.xml testes
 
@@ -82,6 +85,9 @@ jobs:
 
       - name: Validate Driver08 load script
         run: node ../tests/performance/driver08/test_driver08_script.cjs
+
+      - name: Validate Driver09 load response checks
+        run: node --test ../tests/performance/driver09/test_validacao.mjs
 
       - name: Run frontend lint
         run: npm run lint
