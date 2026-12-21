@@ -1,0 +1,35 @@
+{
+  "driver": "SC-62",
+  "modo": "carga",
+  "inicio": "2026-12-20T10:03:43.203806-03:00",
+  "commit": "5f27c239683f65155272256a8112b65a6021ddff",
+  "branch": "feature/SC-62-driver09-desempenho-usuarios-simultaneos",
+  "arvore_modificada": true,
+  "fingerprint": "53b0558c42c08efca65a32372297295f9bdbda1a4adacfc169f928137dbe0504",
+  "massa_sha256": "aa2e8cdc5454c7ca844e1fc1bffb384fba81ba79b2fab4c4d1775a8c6a578ecc",
+  "banco": "setupflow_driver09_test",
+  "postgresql": "18.6",
+  "sistema": "Windows-10-10.0.19045-SP0",
+  "cpu_logicas": 4,
+  "python": "3.12.10",
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "ambiente": "local; banco, API e gerador na mesma máquina",
+  "api": "http://127.0.0.1:8019",
+  "workers": 1,
+  "ordens_reservadas": 2000,
+  "atendeu_execucao": true,
+  "codigo_k6": 0,
+  "sessoes": {
+    "sessoes_criadas": 20,
+    "usuarios_distintos": 20,
+    "contas_correspondem": true,
+    "sessoes_revogadas_pelo_executor": 0
+  },
+  "persistencia": {
+    "ordens_alteradas": 1004,
+    "ordens_concluidas_validadas": 1004,
+    "alteracoes_fora_da_reserva": 0,
+    "ordens_incompletas_ou_incorretas": 0
+  },
+  "fim": "2026-12-20T10:06:53.000133-03:00"
+}

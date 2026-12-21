@@ -1,0 +1,77 @@
+{
+  "driver": "SC-62",
+  "modo": "smoke",
+  "vus_configurados": 2,
+  "duracao_medicao_s": null,
+  "duracao_total_ms": 835.6569,
+  "tentativas": 10,
+  "validas": 10,
+  "p95_ms": 208.19999999999996,
+  "max_ms": 228,
+  "proporcao_ate_2s": 1,
+  "erros_tecnicos": 0,
+  "conflitos": 0,
+  "incorretas": 0,
+  "falhas_logout": 0,
+  "ciclos_iniciados": 2,
+  "ciclos_finalizados": 2,
+  "ciclos_validos": 2,
+  "metas": {
+    "driver09_tempo_ms": {
+      "p(95)<=2000": true,
+      "max<=5000": true
+    },
+    "driver09_ate_2s": {
+      "rate>=0.95": true
+    },
+    "driver09_tentativas": {
+      "count==10": true
+    },
+    "driver09_erros_tecnicos": {
+      "count==0": true
+    },
+    "driver09_conflitos": {
+      "count==0": true
+    },
+    "driver09_incorretas": {
+      "count==0": true
+    },
+    "driver09_falhas_logout": {
+      "count==0": true
+    },
+    "driver09_ciclos_validos{vu:1}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:2}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:resumos}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:sequencia}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:consultar_ordem}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:iniciar}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:interrupcao}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:finalizar}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:tempo_real}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:conferir_sequencia}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:conferir_interrupcao}": {
+      "count>=1": true
+    }
+  },
+  "atendeu_thresholds": true
+}

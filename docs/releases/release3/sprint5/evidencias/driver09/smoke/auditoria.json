@@ -1,0 +1,22 @@
+{
+  "amostras": 10,
+  "ate_2s": 10,
+  "max_ms": 228,
+  "vus_distintos": 2,
+  "vus_max_observados": 0,
+  "por_operacao": {
+    "sequencia": 2,
+    "resumos": 1,
+    "iniciar": 1,
+    "interrupcao": 1,
+    "finalizar": 1,
+    "consultar_ordem": 1,
+    "tempo_real": 1,
+    "conferir_sequencia": 1,
+    "conferir_interrupcao": 1,
+    "ciclos_operador_confirmados": 1
+  },
+  "por_resultado": {
+    "valida": 10
+  }
+}

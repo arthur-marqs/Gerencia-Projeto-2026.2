@@ -1,0 +1,12 @@
+{
+  "smoke/manifesto.json": "8b2108484bb070329f7a6fed04ba79ec3303c84413489447a4ac60a84e0dc940",
+  "smoke/resultados.json": "91caae0db9104f9367e13a92de2ad8f8e598ef602e2a4b5723aa2c745489beb1",
+  "smoke/auditoria.json": "051afe18df05962546c78898bc2fdcf7e71058ffdbd339f9cd2c1e7a917fbabf",
+  "smoke/persistencia.json": "cfb4a977b1989561fc9005e5deb60c9f3089094675329426968f106057482c85",
+  "smoke/latencias.csv": "9878f2e47805c00b887b0487d377e2e609250695a3578237a8f9acf865cf7ba1",
+  "carga/manifesto.json": "5f5fc0070c56a54e03cc6e501fcd9df68190d49fa4e1c0ca867f9c203afb850c",
+  "carga/resultados.json": "c6af6b028758f1a27f6d29a560076dfdac18b4a2fb1cfd1cc4d4b8ecff4ebd12",
+  "carga/auditoria.json": "4cc5091a427d8a93fbdfa0c545a4882b558f7ef1e939389bb4956a6b0d137d40",
+  "carga/persistencia.json": "ec1bf213a483df294d0252bc587ab87b9ad55f12c00bc6a844d959dc1bad6cdb",
+  "carga/latencias.csv": "6192441e50de81b871806d753f404b42494a3c2557c06a49aad69e6a9fbc08bc"
+}

@@ -1,0 +1,131 @@
+{
+  "driver": "SC-62",
+  "modo": "carga",
+  "vus_configurados": 20,
+  "duracao_medicao_s": 180,
+  "duracao_total_ms": 184513.1975,
+  "tentativas": 11042,
+  "validas": 11042,
+  "p95_ms": 337,
+  "max_ms": 1373,
+  "proporcao_ate_2s": 1,
+  "erros_tecnicos": 0,
+  "conflitos": 0,
+  "incorretas": 0,
+  "falhas_logout": 0,
+  "ciclos_iniciados": 2342,
+  "ciclos_finalizados": 2342,
+  "ciclos_validos": 2342,
+  "metas": {
+    "driver09_tempo_ms": {
+      "p(95)<=2000": true,
+      "max<=5000": true
+    },
+    "driver09_ate_2s": {
+      "rate>=0.95": true
+    },
+    "driver09_tentativas": {
+      "count>=100": true
+    },
+    "driver09_erros_tecnicos": {
+      "count==0": true
+    },
+    "driver09_conflitos": {
+      "count==0": true
+    },
+    "driver09_incorretas": {
+      "count==0": true
+    },
+    "driver09_falhas_logout": {
+      "count==0": true
+    },
+    "driver09_ciclos_validos{vu:1}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:2}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:3}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:4}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:5}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:6}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:7}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:8}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:9}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:10}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:11}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:12}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:13}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:14}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:15}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:16}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:17}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:18}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:19}": {
+      "count>=1": true
+    },
+    "driver09_ciclos_validos{vu:20}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:resumos}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:sequencia}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:consultar_ordem}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:iniciar}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:interrupcao}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:finalizar}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:tempo_real}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:conferir_sequencia}": {
+      "count>=1": true
+    },
+    "driver09_tentativas{operacao:conferir_interrupcao}": {
+      "count>=1": true
+    }
+  },
+  "atendeu_thresholds": true
+}

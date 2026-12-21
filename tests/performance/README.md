@@ -1,5 +1,7 @@
 # Ensaios de desempenho
 
+O [Driver09 — desempenho com usuários simultâneos](driver09/README.md) cobre 10 planejadores e 10 operadores autenticados em consultas e atualizações de produção, com massa isolada, smoke, 180 s de carga, verificação das respostas, persistência e critérios de latência. O CI executa as verificações isoladas do roteiro; a carga exige ambiente preparado.
+
 O [Driver08 — consulta da sequência aprovada](driver08/README.md) tem um protocolo próprio: 30 usuários, páginas de 50 ordens, massa de 10.000 ordens com 500 aprovadas, 60 s de aquecimento, pelo menos 300 s de medição e 1.000 consultas válidas, além de 100 consultas de ausência.
 
 # Q-07 — Ensaio de carga do SetupFlow
