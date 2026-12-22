@@ -4,9 +4,11 @@ Sistema web para apoiar o planejamento e o acompanhamento da produção em peque
 
 ## Sobre o projeto
 
-O SetupFlow busca auxiliar pequenas e médias indústrias no planejamento da sequência de produção.
+O planejador cadastra máquinas, produtos, famílias e ordens de produção. Em seguida, compara a sequência manual com a sugerida pelo sistema e aprova a programação que o operador seguirá.
 
-O incremento integrado da Release 2 permite cadastrar a base de produção, montar um planejamento manual, gerar e comparar sugestões e aprovar a sequência que o Operador consulta. O PO aceitou as 19 histórias e os 5 drivers integrados das Releases 1 e 2. [Status por item e Definition of Done](docs/status-projeto.md)
+Na **Release 3 (Sprints 4 e 5)**, o operador consulta a sequência aprovada, inicia e finaliza ordens, registra interrupções e informa o tempo real de execução. Se a produção mudar, o planejador pode gerar uma nova proposta para as ordens pendentes. A programação vigente continua disponível até a aprovação da proposta.
+
+O histórico reúne as ordens concluídas. Os indicadores permitem comparar o tempo de setup previsto nas sequências manual e sugerida e verificar quantas ordens foram concluídas dentro do prazo.
 
 ## Equipe
 
@@ -22,16 +24,25 @@ O incremento integrado da Release 2 permite cadastrar a base de produção, mont
 - **DevOps:** Leonardo Istamilo
 
 ## Papéis — Release 2
+
 - **Product Owner (PO):** Arthur Marques
 - **Scrum Master (SM):** Luiz Inácio Moura da Costa
 - **Quality Assurance (QA):** Leonardo Istamilo
 - **DevOps:** Leonardo Istamilo
 
 ## Papéis — Release 3
+
 - **Product Owner (PO):** Luiz Inácio Moura da Costa
 - **Scrum Master (SM):** Leonardo Istamilo
 - **Quality Assurance (QA):** Arthur Marques
 - **DevOps:** Luiz Inácio Moura da Costa
+
+## Papéis — Release 4
+
+- **Product Owner (PO):** Leonardo Istamilo
+- **Scrum Master (SM):** Arthur Marques
+- **Quality Assurance (QA):** Luiz Inácio Moura da Costa
+- **DevOps:** Leonardo Istamilo
 
 ## Responsabilidades
 
@@ -81,15 +92,24 @@ O incremento integrado da Release 2 permite cadastrar a base de produção, mont
 
 ## Como executar localmente
 
-Os comandos abaixo usam PowerShell no Windows. Instale Python 3.11, Node.js 22 e PostgreSQL 18. [Requisitos do frontend](frontend/README.MD)
+Os comandos abaixo usam PowerShell no Windows. Abra cada terminal na raiz do repositório. Instale Python 3.11, Node.js 22 e PostgreSQL 18. [Requisitos do frontend](frontend/README.MD)
 
 Configure o PostgreSQL, crie o banco local, configure `backend/.env` e aplique as migrations seguindo o [guia de configuração do backend](backend/README.md). Não versione o `.env` nem compartilhe suas credenciais.
+
+Se o banco estiver vazio, crie a primeira conta após aplicar as migrações. Escolha o perfil `ADMINISTRADOR` para cadastrar os demais usuários.
+
+```powershell
+Set-Location .\backend
+.\.venv\Scripts\python.exe -m scripts.create_initial_user
+Set-Location ..
+```
 
 Instale as dependências do frontend na primeira execução:
 
 ```powershell
 Set-Location .\frontend
 npm ci
+Set-Location ..
 ```
 
 Inicie o backend em um terminal PowerShell:
@@ -128,6 +148,12 @@ Para executar apenas uma suíte, informe o arquivo de teste, por exemplo:
 .\.venv\Scripts\python.exe -m pytest -v testes\integration\test_us03_maquinas.py
 ```
 
+Para testar os fluxos das US18 a US25, use o mesmo terminal na pasta `backend`, com `TEST_DATABASE_URL` configurada para o banco de testes.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -v testes\integration -k "us18 or us19 or us20 or us21 or us22 or us23 or us24 or us25"
+```
+
 ### Frontend
 
 Na pasta `frontend`, execute as verificações de lint e compilação de produção:
@@ -150,7 +176,7 @@ npm run test:e2e:regressao -- --browser chrome
 
 ### Integração contínua
 
-Em pushes e pull requests, o GitHub Actions executa Pytest, lint, build e cenários Cypress. A regressão de aceite roda em Chrome e Electron e publica relatórios e capturas por navegador. As suítes incluem matriz de setup, sugestão, prazos e prioridades, compatibilidade, comparação, aprovação, sessões e gerenciamento de usuários. Os cinco jobs da execução de `08a62f5` na `main` passaram. [Guia Cypress](frontend/cypress/README.md) · [Execução integrada](https://github.com/arthur-marqs/Gerencia-Projeto-2026.2/actions/runs/45827103972)
+O [workflow de integração contínua](.github/workflows/ci.yml) executa Pytest, lint, build e cenários Cypress. A regressão de aceite roda em Chrome e Electron. Consulte o [GitHub Actions](https://github.com/arthur-marqs/Gerencia-Projeto-2026.2/actions) para conferir o resultado e os artefatos de cada execução.
 
 ## Funcionalidades implementadas
 
@@ -158,9 +184,22 @@ Em pushes e pull requests, o GitHub Actions executa Pytest, lint, build e cenár
 - **Cadastros (US03 a US06 e US26).** Máquinas, produtos, famílias e associações produto–família e produto–máquina.
 - **Ordens e setup (US07 a US11).** Cadastro de ordens com prazo, prioridade e duração estimada, configuração de tempos de setup direcionais e consulta da matriz entre famílias.
 - **Planejamento (US12 a US17).** Montagem manual, geração de sugestões considerando setup, prazos, prioridades e máquinas compatíveis, comparação de alternativas e aprovação da sequência disponível ao Operador.
-- **Execução da produção (US19).** O Operador inicia ordens pendentes vinculadas a sequências aprovadas; o sistema registra `iniciado_em`, atualiza o status e impede novas inicializações da mesma ordem.
+- **Execução da produção (US18 a US22).** O operador consulta a sequência aprovada, inicia e finaliza ordens, registra interrupções e informa o tempo real de execução.
+- **Replanejamento (US23).** O planejador revisa a proposta para as ordens pendentes após uma alteração ou interrupção. O sistema preserva as ordens concluídas e em execução.
+- **Histórico da produção (US24).** O planejador consulta horários, duração estimada, tempo real informado e interrupções das ordens concluídas.
+- **Indicadores (US25).** O planejador compara as previsões de setup e acompanha as conclusões no prazo e em atraso por período.
 - **Drivers.** Integridade nas gravações de ordens (Driver01), prevenção de duplicidade no reenvio (Driver02), bloqueio de operações sem permissão (Driver04), limitação de tentativas de login (Driver05) e recusa de sessões expiradas ou invalidadas (Driver06).
 
+### Drivers da Release 3
+
+| Driver | O que foi avaliado | Evidências |
+| --- | --- | --- |
+| Driver03 | Consistência em atualizações concorrentes | [Relatório de concorrência](docs/releases/release3/sprint4/relatorio-testes-driver03.md) |
+| Driver07 | Tempo de resposta na geração da sequência | [Relatório de geração](docs/releases/release3/sprint5/relatorio-testes-driver07.md) |
+| Driver08 | Desempenho da consulta paginada da sequência aprovada | [Relatório de consulta](docs/releases/release3/sprint4/relatorio-driver08.md) |
+| Driver09 | Desempenho com usuários simultâneos | [Relatório de carga](docs/releases/release3/sprint5/relatorio-testes-driver09.md) |
+
+Os relatórios identificam o ambiente de teste, os resultados medidos e as validações pendentes.
 
 ## Documentação
 
@@ -170,8 +209,8 @@ Em pushes e pull requests, o GitHub Actions executa Pytest, lint, build e cenár
 | [Backend](backend/README.md) · [Frontend](frontend/README.MD) | Configuração do ambiente, API e fluxos de uso. |
 | [Mapa do projeto](docs/estrutura-projeto.md) · [Arquitetura](docs/arquitetura/arquitetura.md) · [Modelo de dados](docs/arquitetura/modelo-de-dados.md) | Organização do código e esquema persistido. |
 | [Release 1](docs/releases/release1/release-notes.md) · [Release 2](docs/releases/release2/README.md) | Histórico de entrega, relatório de qualidade e evidências dos retestes. |
+| Release 3 · [Sprint 4](docs/releases/release3/sprint4/) · [Sprint 5](docs/releases/release3/sprint5/) | Relatórios de testes e evidências da execução da produção, dos indicadores e dos drivers. |
 
----
 ## Organização arquitetural planejada (referência futura)
 
 O SetupFlow utiliza um único repositório para backend, frontend, testes e documentação. A árvore abaixo é uma proposta de organização futura, não um inventário do código implementado. Para a estrutura atual, consulte o [mapa visual do projeto](docs/estrutura-projeto.md).
