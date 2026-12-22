@@ -1,4 +1,4 @@
-# Aceite BDD das US02, US03, US04, US05, US06, US11, US13, US14, US15, US16, US17, US18, US19, US20, US21 e US32
+# Aceite BDD das US02, US03, US04, US05, US06, US08, US11, US13, US14, US15, US16, US17, US18, US19, US20, US21 e US32
 
 A suíte utiliza Cypress 16 + Cucumber/Gherkin em português, API FastAPI real e PostgreSQL exclusivo para testes.
 
@@ -369,6 +369,28 @@ npm run test:e2e -- --browser electron --tags "@US21" --suite us21
 ```
 
 Os resultados estão no [relatório de testes da US21](../../docs/releases/release3/sprint4/relatorio-testes-us21.md) e as capturas no [registro de evidências](../../docs/releases/release3/sprint4/evidencias/us21/README.md).
+
+### Cenários da US08
+
+[Definir prazo e prioridade](e2e/definir-prazo-prioridade.feature) cobre os sete
+critérios de aceite da [US08 (SC-25)](https://gerencia-team-arthur-leo-luiz.atlassian.net/browse/SC-25)
+na [SC-94](https://gerencia-team-arthur-leo-luiz.atlassian.net/browse/SC-94).
+A suíte reaproveita os casos da [integração original](../../backend/testes/integration/test_us08_prazo_prioridade_ordem.py)
+e prepara uma ordem pendente e sem vínculos no banco E2E antes de cada execução.
+
+Os nove casos verificam definição com prazo para hoje, alteração com prazo futuro,
+consulta após recarregar e preservação do identificador e da quantidade de ordens.
+A suíte também cobre campos vazios, prazo passado, data malformada, prioridade
+fora do domínio, exclusão entre a abertura e o envio do formulário e acesso do
+Operador. A data de referência vem do backend.
+
+```powershell
+npm run test:e2e -- --browser chrome --tags '@US08' --suite us08
+```
+
+A regressão de aceite do GitHub Actions inclui `@US08` em Chrome e Electron.
+Os artefatos `acceptance-bdd-chrome` e `acceptance-bdd-electron` registram o resumo
+da execução, relatórios Cucumber e JUnit, vídeos e capturas de falhas.
 
 ### Cenários da US32
 

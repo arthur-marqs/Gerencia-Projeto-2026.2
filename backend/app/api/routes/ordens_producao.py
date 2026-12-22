@@ -352,6 +352,11 @@ def editar_ordem_completa(
         campos = ("codigo", "produto_id", "quantidade", "prazo", "prioridade", "duracao_estimada_minutos")
         if any(getattr(ordem, campo) != getattr(dados.anterior, campo) for campo in campos):
             raise HTTPException(409, "A ordem foi alterada. Feche o formulário e atualize a lista.")
+        if (dados.prazo, dados.prioridade) != (ordem.prazo, ordem.prioridade):
+            if dados.prazo is None:
+                raise HTTPException(422, "O prazo é obrigatório.")
+            if dados.prioridade is None:
+                raise HTTPException(422, "Uma prioridade válida é obrigatória.")
         if dados.prazo is not None and dados.prazo != ordem.prazo and dados.prazo < date.today():
             raise HTTPException(422, "O prazo não pode estar no passado.")
         if dados.produto_id != ordem.produto_id:

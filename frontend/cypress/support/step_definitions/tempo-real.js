@@ -171,6 +171,9 @@ Then('a tela deve atualizar o tempo real após informar o conflito', () => {
 })
 
 After({ tags: '@US22' }, ({ pickle }) => {
+  // No Electron headless, o vídeo registra o cenário sem bloquear o resultado na captura manual.
+  if (Cypress.browser.name === 'electron' && Cypress.browser.isHeadless) return
+
   const tag = pickle.tags.find(({ name }) => /^@US22_\d+$/.test(name))
   cy.screenshot(tag.name.slice(1), { capture: 'viewport' })
 })
