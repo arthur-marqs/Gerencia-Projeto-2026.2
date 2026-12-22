@@ -1,0 +1,12 @@
+{
+  "tipo": "local",
+  "api": "http://127.0.0.1:8017",
+  "banco": "driver07_test",
+  "usuario_banco": "driver07_runner",
+  "versao_postgresql": "18.6",
+  "sistema_operacional": "Windows-10-10.0.26300-SP0",
+  "python": "3.11.9",
+  "processadores_logicos": 4,
+  "k6": "k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)",
+  "observacao": "API e PostgreSQL locais; resultado preliminar, não equivale ao aceite em homologação."
+}

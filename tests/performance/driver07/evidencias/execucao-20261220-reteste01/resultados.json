@@ -1,0 +1,62 @@
+{
+  "driver": "Driver07",
+  "atendeu_thresholds": true,
+  "meta_desempenho_oficial_definida": false,
+  "aprovacao_formal": false,
+  "observacao_criterio": "A validação técnica não representa aprovação formal de desempenho; a meta oficial do Driver07 ainda precisa ser confirmada.",
+  "protocolo": {
+    "execucoes_planejadas": 30,
+    "usuarios_virtuais": 1,
+    "sequencial": true,
+    "tentativas_por_execucao": 1,
+    "timeout_requisicao_ms": 10000,
+    "referencia_observacional_5s_ms": 5000,
+    "referencia_observacional_10s_ms": 10000,
+    "ordens_por_execucao": 100,
+    "produtos": 10,
+    "familias": 2,
+    "maquinas": 2
+  },
+  "massa_criada_em": "2026-12-20T14:39:06.216706+00:00",
+  "duracao_total_ms": 11754.2258,
+  "resultados": {
+    "execucoes": 30,
+    "solicitacoes_validas": 30,
+    "ate_5_segundos": 30,
+    "acima_10_segundos": 0,
+    "ids_distintos": 30,
+    "tempo_ms": {
+      "amostras": 30,
+      "minimo": 73.3421,
+      "medio": 200.78147666666666,
+      "mediana": 111.71000000000001,
+      "p90": 384.87681,
+      "p95": 428.87725499999976,
+      "p99": 1405.8834870000012,
+      "maximo": 1791.5196
+    },
+    "erros_tecnicos_taxa": 0,
+    "respostas_invalidas_taxa": 0,
+    "falhas_encerramento_taxa": 0
+  },
+  "thresholds": {
+    "driver07_execucoes": {
+      "count==30": true
+    },
+    "driver07_validas": {
+      "count==30": true
+    },
+    "driver07_ids_distintos": {
+      "count==30": true
+    },
+    "driver07_erros_tecnicos": {
+      "rate==0": true
+    },
+    "driver07_respostas_invalidas": {
+      "rate==0": true
+    },
+    "driver07_falhas_encerramento": {
+      "rate==0": true
+    }
+  }
+}

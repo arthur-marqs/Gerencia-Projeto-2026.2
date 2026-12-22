@@ -1,0 +1,225 @@
+{
+  "sugestoes_persistidas": 30,
+  "itens_persistidos": 3000,
+  "sugestoes_esperadas": 30,
+  "itens_esperados": 3000,
+  "ordens_pendentes_apos_ensaio": 100,
+  "sessoes_ativas_apos_ensaio": 0,
+  "sugestoes": [
+    {
+      "id_sugestao": "6d528a0c-3977-4f21-aabd-4e3f9ee7fbdf",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "2c71450e-f3ab-4533-ba2e-7e7df862a672",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "01addeae-d434-4d21-a5d3-d3e2d8c4fbf4",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "d49719e8-8bbe-4896-90b0-1a38ea418285",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "a2d13afb-b762-4aff-b5f2-5b5914ee1b26",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "7783cf47-cdb4-42c9-a8e3-52fb6f22c5ae",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "97f1df1a-7e03-4a29-8447-d7dc888bbaf0",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "85b6e66f-9213-49ca-b2fc-c54d0139e038",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "df49241b-c213-49d9-aca6-58d87205ecea",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "605667e9-e826-4ac2-b44d-dff6d49930fa",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "c1734b68-dc0a-4490-a4b1-c529e23e736e",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "13625808-aec2-41e2-8d8e-775f1e1da4d5",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "85ad5eff-596a-4a1a-b081-3af4ca86f2ef",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "c456cd42-a0e3-444b-9e35-0a3510ff3572",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "95822843-d068-42bb-9f1a-78cbd92ae509",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "941009c8-c1f4-4217-8b37-a8dca625b8da",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "5f1856c8-028c-44ff-ac6c-f28721f92971",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "ae426d34-e4f1-4104-a1fe-92e30141280a",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "d413d2f2-7bdf-4584-adcd-da14b6c79650",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "db2d4bd5-6d14-4c73-812a-1c2be9e25e21",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "77c09bb2-e865-43f6-acaf-f60cc9bdca28",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "e5350df8-31c7-4814-a397-eefffd4236f6",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "94741dd1-c5c8-4479-bce8-1bc7e5edff77",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "191163df-eb80-44ce-a20c-35e1364ebb50",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "adcc5c0e-b743-4c8b-9254-1b3ac6ce3b1b",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "fbe9c7ab-3cd5-4214-a15c-a2419901b5df",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "69524a58-b488-4c88-bc8f-a3d6e036ef23",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "d93974ae-9607-4c46-901b-fcda121d4b32",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "eecbd3d9-ae2f-499f-b1ce-c57937c75d02",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    },
+    {
+      "id_sugestao": "0376aeb5-4165-490a-9a7c-912615c42bf0",
+      "total_itens": 100,
+      "ordens_distintas": 100,
+      "ordens_esperadas_completas": true,
+      "valida": true
+    }
+  ],
+  "todas_sugestoes_validas": true,
+  "quantidade_correta": true,
+  "ordens_preservadas": true,
+  "sessao_encerrada": true,
+  "aprovado": true
+}
