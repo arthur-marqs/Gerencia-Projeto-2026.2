@@ -353,6 +353,14 @@ def preparar(modo):
             db.flush()
             ordem = OrdemProducao(codigo='OP-E2E', produto_id=produto.id_produto, quantidade=10,
                                   criado_por=usuarios['autor_ordem']['id'])
+            if modo == 'prazo-prioridade':
+                db.add(ordem)
+                db.flush()
+                return {
+                    'usuarios': usuarios,
+                    'ordem_id': str(ordem.id_ordem),
+                    'hoje': date.today().isoformat(),
+                }
             plano = Planejamento(nome='Plano E2E', criado_por=usuarios['autor_plano']['id'])
             db.add_all([ordem, plano])
             db.flush()
@@ -406,12 +414,13 @@ if __name__ == '__main__':
         'inspecionar-controle-acesso',
         'programacao',
         'programacao-vazia',
+        'prazo-prioridade',
         'indicadores',
         'indicadores-legado-valido',
     }:
         raise SystemExit(
             'Modo inválido. Use normal, vazio, bootstrap, inspecionar, matriz, matriz-vazia, '
             'sugestao, inspecionar-sugestoes, controle-acesso, inspecionar-controle-acesso, '
-            'programacao, programacao-vazia, indicadores ou indicadores-legado-valido.'
+            'programacao, programacao-vazia, prazo-prioridade, indicadores ou indicadores-legado-valido.'
         )
     print(json.dumps(preparar(modo), ensure_ascii=True))
