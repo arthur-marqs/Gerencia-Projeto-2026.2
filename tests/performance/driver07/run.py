@@ -31,6 +31,11 @@ def salvar(caminho, dados):
     )
 
 
+def calcular_sha256(caminho: Path) -> str:
+    conteudo = caminho.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(conteudo).hexdigest()
+
+
 def exigir_variavel(nome):
     valor = os.environ.get(nome)
     if not valor:
@@ -43,13 +48,13 @@ def conectar_banco(url):
     return engine
 
 
-def verificar_estado_inicial(engine, email):
+def verificar_estado_inicial(engine, email, banco_esperado):
     with engine.connect() as db:
         banco, usuario = db.execute(
             text("SELECT current_database(), current_user")
         ).one()
 
-        if banco != "driver07_test" or usuario != "driver07_runner":
+        if banco != banco_esperado or usuario != "driver07_runner":
             raise ValueError(
                 "A conexão não corresponde ao banco/usuário exclusivo do Driver07."
             )
@@ -219,9 +224,19 @@ def main():
 
     try:
         api = exigir_variavel("DRIVER07_API").rstrip("/")
-        caminho_massa = Path(exigir_variavel("DRIVER07_MASSA")).resolve()
+        caminho_massa = Path(
+            exigir_variavel("DRIVER07_MASSA")
+        ).resolve()
+
         exigir_variavel("DRIVER07_PASSWORD")
-        url_banco = make_url(exigir_variavel("DRIVER07_DATABASE_URL"))
+        url_banco = make_url(
+            exigir_variavel("DRIVER07_DATABASE_URL")
+        )
+
+        banco_teste = os.environ.get(
+            "DRIVER07_TEST_DATABASE",
+            "driver07_test",
+        )
 
         if not api.startswith(("http://", "https://")):
             raise ValueError("DRIVER07_API precisa ser uma URL HTTP ou HTTPS.")
@@ -231,11 +246,15 @@ def main():
 
         if (
             url_banco.get_backend_name() != "postgresql"
-            or url_banco.database != "driver07_test"
+            or url_banco.database != banco_teste
         ):
-            raise ValueError("A execução exige exclusivamente driver07_test.")
+            raise ValueError(
+                f"A execução exige exclusivamente {banco_teste}."
+            )
 
-        massa = json.loads(caminho_massa.read_text(encoding="utf-8"))
+        massa = json.loads(
+            caminho_massa.read_text(encoding="utf-8")
+        )
 
         if massa.get("driver") != "Driver07" or len(massa.get("ordens_ids", [])) != 100:
             raise ValueError("Manifesto incompatível com o Driver07.")
@@ -245,6 +264,7 @@ def main():
         estado_inicial = verificar_estado_inicial(
             engine,
             massa["conta"]["email"],
+            banco_teste,
         )
 
         versao_k6 = subprocess.check_output(
@@ -279,7 +299,7 @@ def main():
     ]
 
     hashes = {
-        nome: hashlib.sha256((ROOT / nome).read_bytes()).hexdigest()
+        nome: calcular_sha256(ROOT / nome)
         for nome in arquivos_hash
     }
 

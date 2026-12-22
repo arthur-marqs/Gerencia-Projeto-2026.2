@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -38,13 +38,18 @@ def main() -> None:
 
     url = make_url(conexao)
 
+    banco_teste = os.environ.get(
+        "DRIVER07_TEST_DATABASE",
+        "driver07_test",
+    )
+
     if (
         url.get_backend_name() != "postgresql"
-        or url.database != "driver07_test"
+        or url.database != banco_teste
         or not url.username
     ):
         parser.error(
-            "Use exclusivamente um PostgreSQL chamado driver07_test "
+            f"Use exclusivamente um PostgreSQL chamado {banco_teste} "
             "com usuário definido."
         )
 
@@ -137,8 +142,10 @@ def main() -> None:
             }
         )
 
-    # Dez ordens por produto: cem ordens no total.
-    # A primeira metade pertence à família A e a segunda à família B.
+    # Massa com prazos, prioridades e durações variadas para exercitar a US14.
+    prioridades = ("Alta", "Média", "Baixa")
+    hoje = date.today()
+
     ordens = []
     ordens_esperadas = []
 
@@ -149,13 +156,20 @@ def main() -> None:
         familia = familias[indice_familia]
         ordem_id = uuid4()
 
+        prazo = hoje + timedelta(days=1 + (indice % 14))
+        prioridade = prioridades[indice % len(prioridades)]
+        duracao = 30 + ((indice * 17) % 171)
+
         ordens.append(
             {
                 "id_ordem": ordem_id,
                 "codigo": f"D07-{indice + 1:03d}",
                 "produto_id": produto["id"],
                 "quantidade": Decimal("10.000"),
-                "criado_por": None,  # preenchido após criar o Planejador
+                "duracao_estimada_minutos": duracao,
+                "prazo": prazo,
+                "prioridade": prioridade,
+                "criado_por": None,
             }
         )
 
@@ -165,9 +179,11 @@ def main() -> None:
                 "codigo": f"D07-{indice + 1:03d}",
                 "produto_id": str(produto["id"]),
                 "familia_id": str(familia["id"]),
+                "prazo": prazo.isoformat(),
+                "prioridade": prioridade,
+                "duracao_estimada_minutos": duracao,
             }
         )
-
     # Os dois sentidos são cadastrados separadamente.
     setups = [
         {
@@ -395,7 +411,7 @@ def main() -> None:
     )
 
     print("Massa do Driver07 preparada com sucesso.")
-    print("Banco: driver07_test")
+    print(f"Banco: {banco_teste}")
     print("Usuário: 1 Planejador")
     print("Famílias: 2")
     print("Máquinas: 2")

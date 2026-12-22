@@ -137,11 +137,18 @@ const metricas = {
 };
 
 const thresholds = {
-  // Critérios técnicos e de integridade.
-  // A meta oficial de latência do Driver07 ainda precisa ser confirmada.
+  // Critérios de desempenho definidos na SC-54.
   driver07_execucoes: ['count==30'],
   driver07_validas: ['count==30'],
   driver07_ids_distintos: ['count==30'],
+
+  // Pelo menos 29 das 30 execuções devem ocorrer em até 5 segundos.
+  driver07_ate_5s: ['count>=29'],
+
+  // Nenhuma execução pode ultrapassar 10 segundos.
+  driver07_acima_10s: ['count==0'],
+
+  // Critérios de integridade e encerramento.
   driver07_erros_tecnicos: ['rate==0'],
   driver07_respostas_invalidas: ['rate==0'],
   driver07_falhas_encerramento: ['rate==0'],
@@ -272,6 +279,17 @@ function validarResposta(corpo, usuarioId) {
     posicoesEncontradas.size !== 100
   ) {
     return { valido: false, motivo: 'A sequência não contém 100 ordens e posições únicas.' };
+  }
+  // Exige exatamente 50 ordens em cada uma das duas máquinas.
+  for (const maquinaId of validacaoMassa.maquinasIds) {
+    const total = itensPorMaquina.get(maquinaId)?.length || 0;
+
+    if (total !== 50) {
+      return {
+        valido: false,
+        motivo: `Distribuição inválida na máquina ${maquinaId}: esperadas 50 ordens, recebidas ${total}.`,
+      };
+    }
   }
 
   // Confere o setup de cada transição dentro da máquina correspondente.
